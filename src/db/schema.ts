@@ -1,0 +1,75 @@
+// Prüfregeln für jede Tabelle. Gelten beim Import und beim Speichern von Eingaben.
+import { z } from 'zod'
+import { GERAET_NAME } from '../data/geraete'
+import { UEBUNG } from '../data/uebungen'
+import { MUSKELN, NEBENMUSKELN, REGIONEN, ZIELE } from '../domain/types'
+
+const zeit = z.string().refine((s) => /^\d{4}-\d{2}-\d{2}T/.test(s) && !Number.isNaN(Date.parse(s)), 'Ungültiger Zeitpunkt')
+const tag = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+const id = z.string().min(1).max(200)
+const basis = { id, createdAt: zeit, updatedAt: zeit }
+const muskel = z.enum(MUSKELN)
+const muskelAlle = z.enum([...MUSKELN, ...NEBENMUSKELN])
+const uebungId = z.string().refine((s) => s in UEBUNG, 'Unbekannte Übung')
+const ganz = (min: number, max: number) => z.number().int().min(min).max(max)
+
+export const GRENZEN = { gewicht: { min: 0, max: 600 }, wdh: { min: 1, max: 200 }, sekunden: { min: 1, max: 3600 }, rir: { min: 0, max: 10 } }
+
+const vorgabe = { saetze: ganz(1, 20), wdhMin: ganz(1, 3600), wdhMax: ganz(1, 3600), rir: ganz(0, 10), pauseSek: ganz(0, 900) }
+const bereichOk = (v: { wdhMin: number; wdhMax: number }) => v.wdhMin <= v.wdhMax
+const BEREICH = 'Der untere Wert darf nicht größer sein als der obere.'
+
+export const profilDaten = z.object({
+  name: z.string().max(60),
+  alter: ganz(14, 100),
+  geschlecht: z.enum(['maennlich', 'weiblich', 'divers']),
+  groesseCm: z.number().min(120).max(230),
+  gewichtKg: z.number().min(35).max(300),
+  koerperfett: z.number().min(3).max(65).nullable(),
+  trainingsMonate: ganz(0, 900),
+  regelmaessigkeit: z.enum(['selten', 'meist', 'regelmaessig']),
+  pauseMonate: ganz(0, 900),
+  level: z.enum(['anfaenger', 'fortgeschritten', 'erfahren']),
+  erfahrungMaschinen: z.enum(['keine', 'etwas', 'viel']),
+  erfahrungFrei: z.enum(['keine', 'etwas', 'viel']),
+  tageProWoche: ganz(2, 6),
+  minutenProEinheit: ganz(20, 180),
+  prioritaeten: z.record(muskel, z.enum(['prioritaet', 'normal', 'weniger'])),
+  verletzungen: z.array(z.enum(REGIONEN)),
+  verletzungText: z.string().max(2000),
+  gemieden: z.array(uebungId),
+  bevorzugt: z.array(uebungId),
+})
+
+export const planUebungWerte = z.object(vorgabe).refine(bereichOk, BEREICH)
+export const satzWerte = z.object({ gewicht: z.number().min(0).max(GRENZEN.gewicht.max), wdh: ganz(0, 3600), rir: ganz(0, 10).nullable() })
+
+/** Tabellen, die gesichert werden. Reihenfolge = Schreibreihenfolge. */
+export const TABELLEN = {
+  profile: profilDaten.extend(basis),
+  settings: z.object({ ...basis, pausentimer: z.boolean(), timerAutostart: z.boolean(), timerTon: z.boolean(), timerVibration: z.boolean() }),
+  goals: z.object({ ...basis, ziel: z.enum(ZIELE), aktiv: z.boolean() }),
+  user_equipment: z.object({ ...basis, geraetId: z.string().refine((s) => s in GERAET_NAME, 'Unbekanntes Gerät'), vorhanden: z.boolean() }),
+  exercise_settings: z.object({ ...basis, uebungId, stufe: z.number().min(0.25).max(50) }),
+  plans: z.object({
+    ...basis, gruppeId: id, version: ganz(1, 100000), name: z.string().min(1).max(200), splitId: z.string().max(100), status: z.enum(['aktiv', 'archiviert']),
+    blockStart: tag, aufbauWochen: ganz(1, 52), deloadAnpassung: z.record(tag, z.enum(['verschoben', 'uebersprungen'])),
+  }),
+  plan_days: z.object({ ...basis, planId: id, reihenfolge: ganz(0, 50), name: z.string().min(1).max(200), muskeln: z.array(muskel) }),
+  plan_exercises: z.object({ ...basis, ...vorgabe, planId: id, planTagId: id, reihenfolge: ganz(0, 200), uebungId }).refine(bereichOk, BEREICH),
+  sessions: z.object({
+    ...basis, planId: id.nullable(), planGruppeId: id.nullable(), planVersion: ganz(1, 100000).nullable(), planName: z.string().max(200), tagIndex: ganz(0, 50), tagName: z.string().max(200),
+    status: z.enum(['laufend', 'fertig', 'abgebrochen']), startedAt: zeit, finishedAt: zeit.nullable(), pausiertSeit: zeit.nullable(), pausiertMs: z.number().min(0), deload: z.boolean(), aktuelleUebung: ganz(0, 200),
+  }),
+  session_exercises: z.object({
+    ...basis, sessionId: id, reihenfolge: ganz(0, 200), uebungId, name: z.string().min(1).max(200), primaer: z.array(muskelAlle), sekundaer: z.array(muskelAlle),
+    ziel: z.object(vorgabe).refine(bereichOk, BEREICH), stufe: z.number().min(0.25).max(50), zeit: z.boolean(), status: z.enum(['offen', 'uebersprungen']), ersetztName: z.string().max(200).nullable(),
+    notiz: z.string().max(5000), technik: z.enum(['sauber', 'unsauber']).nullable(), vorschlagKg: z.number().min(0).max(1000).nullable(), hinweis: z.string().max(2000),
+  }),
+  session_sets: satzWerte.extend({ ...basis, sessionId: id, sessionUebungId: id, uebungId, reihenfolge: ganz(0, 500), fertig: z.boolean(), fertigAt: zeit.nullable() }),
+  personal_records: z.object({
+    ...basis, uebungId, uebungName: z.string().max(200), typ: z.enum(['gewicht', 'e1rm', 'wdh', 'volumen']), wert: z.number().min(0), gewicht: z.number().min(0), wdh: z.number().min(0), sessionId: id, datum: zeit, ausgangswert: z.boolean(),
+  }),
+} as const
+export type TabellenName = keyof typeof TABELLEN
+export const TABELLEN_NAMEN = Object.keys(TABELLEN) as TabellenName[]

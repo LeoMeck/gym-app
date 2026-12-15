@@ -1,0 +1,37 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Figtree Variable', system-ui, sans-serif;
+  --color-grund: #07070b;
+  --color-karte: #111117;
+  --color-karte2: #1c1c25;
+  --color-rand: #2a2a35;
+  --color-text: #f5f5f8;
+  --color-grau: #a6a6b4;
+  --color-akzent: #9d8cff;
+  --color-gruen: #5fdd86;
+  --color-bernstein: #ffb057;
+  --color-rot: #ff7d7d;
+}
+
+/* Folgt der iPhone-Einstellung "Textgröße"; alle Maße in rem wachsen mit. */
+@supports (font: -apple-system-body) {
+  @media (pointer: coarse) {
+    html { font: -apple-system-body; }
+  }
+}
+
+html { font-family: var(--font-sans); background: var(--color-grund); color: var(--color-text); -webkit-text-size-adjust: 100%; }
+body { margin: 0; min-height: 100dvh; overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; line-height: 1.4; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+input, textarea, select { font-size: max(1rem, 16px); }
+input[type='number']::-webkit-inner-spin-button { appearance: none; }
+:focus-visible { outline: 2px solid var(--color-akzent); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+
+@keyframes auf { from { opacity: 0; transform: translateY(8px); } }
+@keyframes hoch { from { transform: translateY(100%); } }
+.auf { animation: auf 0.22s ease-out; }
+.hoch { animation: hoch 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

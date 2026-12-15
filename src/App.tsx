@@ -1,0 +1,110 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { Dumbbell, House, RefreshCw, UserRound } from 'lucide-react'
+import { Component, useEffect, useState, type ReactNode } from 'react'
+import { useRegisterSW } from 'virtual:pwa-register/react'
+import { db, NeuereDatenError, oeffneDb, rohKopie, schreibeKatalog } from './db/db'
+import { cx, gehe, Karte, Knopf, Laedt, melde, Meldungen, tue, useRoute } from './ui/kit'
+import { dateiName, teileDatei } from './seiten/Backup'
+import Dashboard from './seiten/Dashboard'
+import Live from './seiten/Live'
+import Onboarding from './seiten/Onboarding'
+import PlanBearbeiten from './seiten/PlanBearbeiten'
+import PlanWahl from './seiten/PlanWahl'
+import Profil, { Datenschutz, EinstellungenSeite, ProfilAbschnitt, QuellenSeite } from './seiten/Profil'
+import Training, { TrainingDetail } from './seiten/Training'
+
+/** Hauptbereiche. Spätere Stufen ergänzen hier ihren Eintrag. */
+const BEREICHE = [
+  { id: 'dashboard', name: 'Dashboard', icon: House, unter: [] as string[] },
+  { id: 'training', name: 'Training', icon: Dumbbell, unter: ['verlauf'] },
+  { id: 'profil', name: 'Profil', icon: UserRound, unter: ['einstellungen', 'quellen', 'datenschutz'] },
+]
+
+async function rohExport() {
+  const k = await rohKopie()
+  if (!k) { melde('Es sind keine Daten gespeichert.', 'fehler'); return }
+  await teileDatei(JSON.stringify(k), dateiName().replace('backup', 'notfallkopie'))
+}
+function FehlerSeite({ titel, text }: { titel: string; text: string }) {
+  return (
+    <div className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-4 px-5">
+      <h1 className="text-3xl font-bold">{titel}</h1><p className="text-grau">{text}</p>
+      <Knopf icon={RefreshCw} onClick={() => location.reload()}>App neu laden</Knopf>
+      <Knopf art="neben" onClick={() => void tue(rohExport)}>Notfallkopie der Daten sichern</Knopf>
+    </div>
+  )
+}
+class Grenze extends Component<{ children: ReactNode; ganz?: boolean }, { fehler: boolean }> {
+  state = { fehler: false }
+  static getDerivedStateFromError() { return { fehler: true } }
+  componentDidCatch(e: unknown) { console.error(e) }
+  render() {
+    if (!this.state.fehler) return this.props.children
+    if (this.props.ganz) return <FehlerSeite titel="Da ist etwas schiefgelaufen" text="Deine gespeicherten Daten sind noch da. Lade die App neu." />
+    return <div className="mx-auto max-w-xl px-4 pt-[calc(env(safe-area-inset-top)+2rem)]"><Karte ton="bernstein"><h1 className="text-xl font-bold">Dieser Bereich lässt sich gerade nicht anzeigen</h1><p className="my-3 text-grau">Deine Daten sind gespeichert. Versuch es noch einmal oder nutze einen anderen Bereich.</p><Knopf onClick={() => this.setState({ fehler: false })}>Noch einmal versuchen</Knopf></Karte></div>
+  }
+}
+
+function Inhalt({ route }: { route: string }) {
+  const [a, b] = route.split('/')
+  switch (a) {
+    case 'training': return <Training />
+    case 'verlauf': return <TrainingDetail id={b ?? ''} neu={false} />
+    case 'fertig': return <TrainingDetail id={b ?? ''} neu />
+    case 'plan': return <PlanBearbeiten />
+    case 'plan-wahl': return <PlanWahl />
+    case 'live': return <Live />
+    case 'profil': return b ? <ProfilAbschnitt key={b} id={b} /> : <Profil />
+    case 'einstellungen': return <EinstellungenSeite />
+    case 'quellen': return <QuellenSeite />
+    case 'datenschutz': return <Datenschutz />
+    default: return <Dashboard />
+  }
+}
+
+function Update() {
+  const { needRefresh: [neu], updateServiceWorker } = useRegisterSW({ onRegisteredSW: (_, r) => { if (r) document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && navigator.onLine) void r.update().catch(() => {}) }) } })
+  const route = useRoute()
+  if (!neu || route === 'live') return null
+  return <div className="mx-auto max-w-xl px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)]"><Karte ton="akzent"><p className="mb-3 font-semibold">Eine neue Version der App ist bereit.</p><Knopf klein onClick={() => void updateServiceWorker(true)}>Jetzt aktualisieren</Knopf></Karte></div>
+}
+
+function Haupt() {
+  const route = useRoute()
+  const profil = useLiveQuery(async () => (await db.profile.count()) > 0)
+  if (profil === undefined) return <Laedt />
+  if (!profil) return <Onboarding />
+  const [a, b] = route.split('/')
+  const bereich = BEREICHE.find((x) => x.id === a || x.unter.includes(a))
+  return <>
+    <Grenze key={route}><main><Inhalt route={route} /></main></Grenze>
+    {bereich && !(a === 'profil' && b) && (
+      <nav aria-label="Hauptnavigation" className="fixed inset-x-0 bottom-0 z-10 border-t border-rand bg-grund/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
+        <div className="mx-auto flex max-w-xl">{BEREICHE.map(({ id, name, icon: I }) => { const an = bereich.id === id; return <button key={id} aria-current={an ? 'page' : undefined} onClick={() => gehe(id)} className={cx('flex min-h-16 flex-1 flex-col items-center justify-center gap-0.5 text-[0.85rem]', an ? 'font-semibold text-akzent' : 'text-grau')}><I size={24} strokeWidth={an ? 2.3 : 1.8} aria-hidden />{name}</button> })}</div>
+      </nav>
+    )}
+  </>
+}
+
+export default function App() {
+  const [stand, setStand] = useState<'laedt' | 'bereit' | 'neuer' | 'fehler'>('laedt')
+  useEffect(() => {
+    void (async () => {
+      try {
+        await oeffneDb()
+        await schreibeKatalog()
+        setStand('bereit')
+        void navigator.storage?.persist?.().catch(() => false)
+      } catch (e) { console.error(e); setStand(e instanceof NeuereDatenError ? 'neuer' : 'fehler') }
+    })()
+  }, [])
+  return (
+    <Grenze ganz>
+      <Meldungen />
+      {stand === 'bereit' && <><Update /><Haupt /></>}
+      {stand === 'laedt' && <Laedt />}
+      {stand === 'neuer' && <FehlerSeite titel="App ist veraltet" text="Deine Daten stammen aus einer neueren Version der App. Lade die App neu, damit sie sich aktualisiert. Deine Daten wurden nicht verändert." />}
+      {stand === 'fehler' && <FehlerSeite titel="Speicher nicht erreichbar" text="Die App kann deine gespeicherten Daten gerade nicht öffnen. Schließe sie ganz und öffne sie neu. Prüfe auch, ob auf dem Gerät noch Speicher frei ist und ob du nicht im privaten Modus bist. Deine Daten wurden nicht verändert." />}
+    </Grenze>
+  )
+}

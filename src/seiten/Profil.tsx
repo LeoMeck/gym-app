@@ -1,0 +1,132 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { BookOpen, CalendarDays, ChevronRight, Dumbbell, GraduationCap, HeartPulse, Scale, Settings, ShieldCheck, SlidersHorizontal, Star, Target, Trash2, type LucideIcon } from 'lucide-react'
+import { useState } from 'react'
+import { PRAXISREGELN, QUELLEN } from '../data/quellen'
+import { UEBUNG } from '../data/uebungen'
+import { db } from '../db/db'
+import { aendereEinstellungen, aktiverPlan, ladeEinstellungen, ladeProfil, loescheAlles, setzeStufe, speichereProfil } from '../db/repo'
+import { kg } from '../domain/progression'
+import { LEVEL_NAME, MUSKELN, REGION_NAME, ZIEL_NAME } from '../domain/types'
+import { eingabeStil, gehe, IconKreis, Karte, Knopf, Laedt, melde, Schalter, Seite, Sheet, Stepper, tue } from '../ui/kit'
+import { kannVibrieren } from '../ui/timer'
+import { ABSCHNITTE, alsDaten, type Entwurf } from './Angaben'
+import { BackupBereich, ExportKnopf } from './Backup'
+
+export default function Profil() {
+  const p = useLiveQuery(ladeProfil)
+  const [loeschen, setLoeschen] = useState(false)
+  if (!p) return <Laedt />
+  const { profil: x, ziele, geraete } = p
+  const prio = MUSKELN.filter((m) => x.prioritaeten[m] === 'prioritaet').length
+  const text: Record<string, [LucideIcon, string]> = {
+    koerper: [Scale, `${x.alter} Jahre · ${kg(x.groesseCm)} cm · ${kg(x.gewichtKg)} kg`],
+    erfahrung: [GraduationCap, LEVEL_NAME[x.level]],
+    ziele: [Target, ziele.map((z) => ZIEL_NAME[z]).join(', ')],
+    zeit: [CalendarDays, `${x.tageProWoche} Tage · ${x.minutenProEinheit} min`],
+    geraete: [Dumbbell, `${geraete.length} Geräte`],
+    prioritaeten: [SlidersHorizontal, prio ? `${prio} mit Priorität` : 'Alle gleich'],
+    einschraenkungen: [HeartPulse, x.verletzungen.map((r) => REGION_NAME[r]).join(', ') || 'Keine'],
+    vorlieben: [Star, `${x.bevorzugt.length} Lieblingsübungen, ${x.gemieden.length} vermieden`],
+  }
+  const zeile = (I: LucideIcon, titel: string, t: string, ziel: string) => <button key={ziel} onClick={() => gehe(ziel)} className="flex min-h-16 w-full items-center gap-3 border-t border-rand py-2 text-left first:border-0"><IconKreis icon={I} /><span className="min-w-0 flex-1"><span className="block font-semibold">{titel}</span><span className="block truncate text-[0.95rem] text-grau">{t}</span></span><ChevronRight size={20} className="text-grau" aria-hidden /></button>
+  return (
+    <Seite titel={x.name || 'Profil'} ober="Profil">
+      <Karte className="!py-1">{ABSCHNITTE.map((a) => zeile(text[a.id][0], a.titel, text[a.id][1], `profil/${a.id}`))}</Karte>
+      <BackupBereich />
+      <Karte className="!py-1">{zeile(Settings, 'Einstellungen', 'Pausentimer, Gewichtsstufen', 'einstellungen')}{zeile(BookOpen, 'Quellen und Praxisregeln', `${QUELLEN.length} Studien`, 'quellen')}{zeile(ShieldCheck, 'Datenschutz', 'Was das Gerät verlässt', 'datenschutz')}</Karte>
+      <Knopf art="gefahr" icon={Trash2} onClick={() => setLoeschen(true)}>Alle Daten löschen</Knopf>
+      {loeschen && <AllesLoeschen onClose={() => setLoeschen(false)} />}
+    </Seite>
+  )
+}
+
+function AllesLoeschen({ onClose }: { onClose: () => void }) {
+  const [zwei, setZwei] = useState(false)
+  const [t, setT] = useState('')
+  return (
+    <Sheet titel={zwei ? 'Letzte Bestätigung' : 'Alle Daten löschen?'} onClose={onClose}>
+      {!zwei ? <>
+        <p className="text-grau">Profil, Pläne, Trainings und Rekorde werden von diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen. Erstelle vorher ein Backup.</p>
+        <ExportKnopf /><Knopf art="gefahr" onClick={() => setZwei(true)}>Weiter zum Löschen</Knopf>
+      </> : <>
+        <p className="text-grau">Tippe LÖSCHEN ein, um alles endgültig zu entfernen.</p>
+        <input aria-label="LÖSCHEN eintippen" className={eingabeStil} value={t} autoCapitalize="characters" autoCorrect="off" onChange={(e) => setT(e.target.value)} />
+        <Knopf art="gefahr" disabled={t.trim().toUpperCase() !== 'LÖSCHEN'} onClick={() => void tue(async () => { await loescheAlles(); localStorage.clear(); gehe('dashboard', true) })}>Endgültig löschen</Knopf>
+      </>}
+      <Knopf art="neben" onClick={onClose}>Abbrechen</Knopf>
+    </Sheet>
+  )
+}
+
+/** Ein Abschnitt der Angaben. Gespeichert wird erst mit „Speichern“. */
+export function ProfilAbschnitt({ id }: { id: string }) {
+  const a = ABSCHNITTE.find((x) => x.id === id)
+  const geladen = useLiveQuery(async () => { const p = await ladeProfil(); return p && { ...p.profil, ziele: p.ziele, geraete: p.geraete } })
+  const [aend, setAend] = useState<Partial<Entwurf>>({})
+  const [fertig, setFertig] = useState(false)
+  if (!a || !geladen) return <Laedt />
+  const e: Entwurf = { ...geladen, ...aend }
+  const speichern = () => void tue(async () => {
+    const d = alsDaten(e)
+    await speichereProfil(d.daten, d.ziele, d.geraete)
+    if (a.id !== 'koerper' && (await aktiverPlan())) setFertig(true)
+    else { melde('Gespeichert.'); gehe('profil', true) }
+  })
+  return (
+    <div className="pb-20">
+      <Seite titel={a.titel}><a.C e={e} set={(x) => setAend((y) => ({ ...y, ...x }))} /></Seite>
+      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-rand bg-grund/95 px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-3 backdrop-blur"><div className="mx-auto flex max-w-xl gap-3"><Knopf art="neben" className="!w-auto" onClick={() => gehe('profil', true)}>Abbrechen</Knopf><Knopf disabled={!a.ok(e) || !Object.keys(aend).length} onClick={speichern}>Speichern</Knopf></div></div>
+      {fertig && <Sheet titel="Gespeichert" onClose={() => gehe('profil', true)}><p className="text-grau">Dein aktueller Plan bleibt, wie er ist. Soll die App mit den neuen Angaben neue Pläne vorschlagen?</p><Knopf onClick={() => gehe('plan-wahl', true)}>Neue Pläne ansehen</Knopf><Knopf art="neben" onClick={() => gehe('profil', true)}>Plan behalten</Knopf></Sheet>}
+    </div>
+  )
+}
+
+export function EinstellungenSeite() {
+  const e = useLiveQuery(ladeEinstellungen)
+  const stufen = useLiveQuery(async () => {
+    const p = await aktiverPlan()
+    const eigene = new Map((await db.exercise_settings.toArray()).map((x) => [x.uebungId, x.stufe]))
+    return [...new Set([...(p?.tage.flatMap((t) => t.uebungen.map((u) => u.uebungId)) ?? []), ...eigene.keys()])].map((id) => ({ id, stufe: eigene.get(id) ?? UEBUNG[id].stufe })).sort((a, b) => UEBUNG[a.id].name.localeCompare(UEBUNG[b.id].name, 'de'))
+  })
+  if (!e || !stufen) return <Laedt />
+  const s = (x: Parameters<typeof aendereEinstellungen>[0]) => void tue(() => aendereEinstellungen(x))
+  return (
+    <Seite titel="Einstellungen" zurueck="profil">
+      <Karte className="flex flex-col gap-2">
+        <Schalter titel="Pausentimer" text="Zeigt im Training die verbleibende Pause." an={e.pausentimer} onChange={(pausentimer) => s({ pausentimer })} />
+        {e.pausentimer && <>
+          <Schalter titel="Automatisch starten" text="Nach jedem abgehakten Satz." an={e.timerAutostart} onChange={(timerAutostart) => s({ timerAutostart })} />
+          <Schalter titel="Ton am Ende" text="Nur solange die App offen ist." an={e.timerTon} onChange={(timerTon) => s({ timerTon })} />
+          {kannVibrieren ? <Schalter titel="Vibration am Ende" an={e.timerVibration} onChange={(timerVibration) => s({ timerVibration })} /> : <p className="text-[0.95rem] text-grau">Vibration bietet dieser Browser nicht an. Auf dem iPhone ist das in Web-Apps so.</p>}
+        </>}
+      </Karte>
+      <Karte>
+        <h2 className="text-lg font-semibold">Gewichtsstufen</h2><p className="mb-3 text-grau">Um so viel kg steigert die App pro Übung, und so weit springen die Plus- und Minus-Knöpfe.</p>
+        {stufen.map((x) => <div key={x.id} className="grid grid-cols-[1fr_10rem] items-center gap-3 border-t border-rand py-2"><span>{UEBUNG[x.id].name}</span><Stepper label={`Stufe ${UEBUNG[x.id].name}`} wert={x.stufe} stufe={0.5} min={0.5} max={25} onChange={(n) => void tue(() => setzeStufe(x.id, n))} /></div>)}
+      </Karte>
+    </Seite>
+  )
+}
+
+export function QuellenSeite() {
+  return (
+    <Seite titel="Quellen" zurueck="profil">
+      <p className="text-grau">Titel, Autoren, Jahr und DOI sind geprüft. Ausgewertet wurden die Zusammenfassungen, nicht die vollständigen Texte.</p>
+      {QUELLEN.map((q) => <Karte key={q.id}><p className="font-semibold">{q.aussage}</p><p className="mt-2 text-[0.95rem] text-grau">{q.autoren} ({q.jahr}). {q.titel}. {q.journal}.</p><a className="mt-1 inline-flex min-h-11 items-center break-all text-akzent underline underline-offset-2" href={`https://doi.org/${q.doi}`} target="_blank" rel="noreferrer">doi.org/{q.doi}</a></Karte>)}
+      <h2 className="mt-2 text-2xl font-bold">Praxisregeln</h2>
+      <p className="-mt-2 text-grau">Sinnvolle Werte ohne direkten Studienbeleg.</p>
+      {PRAXISREGELN.map((r) => <Karte key={r.titel}><p className="font-semibold">{r.titel}</p><p className="mt-1 text-grau">{r.text}</p></Karte>)}
+    </Seite>
+  )
+}
+
+export function Datenschutz() {
+  const n = useLiveQuery(() => navigator.storage?.persisted?.().catch(() => false) ?? Promise.resolve(false))
+  return (
+    <Seite titel="Datenschutz" zurueck="profil">
+      <Karte><h2 className="text-lg font-semibold">Deine Daten</h2><p className="mt-1 text-grau">Alles liegt nur auf diesem Gerät. Es gibt kein Konto, keine Cloud, keine Werbung und keine Auswertung deines Verhaltens. Daten verlassen das Gerät nur, wenn du selbst ein Backup teilst.</p></Karte>
+      <Karte><h2 className="text-lg font-semibold">Externe Verbindungen</h2><p className="mt-1 text-grau">Die App lädt ihre eigenen Dateien von der Adresse, unter der du sie installiert hast, und prüft dort auf Updates. Links zu Studien öffnen doi.org, aber nur wenn du sie antippst. Sonst gibt es keine.</p></Karte>
+      <Karte><h2 className="text-lg font-semibold">Speicherschutz</h2><p className="mt-1 text-grau">{n === undefined ? 'Wird geprüft …' : n ? 'Das Gerät hat zugesagt, die Daten nicht automatisch zu löschen.' : 'Das Gerät hat keinen festen Speicher zugesagt. Erstelle regelmäßig ein Backup.'}</p></Karte>
+    </Seite>
+  )
+}

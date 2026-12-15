@@ -1,0 +1,14 @@
+// Kalenderdaten als JJJJ-MM-TT in Ortszeit, damit Sommerzeit keine Rolle spielt.
+export const tagStr = (d: Date): string =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+export const ausTag = (s: string): Date => { const [j, m, t] = s.split('-').map(Number); return new Date(j, m - 1, t) }
+export const plusTage = (s: string, n: number): string => { const d = ausTag(s); d.setDate(d.getDate() + n); return tagStr(d) }
+export const montag = (d: Date): string => plusTage(tagStr(d), -((d.getDay() + 6) % 7))
+export const tageZwischen = (von: Date, bis: Date): number => Math.round((ausTag(tagStr(bis)).getTime() - ausTag(tagStr(von)).getTime()) / 864e5)
+export const datumKurz = (iso: string): string => new Date(iso).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' })
+export const datumLang = (iso: string): string => new Date(iso).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+export const tagAnzeige = (s: string): string => ausTag(s).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })
+export const vorTagen = (iso: string, jetzt = new Date()): string => {
+  const n = tageZwischen(new Date(iso), jetzt)
+  return n <= 0 ? 'heute' : n === 1 ? 'gestern' : `vor ${n} Tagen`
+}

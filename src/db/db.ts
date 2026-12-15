@@ -1,0 +1,134 @@
+import Dexie, { type Table, type Transaction } from 'dexie'
+import { GERAETE } from '../data/geraete'
+import { UEBUNGEN } from '../data/uebungen'
+import type {
+  Einstellungen, Geraet, Meta, NutzerGeraet, Plan, PlanTag, PlanUebung, Profil, Rekord, Session, SessionSatz, SessionUebung, UebungEinstellung, UebungRow, ZielRow,
+} from '../domain/types'
+
+export const DB_NAME = 'gym-app'
+export interface Migration { stores: Record<string, string | null>; upgrade?: (tx: Transaction) => void | Promise<unknown> }
+
+/** Jede Schema-Version genau ein Eintrag. Bestehende Einträge nie ändern, nur neue anhängen. */
+export const MIGRATIONEN: Migration[] = [
+  {
+    stores: {
+      profile: 'id', settings: 'id', goals: 'id', equipment: 'id', user_equipment: 'id', exercises: 'id, muster', exercise_settings: 'id',
+      plans: 'id, gruppeId, status', plan_days: 'id, planId', plan_exercises: 'id, planId, planTagId',
+      sessions: 'id, status, startedAt', session_exercises: 'id, sessionId, uebungId', session_sets: 'id, sessionId, sessionUebungId, uebungId',
+      personal_records: 'id, uebungId, sessionId', meta: 'id',
+    },
+  },
+]
+export const SCHEMA_VERSION = MIGRATIONEN.length
+
+export class GymDb extends Dexie {
+  profile!: Table<Profil, string>
+  settings!: Table<Einstellungen, string>
+  goals!: Table<ZielRow, string>
+  equipment!: Table<Geraet, string>
+  user_equipment!: Table<NutzerGeraet, string>
+  exercises!: Table<UebungRow, string>
+  exercise_settings!: Table<UebungEinstellung, string>
+  plans!: Table<Plan, string>
+  plan_days!: Table<PlanTag, string>
+  plan_exercises!: Table<PlanUebung, string>
+  sessions!: Table<Session, string>
+  session_exercises!: Table<SessionUebung, string>
+  session_sets!: Table<SessionSatz, string>
+  personal_records!: Table<Rekord, string>
+  meta!: Table<Meta, string>
+
+  constructor(name = DB_NAME, migrationen = MIGRATIONEN) {
+    super(name)
+    migrationen.forEach((m, i) => {
+      const v = this.version(i + 1).stores(m.stores)
+      if (m.upgrade) v.upgrade(m.upgrade)
+    })
+  }
+}
+
+export const db = new GymDb()
+
+export class NeuereDatenError extends Error {}
+
+const warte = <T>(r: IDBRequest<T>) => new Promise<T>((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error) })
+
+/** Öffnet die Datenbank ohne Dexie. Gibt null zurück, wenn es sie noch nicht gibt. */
+async function rohOeffnen(name: string): Promise<IDBDatabase | null> {
+  return new Promise((ok, no) => {
+    let neu = false
+    const r = indexedDB.open(name)
+    r.onupgradeneeded = () => { neu = true; r.transaction!.abort() }
+    r.onsuccess = () => ok(r.result)
+    r.onerror = (e) => { if (neu) { e.preventDefault(); ok(null) } else no(r.error) }
+  })
+}
+
+export interface RohKopie { id: string; version: number; daten: Record<string, unknown[]> }
+/** Liest den kompletten Inhalt unabhängig vom erwarteten Schema. */
+export async function rohKopie(name = DB_NAME): Promise<RohKopie | null> {
+  const roh = await rohOeffnen(name)
+  if (!roh) return null
+  try {
+    const daten: Record<string, unknown[]> = {}
+    const namen = [...roh.objectStoreNames]
+    if (namen.length) {
+      const tx = roh.transaction(namen, 'readonly')
+      await Promise.all(namen.map(async (n) => { daten[n] = await warte(tx.objectStore(n).getAll()) }))
+    }
+    return { id: new Date().toISOString(), version: Math.floor(roh.version / 10), daten }
+  } finally { roh.close() }
+}
+
+const sicherungsDb = (name: string) => {
+  const s = new Dexie(`${name}-sicherung`)
+  s.version(1).stores({ kopien: 'id' })
+  return s
+}
+export async function letzteSicherung(name = DB_NAME): Promise<RohKopie | undefined> {
+  const s = sicherungsDb(name)
+  try { return (await s.table('kopien').orderBy('id').last()) as RohKopie | undefined } finally { s.close() }
+}
+
+/**
+ * Öffnet die Datenbank. Steht eine Migration an, wird vorher eine lokale Kopie angelegt.
+ * Schlägt die Migration fehl, bricht IndexedDB sie ab und der alte Stand bleibt erhalten.
+ */
+export async function oeffneDb(d: GymDb = db, ziel = SCHEMA_VERSION): Promise<void> {
+  if (d.isOpen()) return
+  const roh = await rohOeffnen(d.name)
+  const version = roh ? Math.floor(roh.version / 10) : 0
+  roh?.close()
+  if (version > ziel) throw new NeuereDatenError('Die gespeicherten Daten stammen aus einer neueren App-Version.')
+  if (version > 0 && version < ziel) {
+    const kopie = await rohKopie(d.name)
+    const s = sicherungsDb(d.name)
+    try {
+      await s.table('kopien').put(kopie)
+      const ids = await s.table('kopien').orderBy('id').primaryKeys()
+      await s.table('kopien').bulkDelete(ids.slice(0, -3))
+    } finally { s.close() }
+  }
+  await d.open()
+}
+
+/** Mitgelieferte Stammdaten in die Tabellen schreiben, damit der Export vollständig lesbar ist. */
+const KATALOG_STAND = '2026-12-15T00:00:00.000Z'
+export async function schreibeKatalog(d: GymDb = db): Promise<void> {
+  const kennung = `${KATALOG_STAND}:${UEBUNGEN.length}:${GERAETE.length}`
+  if ((await d.meta.get('katalog'))?.wert === kennung) return
+  const b = { createdAt: KATALOG_STAND, updatedAt: KATALOG_STAND }
+  await d.transaction('rw', d.equipment, d.exercises, d.meta, async () => {
+    await d.equipment.bulkPut(GERAETE.map((g) => ({ ...g, ...b })))
+    await d.exercises.bulkPut(UEBUNGEN.map((u) => ({ ...u, ...b })))
+    await setzeMeta('katalog', kennung, d)
+  })
+}
+
+export const jetzt = () => new Date().toISOString()
+export const neueId = (): string => crypto.randomUUID()
+export const basis = (id = neueId()) => { const t = jetzt(); return { id, createdAt: t, updatedAt: t } }
+export async function setzeMeta(id: string, wert: unknown, d: GymDb = db): Promise<void> {
+  const alt = await d.meta.get(id)
+  await d.meta.put({ ...basis(id), ...(alt ? { createdAt: alt.createdAt } : {}), wert })
+}
