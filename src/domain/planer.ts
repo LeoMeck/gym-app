@@ -1,5 +1,5 @@
 // Regelbasierte Plan-Erstellung. Startwerte und Grenzen sind Praxisregeln (siehe docs/recherche-v1.md).
-import { GERAET_NAME } from '../data/geraete'
+import { GERAET_NAME, STANDARD_GERAETE } from '../data/geraete'
 import { SPLITS, type Split } from '../data/splits'
 import { UEBUNG, UEBUNGEN } from '../data/uebungen'
 import {
@@ -56,6 +56,8 @@ const MUSTER_JE_MUSKEL: Record<Muskel, Muster[]> = {
   gesaess: ['hueft_iso', 'hueftstreckung', 'ausfallschritt', 'kniebeuge'],
   waden: ['waden'],
 }
+/** Nur diese Grundübungen kommen mit 3–6 Wiederholungen in den Plan. */
+const SCHWER_MUSTER: Muster[] = ['h_druecken', 'schraeg_druecken', 'v_druecken', 'kniebeuge', 'hueftstreckung']
 const GROSSE: Muskel[] = ['quadrizeps', 'brust', 'ruecken', 'beinbeuger']
 
 export const wochenZiel = (e: Pick<PlanEingabe, 'level' | 'ziele' | 'prioritaeten'>): Record<Muskel, number> => {
@@ -159,7 +161,8 @@ export function erstellePlan(split: Split, e: PlanEingabe): PlanEntwurf {
     const rang = UEBUNGEN.filter((u) => u.muster === muster && u.primaer.includes(m) && !tag.uebungen.some((x) => x.uebungId === u.id))
       .map((u, i) => ({ u, p: punkte(u, i) })).sort((a, b) => b.p - a.p)
     const wahl = rang.find((x) => !sperrgrund(x.u, e))?.u ?? null
-    const ideal = rang[0]?.u
+    // Seltene Geräte, die schon im Standardprofil fehlen, sind keine erwähnenswerte Änderung
+    const ideal = rang.find(({ u }) => u.geraete.every((g) => e.geraete.includes(g) || STANDARD_GERAETE.includes(g)))?.u
     if (ideal && ideal !== wahl && !ersetzt.has(ideal.id)) ersetzt.set(ideal.id, { von: ideal.id, nach: wahl?.id ?? null, grund: sperrgrund(ideal, e)! })
     return wahl
   }
@@ -189,7 +192,7 @@ export function erstellePlan(split: Split, e: PlanEingabe): PlanEntwurf {
       for (const { mu } of muster) {
         const u = waehle(mu, m, tag)
         if (!u) continue
-        const schwer = maxKraft && u.art === 'langhantel' && u.mehrgelenkig && mu !== 'trizeps_iso' &&
+        const schwer = maxKraft && u.art === 'langhantel' && u.mehrgelenkig && SCHWER_MUSTER.includes(mu) &&
           !tage.some((t) => t.uebungen.some((x) => x.uebungId === u.id && x.wdhMax <= 6))
         const v = vorgabeFuer(u, e, schwer)
         for (const n of [Math.max(2, Math.min(3, Math.round(Math.min(fehlt, proTag)), frei)), 2]) {

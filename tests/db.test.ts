@@ -96,7 +96,10 @@ describe('Live-Training', () => {
     await repo.aendereSatz(s[0].id, { gewicht: 60 })
     await repo.setzeFertig(s[0].id, true)
     await repo.aendereSatz(s[1].id, { gewicht: 65 })
-    expect((await repo.ladeSession(id))!.uebungen[0].saetze.map((x) => x.gewicht)).toEqual([60, ...s.slice(1).map(() => 65)])
+    await repo.aendereSatz(s[1].id, { wdh: 11 })
+    const n = (await repo.ladeSession(id))!.uebungen[0].saetze
+    expect(n.map((x) => x.gewicht)).toEqual([60, ...s.slice(1).map(() => 65)])
+    expect(n.map((x) => x.wdh)).toEqual([s[0].wdh, ...s.slice(1).map(() => 11)])
     await expect(repo.aendereSatz(s[0].id, { gewicht: -1 })).rejects.toThrow()
   })
   it('belegt mit dem letzten Training vor und steigert nur nach Bestätigung', async () => {

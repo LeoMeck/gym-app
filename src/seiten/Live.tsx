@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Check, ChevronLeft, Flag, Info, Pause, Play, Plus, Replace, SkipForward, StickyNote, Timer, Trash2, TrendingDown, TrendingUp, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { UEBUNG } from '../data/uebungen'
 import * as repo from '../db/repo'
 import { datumKurz } from '../domain/datum'
 import { kg } from '../domain/progression'
@@ -50,7 +51,8 @@ export default function Live() {
     if (!satz || gesperrt) return
     const w = aktuell(satz)
     const bisher = Math.max(0, ...(letztes?.saetze ?? []).map((x) => x.gewicht))
-    if (!geprueft && !satz.fertig && (bisher > 0 ? w.gewicht > bisher * 1.5 && w.gewicht - bisher > 20 : w.gewicht > 250)) { setDialog('pruefen'); return }
+    const ohneGewicht = w.gewicht === 0 && UEBUNG[u.uebungId].art !== 'koerper'
+    if (!geprueft && !satz.fertig && (ohneGewicht || (bisher > 0 ? w.gewicht > bisher * 1.5 && w.gewicht - bisher > 20 : w.gewicht > 250))) { setDialog('pruefen'); return }
     tonVorbereiten()
     setGesperrt(true)
     const neu = !satz.fertig
@@ -101,7 +103,7 @@ export default function Live() {
           <button className={cx(kopfKnopf, (u.notiz || u.technik) && 'text-akzent')} aria-label="Notiz und Technik" onClick={() => setDialog('notiz')}><StickyNote size={20} /></button>
         </div>
         <p className="text-lg"><span className="font-semibold">{u.ziel.saetze} × {bereich(u.ziel, u.zeit)}</span><span className="text-grau"> · RIR {u.ziel.rir} · Pause {uhr(u.ziel.pauseSek)}</span></p>
-        <p className="text-grau">{letztes ? <>Letztes Mal ({datumKurz(letztes.session.startedAt)}): <span className="text-text">{saetzeText(letztes.saetze, u.zeit)}</span>{letztes.uebung.notiz && <span className="block">„{letztes.uebung.notiz}“</span>}</> : verlauf ? 'Noch keine früheren Werte.' : ' '}</p>
+        {letztes && <p className="text-grau">Letztes Mal ({datumKurz(letztes.session.startedAt)}): <span className="text-text">{saetzeText(letztes.saetze, u.zeit)}</span>{letztes.uebung.notiz && <span className="block">„{letztes.uebung.notiz}“</span>}</p>}
 
         {u.vorschlagKg !== null && offen ? (
           <Karte ton="akzent" className="!p-3">
@@ -158,7 +160,7 @@ export default function Live() {
         <Knopf art="gefahr" onClick={() => setDialog('verwerfen')}>Training verwerfen</Knopf>
       </Sheet>}
       {dialog === 'verwerfen' && <Bestaetigung gefahr titel="Wirklich verwerfen?" text="Alle Sätze dieses Trainings werden endgültig gelöscht." ja="Endgültig löschen" onClose={() => setDialog(null)} onJa={() => void tue(async () => { zuEnde.current = true; await repo.loescheTraining(s.id); timer.stopp(); gehe('dashboard', true) })} />}
-      {dialog === 'pruefen' && satz && <Bestaetigung titel={`${kg(aktuell(satz).gewicht)} kg, stimmt das?`} text="Das ist deutlich mehr als bisher. Prüfe kurz, ob du dich vertippt hast." ja="Ja, stimmt" onClose={() => setDialog(null)} onJa={() => void hakeAb(true)} />}
+      {dialog === 'pruefen' && satz && <Bestaetigung titel={aktuell(satz).gewicht === 0 ? 'Ohne Gewicht abhaken?' : `${kg(aktuell(satz).gewicht)} kg, stimmt das?`} text={aktuell(satz).gewicht === 0 ? 'Du hast noch kein Gewicht eingetragen. Ohne Gewicht kann die App keine Steigerung vorschlagen.' : 'Das ist ungewöhnlich viel. Prüfe kurz, ob du dich vertippt hast.'} ja={aktuell(satz).gewicht === 0 ? 'Trotzdem abhaken' : 'Ja, stimmt'} onClose={() => setDialog(null)} onJa={() => void hakeAb(true)} />}
       {dialog === 'info' && <UebungInfo id={u.uebungId} kontext={repo.planEingabe(profil)} onClose={() => setDialog(null)} />}
       {dialog === 'tausch' && <UebungWaehlen titel={`${u.name} tauschen`} ersatzFuer={u.uebungId} kontext={repo.planEingabe(profil)} ohne={laufend.uebungen.map((x) => x.uebungId)} onClose={() => setDialog(null)} onWahl={(id) => void tue(async () => { await repo.tauscheUebung(u.id, id); setDialog(null); setGewaehlt(null); werte.current = null })} />}
       {dialog === 'notiz' && <Notiz u={u} onClose={() => setDialog(null)} />}

@@ -6,8 +6,8 @@ import { blockInfo, deloadVorgabe, type BlockInfo } from '../domain/deload'
 import { DELOAD_NACH_WOCHEN, type EntwurfTag, type PlanEingabe } from '../domain/planer'
 import { empfehle, vergleiche, volumen, type Leistung, type Trend } from '../domain/progression'
 import { neueRekorde } from '../domain/rekorde'
-import type {
-  DeloadAnpassung, Einstellungen, Level, Plan, PlanTag, PlanUebung, Profil, ProfilDaten, Rekord, RekordTyp, Session, SessionSatz, SessionUebung, Vorgabe, Ziel,
+import {
+  ZIELE, type DeloadAnpassung, type Einstellungen, type Level, type Plan, type PlanTag, type PlanUebung, type Profil, type ProfilDaten, type Rekord, type RekordTyp, type Session, type SessionSatz, type SessionUebung, type Vorgabe, type Ziel,
 } from '../domain/types'
 import { basis, db, jetzt, setzeMeta } from './db'
 import { planUebungWerte, profilDaten, satzWerte } from './schema'
@@ -47,7 +47,7 @@ export async function ladeProfil(): Promise<ProfilVoll | null> {
   const g = await db.user_equipment.toArray()
   return {
     profil,
-    ziele: (await db.goals.toArray()).filter((z) => z.aktiv).map((z) => z.ziel),
+    ziele: (await db.goals.toArray()).filter((z) => z.aktiv).map((z) => z.ziel).sort((a, b) => ZIELE.indexOf(a) - ZIELE.indexOf(b)),
     geraete: g.length ? g.filter((x) => x.vorhanden).map((x) => x.geraetId) : STANDARD_GERAETE,
   }
 }
@@ -206,7 +206,7 @@ async function aendere<T extends { updatedAt: string }>(t: { update(id: string, 
 }
 
 export type SatzWerte = Pick<SessionSatz, 'gewicht' | 'wdh' | 'rir'>
-/** Ändert einen Satz. Folgesätze, die noch offen sind und gleich vorbelegt waren, übernehmen ein neues Gewicht. */
+/** Ändert einen Satz. Folgesätze, die noch offen sind und gleich vorbelegt waren, übernehmen Gewicht und Wiederholungen. */
 export async function aendereSatz(id: string, x: Partial<SatzWerte>): Promise<void> {
   await db.transaction('rw', db.session_sets, async () => {
     const s = await db.session_sets.get(id)
@@ -214,9 +214,11 @@ export async function aendereSatz(id: string, x: Partial<SatzWerte>): Promise<vo
     const ok = satzWerte.safeParse({ gewicht: s.gewicht, wdh: s.wdh, rir: s.rir, ...x })
     if (!ok.success) throw new AppFehler('Dieser Wert ist nicht möglich. Gewicht 0 bis 600 kg, RIR 0 bis 10.')
     await db.session_sets.update(id, { ...x, updatedAt: jetzt() })
-    if (x.gewicht !== undefined && !s.fertig) {
-      await db.session_sets.where('sessionUebungId').equals(s.sessionUebungId)
-        .filter((f) => !f.fertig && f.reihenfolge > s.reihenfolge && f.gewicht === s.gewicht).modify({ gewicht: x.gewicht, updatedAt: jetzt() })
+    if (s.fertig) return
+    const folgende = () => db.session_sets.where('sessionUebungId').equals(s.sessionUebungId).filter((f) => !f.fertig && f.reihenfolge > s.reihenfolge)
+    for (const feld of ['gewicht', 'wdh'] as const) {
+      const wert = x[feld]
+      if (wert !== undefined && wert !== s[feld]) await folgende().and((f) => f[feld] === s[feld]).modify({ [feld]: wert, updatedAt: jetzt() })
     }
   })
 }

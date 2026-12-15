@@ -1,4 +1,4 @@
-import { Check, ChevronRight, Minus, Plus, X, type LucideIcon } from 'lucide-react'
+import { Check, ChevronRight, Minus, Play, Plus, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { AppFehler } from '../db/repo'
 import { kg } from '../domain/progression'
@@ -80,7 +80,7 @@ export function Knopf({ art = 'haupt', icon: I, klein, className, children, ...p
   return (
     <button {...p} className={cx('flex items-center justify-center gap-2 rounded-full font-semibold transition active:scale-[0.98] disabled:opacity-40', klein ? 'min-h-11 px-4' : 'min-h-14 w-full px-6 text-lg',
       { haupt: 'bg-akzent text-black', neben: 'border border-rand bg-karte2', text: 'text-akzent', gefahr: 'border border-rot/40 bg-rot/10 text-rot' }[art], className)}>
-      {I && <I size={klein ? 18 : 20} aria-hidden />}{children}
+      {I && <I size={klein ? 18 : 20} fill={I === Play ? 'currentColor' : 'none'} aria-hidden />}{children}
     </button>
   )
 }
@@ -143,7 +143,7 @@ export function Stepper({ wert, stufe, min, max, onChange, label, ganz, gross }:
   return (
     <div className="flex items-center justify-between gap-1">
       <button className={k} aria-label={`${label} verringern`} onClick={() => setzeWert(ref.current - stufe)}><Minus size={gross ? 26 : 20} /></button>
-      <input aria-label={label} inputMode={ganz ? 'numeric' : 'decimal'} value={text ?? kg(v)} onFocus={(e) => { setText(kg(v)); const t = e.target; requestAnimationFrame(() => t.select()) }}
+      <input aria-label={label} inputMode={ganz ? 'numeric' : 'decimal'} value={text ?? kg(v)} onFocus={(e) => { setText(kg(v)); const t = e.target; requestAnimationFrame(() => { if (document.activeElement === t) t.select() }) }}
         onChange={(e) => { setText(e.target.value); const n = alsZahl(e.target.value); if (n !== null && n >= min && n <= max && (!ganz || Number.isInteger(n))) setzeWert(n) }}
         onBlur={() => { const n = text === null ? null : alsZahl(text); if (n !== null && (n < min || n > max)) melde(`${label}: ${kg(min)} bis ${kg(max)} möglich.`, 'fehler'); setText(null) }}
         onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}

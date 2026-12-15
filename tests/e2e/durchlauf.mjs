@@ -1,0 +1,248 @@
+// Spielt die gebaute App in einem unsichtbaren Browser durch (Edge oder Chrome, leeres Testprofil).
+// Aufruf: npm run build, dann npm run e2e. Bilder landen in dem Ordner aus E2E_BILDER, falls gesetzt.
+import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import { readFile, writeFile, mkdtemp } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { chromium, devices } from 'playwright-core'
+
+const PORT = 4188
+const URL_ = `http://localhost:${PORT}/`
+const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'ignore' })
+const tmp = await mkdtemp(path.join(tmpdir(), 'gym-e2e-'))
+let browser
+try {
+  let da = false
+  for (let i = 0; i < 100 && !da && server.exitCode === null; i++) { try { await fetch(URL_); da = true } catch { await new Promise((r) => setTimeout(r, 100)) } }
+  assert.ok(da, 'Vorschau-Server startet nicht. Läuft noch ein anderer (npm run preview)? Dann zuerst beenden.')
+  for (const channel of ['msedge', 'chrome']) { try { browser = await chromium.launch({ channel }); break } catch { /* nächster Browser */ } }
+  assert.ok(browser, 'Weder Edge noch Chrome gefunden')
+  const { defaultBrowserType: _, ...iphone } = devices['iPhone 14']
+  const ctx = await browser.newContext({ ...iphone, acceptDownloads: true, locale: 'de-DE', timezoneId: 'Europe/Berlin' })
+  const fehler = []
+  const neueSeite = async () => { const p = await ctx.newPage(); p.setDefaultTimeout(7000); p.on('pageerror', (e) => fehler.push(String(e))); p.on('console', (m) => m.type() === 'error' && fehler.push(m.text())); return p }
+  let p = await neueSeite()
+  const start = new Date(); start.setHours(10, 0, 0, 0)
+  await p.clock.install({ time: start })
+  const klick = (name, exact = true) => p.getByRole('button', { name, exact }).first().click()
+  const bild = async (n) => { if (process.env.E2E_BILDER) { await p.waitForTimeout(400); await p.screenshot({ path: path.join(process.env.E2E_BILDER, `${n}.png`) }) } }
+  const schritt = async (name, f) => { try { await f() } catch (e) { console.log(`FEHLER bei: ${name}\n${p.url()}\n${await p.evaluate(() => document.body.innerText).catch(() => '(Seite nicht lesbar)')}\nMeldungen: ${fehler.join(' | ')}`); await bild('fehler'); throw e } console.log(`ok  ${name}`); const quer = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); assert.ok(quer <= 0, `${name}: Seite ist ${quer}px zu breit`) }
+  const weiterUm = async (tage) => { start.setDate(start.getDate() + tage); await p.clock.setSystemTime(start); await p.reload() }
+
+  await schritt('Einrichtung mit Unterbrechung', async () => {
+    await p.goto(URL_)
+    await klick('Neu starten')
+    await p.getByLabel('Alter', { exact: true }).fill('250')
+    await p.getByRole('alert').waitFor()
+    assert.ok(await p.getByRole('button', { name: 'Weiter' }).isDisabled())
+    await p.getByLabel('Alter', { exact: true }).fill('27')
+    await p.getByLabel('Größe').fill('182')
+    await p.getByLabel('Gewicht').fill('81,5')
+    await klick('Weiter')
+    await p.getByLabel('Krafttraining seit').fill('14')
+    await p.waitForTimeout(200)
+    await p.reload()
+    assert.equal(await p.getByLabel('Krafttraining seit').inputValue(), '14')
+    for (let i = 0; i < 6; i++) { await klick('Weiter'); await bild(`onboarding-${i + 3}`) }
+    await klick('Pläne ansehen')
+    await p.getByText('Wähle deinen Plan').waitFor()
+    await bild('planwahl')
+  })
+  await schritt('Eigene Aufteilung, dann Vorlage wählen', async () => {
+    await p.getByRole('radio', { name: '2 T.' }).click()
+    await klick('Eigene Aufteilung')
+    for (const b of await p.getByRole('dialog').getByRole('button', { name: /^(Brust|Rücken|Quadrizeps)$/ }).all()) await b.click()
+    await klick('Plan erstellen')
+    await p.getByRole('heading', { name: 'Eigene Aufteilung' }).waitFor()
+    await klick('Zurück')
+    await p.getByRole('radio', { name: '4 T.' }).click()
+    await klick(/Empfehlung/, false)
+    await bild('plan')
+    await klick('Diesen Plan nehmen')
+    await klick('Training starten')
+  })
+
+  const gewichte = []
+  const training = async (gewicht, wdh) => {
+    await p.getByRole('navigation', { name: 'Übungen' }).waitFor()
+    const n = await p.getByRole('navigation', { name: 'Übungen' }).getByRole('button').count()
+    for (let i = 0; i < n; i++) {
+      for (let s = 0; s < 8; s++) {
+        const haken = p.getByRole('button', { name: 'Satz abhaken' })
+        await p.getByRole('button', { name: /^(Satz abhaken|Weiter: .*|Training beenden)$/ }).last().waitFor()
+        if (!(await haken.count())) break
+        if (gewicht && s === 0) { const f = p.getByLabel('Gewicht in kg', { exact: true }); await f.fill(gewicht); await f.blur() }
+        if (wdh && s === 0) { const f = p.getByLabel('Wiederholungen', { exact: true }); if (await f.count()) { await f.fill(wdh); await f.blur() } }
+        await haken.click()
+        const trotzdem = p.getByRole('button', { name: 'Trotzdem abhaken' })
+        await p.waitForTimeout(60)
+        if (await trotzdem.count()) await trotzdem.click()
+        await p.waitForTimeout(60)
+      }
+      const w = p.getByRole('button', { name: /^Weiter: / })
+      if (await w.count()) { await w.click(); await p.waitForTimeout(60) }
+    }
+    await p.getByRole('button', { name: 'Training beenden' }).last().click()
+    await klick('Beenden und speichern')
+    await p.getByText('Training geschafft').waitFor()
+  }
+  await schritt('Schneller Feldwechsel: Eingabe landet im richtigen Feld', async () => {
+    await p.getByLabel('Gewicht in kg', { exact: true }).waitFor()
+    const gewicht = p.getByLabel('Gewicht in kg', { exact: true }), wdh = p.getByLabel('Wiederholungen', { exact: true })
+    await p.evaluate(async () => {
+      const f = (l) => document.querySelector(`input[aria-label="${l}"]`)
+      f('Gewicht in kg').focus()
+      f('Wiederholungen').focus()
+      f('Wiederholungen').select()
+      await new Promise((r) => setTimeout(r, 200))
+    })
+    await p.keyboard.insertText('9')
+    assert.deepEqual([await gewicht.inputValue(), await wdh.inputValue()], ['0', '9'])
+    await wdh.blur()
+  })
+  await schritt('Training übersteht Neuladen und Schließen der App', async () => {
+    const f = p.getByLabel('Gewicht in kg', { exact: true })
+    await f.fill('60'); await f.blur()
+    const r = p.getByLabel('Wiederholungen', { exact: true })
+    await r.fill('15'); await r.blur()
+    await klick('Satz abhaken')
+    await p.getByRole('button', { name: /Satz 1, erledigt: 60 kg/ }).waitFor()
+    await bild('live')
+    await p.close()
+    p = await neueSeite()
+    await p.clock.install({ time: start })
+    await p.goto(URL_)
+    await klick('Training fortsetzen')
+    await p.getByRole('button', { name: /Satz 1, erledigt: 60 kg/ }).waitFor()
+  })
+  await schritt('Tippfehler-Warnung, Pausieren, Training beenden', async () => {
+    await p.getByRole('button', { name: 'Gewicht in kg erhöhen' }).click()
+    await klick('Training pausieren'); await klick('Weiter trainieren')
+    await training('60', '15')
+    await bild('fertig')
+    await klick('Fertig')
+    await p.getByText('Letztes Training').waitFor()
+    await bild('dashboard')
+  })
+  await schritt('Offline: Start und ganzes Training ohne Netz', async () => {
+    await p.evaluate(() => navigator.serviceWorker.ready)
+    await p.waitForTimeout(500)
+    await p.reload()
+    await p.waitForFunction(() => navigator.serviceWorker.controller)
+    await ctx.setOffline(true)
+    server.kill()
+    await weiterUm(1)
+    await klick('Training starten')
+    await training('50', '15')
+    await klick('Fertig')
+  })
+  await schritt('Nächste Runde: Vorbelegung und Vorschlag nur nach Bestätigung', async () => {
+    await p.getByRole('button', { name: 'Training', exact: true }).click()
+    await klick(/^Oberkörper A/, false)
+    await klick('Dieses Training starten')
+    await p.getByText('Vorschlag: 62,5 kg').waitFor()
+    await bild('vorschlag')
+    assert.equal(await p.getByLabel('Gewicht in kg', { exact: true }).inputValue(), '60')
+    await klick('Übernehmen')
+    await p.waitForTimeout(150)
+    assert.equal(await p.getByLabel('Gewicht in kg', { exact: true }).inputValue(), '62,5')
+    await p.getByLabel('Gewicht in kg', { exact: true }).fill('300')
+    await klick('Satz abhaken')
+    await p.getByText('300 kg, stimmt das?').waitFor()
+    await klick('Abbrechen')
+    await p.getByLabel('Gewicht in kg', { exact: true }).fill('62,5')
+    await training(null, '15')
+    await p.getByText(/neue Rekorde?|Neuer Rekord/).first().waitFor()
+    await bild('rekord')
+    await klick('Fertig')
+  })
+  await schritt('Pausentimer', async () => {
+    await p.getByRole('button', { name: 'Profil', exact: true }).click()
+    await bild('profil')
+    await klick(/^Einstellungen/, false)
+    assert.equal(await p.getByRole('switch', { name: /Pausentimer/ }).getAttribute('aria-checked'), 'false')
+    await p.getByRole('switch', { name: /Pausentimer/ }).click()
+    await p.getByRole('switch', { name: /Automatisch/ }).waitFor()
+    await klick('Zurück')
+    await p.getByRole('button', { name: 'Dashboard', exact: true }).click()
+    await klick('Training starten')
+    await p.getByLabel('Gewicht in kg', { exact: true }).fill('50')
+    await klick('Satz abhaken')
+    await p.getByRole('timer').waitFor()
+    await bild('timer')
+    await p.clock.runFor(400000)
+    assert.equal(await p.getByRole('timer').count(), 0)
+    await klick('Training beenden'); await klick('Training verwerfen'); await klick('Endgültig löschen')
+    await klick('Training starten')
+    await klick('Training beenden'); await klick('Training verwerfen'); await klick('Endgültig löschen')
+  })
+  await schritt('Plan bearbeiten', async () => {
+    await p.getByRole('button', { name: 'Training', exact: true }).click()
+    await bild('training')
+    await klick('Bearbeiten')
+    await p.getByRole('button', { name: /×/ }).first().click()
+    await klick('Sätze erhöhen')
+    await bild('plan-bearbeiten')
+    await klick('Schließen'); await klick('Speichern')
+    await p.getByText(/Version 2/).waitFor()
+  })
+  const datei = path.join(tmp, 'backup.json')
+  await schritt('Backup-Hinweis und Export', async () => {
+    await weiterUm(15)
+    await p.getByRole('button', { name: 'Dashboard', exact: true }).click()
+    await klick(/Backup fällig/, false)
+    const [d] = await Promise.all([p.waitForEvent('download'), klick('Daten exportieren')])
+    await d.saveAs(datei)
+    const b = JSON.parse(await readFile(datei, 'utf8'))
+    assert.equal(b.daten.sessions.length, 3)
+    await p.getByText('Backup fällig').waitFor({ state: 'detached' })
+  })
+  await schritt('Alles löschen und wiederherstellen', async () => {
+    await p.reload()
+    await p.getByRole('button', { name: 'Profil', exact: true }).click()
+    await klick('Alle Daten löschen'); await klick('Weiter zum Löschen')
+    await p.getByLabel('LÖSCHEN eintippen').fill('löschen')
+    await klick('Endgültig löschen')
+    await klick('Backup importieren')
+    const kaputt = path.join(tmp, 'kaputt.json')
+    await writeFile(kaputt, '{"app":"gym-app"')
+    await p.getByLabel('Backup-Datei').setInputFiles(kaputt)
+    await p.getByRole('alert').getByText(/beschädigt/).waitFor()
+    await p.getByLabel('Backup-Datei').setInputFiles(datei)
+    await p.getByText('Neue Einträge').waitFor()
+    await bild('import')
+    await klick('Jetzt importieren')
+    await p.getByText('Letztes Training').waitFor()
+  })
+  await schritt('Deload nach 6 Trainingswochen', async () => {
+    let gefunden = false
+    for (let w = 0; w < 9 && !gefunden; w++) {
+      await klick('Training starten')
+      const f = p.getByLabel('Gewicht in kg', { exact: true })
+      if ((await f.inputValue()) === '0') await f.fill('40')
+      await klick('Satz abhaken')
+      await p.waitForTimeout(100)
+      await klick('Training beenden'); await klick('Beenden und speichern'); await klick('Fertig')
+      await weiterUm(7)
+      await p.getByText('Letztes Training').waitFor()
+      gefunden = (await p.getByRole('button', { name: /^Deload/ }).count()) > 0
+    }
+    assert.ok(gefunden, 'kein Deload-Hinweis')
+    await klick(/^Deload/, false)
+    await bild('deload')
+    await klick('Überspringen')
+    await p.getByRole('button', { name: /^Deload/ }).waitFor({ state: 'detached' })
+  })
+  await schritt('Alle Profilbereiche öffnen', async () => {
+    for (const r of ['koerper', 'erfahrung', 'ziele', 'zeit', 'geraete', 'prioritaeten', 'einschraenkungen', 'vorlieben']) { await p.goto(`${URL_}#/profil/${r}`); await p.getByRole('button', { name: 'Speichern' }).waitFor() }
+    for (const r of ['quellen', 'datenschutz', 'einstellungen', 'training', 'plan', 'plan-wahl']) { await p.goto(`${URL_}#/${r}`); await p.getByRole('heading', { level: 1 }).waitFor(); await bild(r) }
+  })
+  const klein = await p.evaluate(() => [...document.querySelectorAll('button')].filter((b) => { const r = b.getBoundingClientRect(); return r.width && (r.height < 43.5 || r.width < 43.5) }).map((b) => b.innerText || b.ariaLabel))
+  assert.deepEqual(klein, [], 'zu kleine Touch-Flächen')
+  assert.deepEqual(fehler.filter((f) => !/ERR_INTERNET_DISCONNECTED|Failed to load resource/.test(f)), [])
+  console.log('Alles in Ordnung.')
+} finally {
+  await browser?.close()
+  server.kill()
+}
