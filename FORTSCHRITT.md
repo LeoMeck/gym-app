@@ -12,7 +12,7 @@
 - Automatischer Durchlauf im Browser mit iPhone-Größe, inklusive Offline-Training (`npm run e2e`)
 
 ## Nächster Schritt
-- Leo entscheidet über die Veröffentlichung. GitHub Pages geht im kostenlosen Tarif nur mit öffentlichem Repository (geprüft am 15.12.2026). Nichts pushen ohne sein Ja.
+- Veröffentlichung über GitHub Pages mit öffentlichem Repository: Leo hat am 15.12.2026 zugestimmt. Er legt das leere Repository `gym-app` an, danach pushen. `.github/workflows/veroeffentlichen.yml` prüft und veröffentlicht automatisch.
 - Danach testet Leo mit `docs/testliste-iphone-v1.md`.
 
 ## Fehlt noch / Einschränkungen
