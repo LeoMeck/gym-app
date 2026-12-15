@@ -12,8 +12,8 @@
 - Automatischer Durchlauf im Browser mit iPhone-Größe, inklusive Offline-Training (`npm run e2e`)
 
 ## Nächster Schritt
-- Veröffentlichung über GitHub Pages mit öffentlichem Repository: Leo hat am 15.12.2026 zugestimmt. Er legt das leere Repository `gym-app` an, danach pushen. `.github/workflows/veroeffentlichen.yml` prüft und veröffentlicht automatisch.
-- Danach testet Leo mit `docs/testliste-iphone-v1.md`.
+- Online seit 15.12.2026: https://leomeck.github.io/gym-app/ (Repository https://github.com/LeoMeck/gym-app, öffentlich, von Leo freigegeben). Jeder Push auf main prüft und veröffentlicht automatisch.
+- Leo testet jetzt mit `docs/testliste-iphone-v1.md`.
 
 ## Fehlt noch / Einschränkungen
 - Stimmungsbilder aus der Design-Referenz sind durch Verläufe ersetzt.
