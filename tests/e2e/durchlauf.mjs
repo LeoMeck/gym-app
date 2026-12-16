@@ -49,6 +49,29 @@ try {
     await p.getByText('Wähle deinen Plan').waitFor()
     await bild('planwahl')
   })
+  const namen = () => p.locator('[data-zeile] button:first-child > span:first-child').allInnerTexts()
+  let reihenfolge = []
+  /** Zieht eine Übung auf den Platz einer anderen, mit der Maus am Griff oder mit dem Finger nach langem Drücken. */
+  const ziehe = async (von, nach, art) => {
+    const zeile = (n) => p.locator('[data-zeile]', { has: p.getByText(n, { exact: true }) }).first()
+    await zeile(von).evaluate((z) => z.scrollIntoView({ block: 'center' }))
+    const a = await zeile(von).boundingBox(), b = await zeile(nach).boundingBox()
+    const y0 = a.y + a.height / 2, y1 = b.y + b.height * (b.y > a.y ? 0.8 : 0.2)
+    if (art === 'griff') {
+      const x = a.x + a.width - 8
+      await p.mouse.move(x, y0); await p.mouse.down()
+      for (let i = 1; i <= 8; i++) { await p.mouse.move(x, y0 + ((y1 - y0) * i) / 8); await p.waitForTimeout(16) }
+      await p.mouse.up()
+    } else {
+      const cdp = await ctx.newCDPSession(p), x = a.x + 60
+      const t = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] })
+      await t('touchStart', y0); await p.waitForTimeout(100); await p.clock.runFor(450); await p.waitForTimeout(100)
+      for (let i = 1; i <= 8; i++) { await t('touchMove', y0 + ((y1 - y0) * i) / 8); await p.waitForTimeout(16) }
+      await bild('ziehen')
+      await t('touchEnd')
+    }
+    await p.waitForTimeout(150)
+  }
   await schritt('Eigene Aufteilung, dann Vorlage wählen', async () => {
     await p.getByRole('radio', { name: '2 T.' }).click()
     await klick('Eigene Aufteilung')
@@ -59,6 +82,17 @@ try {
     await p.getByRole('radio', { name: '4 T.' }).click()
     await klick(/Empfehlung/, false)
     await bild('plan')
+    // Vorschlag vor der Übernahme anpassen: am Griff ziehen
+    const vorher = await namen()
+    await ziehe(vorher[0], vorher[2], 'griff')
+    assert.deepEqual((await namen()).slice(0, 3), [vorher[1], vorher[2], vorher[0]])
+    await ziehe(vorher[0], vorher[1], 'griff')
+    assert.deepEqual(await namen(), vorher)
+    // Lange drücken und ziehen, mit echtem Touch
+    await ziehe(vorher[1], vorher[3], 'finger')
+    assert.deepEqual((await namen()).slice(0, 4), [vorher[0], vorher[2], vorher[3], vorher[1]])
+    assert.equal(await p.getByRole('dialog').count(), 0, 'Ziehen darf nichts öffnen')
+    reihenfolge = await namen()
     await klick('Diesen Plan nehmen')
     await klick('Training starten')
   })
@@ -218,6 +252,9 @@ try {
     await p.getByRole('button', { name: 'Training', exact: true }).click()
     await bild('training')
     await klick('Bearbeiten')
+    await p.locator('[data-zeile]').first().waitFor()
+    assert.deepEqual(await namen(), reihenfolge, 'Reihenfolge wurde nicht gespeichert')
+    await klick(/^Übung hinzufügen/, false); await klick('Schließen')
     await p.getByRole('button', { name: /×/ }).first().click()
     await klick('Sätze erhöhen')
     await bild('plan-bearbeiten')

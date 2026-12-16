@@ -4,12 +4,13 @@ import { useMemo, useState } from 'react'
 import type { Split } from '../data/splits'
 import { UEBUNG } from '../data/uebungen'
 import { aktiverPlan, ladeProfil, planEingabe, speicherePlan } from '../db/repo'
-import { bewerte, erstellePlan, frequenz, planVarianten, tagMinuten, wochenVolumen, type Bereich, type Bereiche, type Bewertung, type PlanEntwurf } from '../domain/planer'
+import { bewerte, erstellePlan, frequenz, planVarianten, pruefePlan, tagMinuten, wochenVolumen, type Bereich, type Bereiche, type Bewertung, type PlanEntwurf } from '../domain/planer'
 import { kg } from '../domain/progression'
 import { MUSKEL_NAME, MUSKELN, type Muskel } from '../domain/types'
 import { Bestaetigung, Chip, cx, eingabeStil, gehe, Karte, Knopf, Laedt, melde, Segment, Seite, Sheet, tue } from '../ui/kit'
 import { nachOben } from '../ui/rahmen'
-import { bereich, QuellenLinks, UebungInfo } from '../ui/uebung'
+import { PlanEditor } from '../ui/planeditor'
+import { QuellenLinks } from '../ui/uebung'
 
 const dauer = (p: PlanEntwurf) => { const m = p.tage.map((t) => tagMinuten(t.uebungen)); const a = Math.min(...m), b = Math.max(...m); return a === b ? `${a} min` : `${a}–${b} min` }
 
@@ -85,7 +86,8 @@ export default function PlanWahl() {
   const [wahl, setWahl] = useState<PlanEntwurf | null>(null)
   const [eigene, setEigene] = useState(false)
   const [frage, setFrage] = useState(false)
-  const [info, setInfo] = useState<string | null>(null)
+  const [geaendert, setGeaendert] = useState(false)
+  const [verwerfen, setVerwerfen] = useState(false)
   const e = useMemo(() => (p?.profil ? planEingabe(p.profil) : null), [p])
   const n = tage ?? p?.profil?.profil.tageProWoche ?? 3
   const plaene = useMemo(() => (e ? planVarianten(n, e) : []), [e, n])
@@ -95,6 +97,7 @@ export default function PlanWahl() {
     melde('Plan gespeichert.')
     gehe('dashboard', true)
   })
+  const zurueck = () => { setWahl(null); setGeaendert(false); nachOben() }
   if (wahl) return (
     <div className="auf mx-auto max-w-xl px-4 pb-40 pt-[calc(env(safe-area-inset-top)+1.25rem)]">
       <p className="text-grau">{wahl.tage.length} Tage pro Woche · {dauer(wahl)}</p>
@@ -103,20 +106,15 @@ export default function PlanWahl() {
         <Karte><h2 className="mb-1 font-semibold">Warum so?</h2><p className="text-grau">{wahl.begruendung}</p><QuellenLinks ids={wahl.quellen} /></Karte>
         {wahl.hinweise.map((h) => <Karte key={h.text} ton={h.typ === 'warnung' ? 'bernstein' : undefined}><p>{h.text}</p></Karte>)}
         {wahl.ersetzt.length > 0 && <Karte><h2 className="mb-2 font-semibold">Angepasst für dich</h2><ul className="space-y-2">{wahl.ersetzt.map((x) => <li key={x.von}>{UEBUNG[x.von].name} <span className="text-grau">→ {x.nach ? UEBUNG[x.nach].name : 'andere Bewegung'} ({x.grund})</span></li>)}</ul></Karte>}
-        {wahl.tage.map((t) => (
-          <Karte key={t.name}>
-            <div className="mb-2 flex items-baseline justify-between"><h2 className="text-xl font-bold">{t.name}</h2><span className="text-grau">{tagMinuten(t.uebungen)} min</span></div>
-            {t.uebungen.map((u) => <button key={u.uebungId} onClick={() => setInfo(u.uebungId)} className="flex min-h-12 w-full items-center justify-between gap-3 border-t border-rand py-2 text-left"><span>{UEBUNG[u.uebungId].name}</span><span className="shrink-0 text-[0.95rem] text-grau">{u.saetze} × {bereich(u, UEBUNG[u.uebungId].zeit)}</span></button>)}
-          </Karte>
-        ))}
+        <PlanEditor tage={wahl.tage} e={e} onChange={(tage) => { setWahl({ ...wahl, tage, hinweise: pruefePlan(tage, wahl.ziel, e) }); setGeaendert(true) }} />
         <Karte><h2 className="mb-3 font-semibold">Wochensätze</h2><VolumenTabelle tage={wahl.tage} ziel={wahl.ziel} /></Karte>
       </div>
-      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-rand bg-grund/95 px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-3 backdrop-blur"><div className="mx-auto flex max-w-xl gap-3"><Knopf art="neben" className="!w-auto" onClick={() => { setWahl(null); nachOben() }}>Zurück</Knopf><Knopf onClick={() => (p.aktiv ? setFrage(true) : nimm())}>Diesen Plan nehmen</Knopf></div></div>
+      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-rand bg-grund/95 px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-3 backdrop-blur"><div className="mx-auto flex max-w-xl gap-3"><Knopf art="neben" className="!w-auto" onClick={() => (geaendert ? setVerwerfen(true) : zurueck())}>Zurück</Knopf><Knopf onClick={() => (p.aktiv ? setFrage(true) : nimm())}>Diesen Plan nehmen</Knopf></div></div>
       {frage && <Bestaetigung titel="Plan wechseln?" text={`„${p.aktiv!.plan.name}“ kommt ins Archiv. Deine bisherigen Trainings bleiben unverändert.`} ja="Plan wechseln" onJa={nimm} onClose={() => setFrage(false)} />}
-      {info && <UebungInfo id={info} kontext={e} onClose={() => setInfo(null)} />}
+      {verwerfen && <Bestaetigung titel="Änderungen verwerfen?" text="Deine Anpassungen an diesem Vorschlag gehen verloren." ja="Verwerfen" gefahr onJa={zurueck} onClose={() => setVerwerfen(false)} />}
     </div>
   )
-  const zeige = (x: PlanEntwurf) => { setWahl(x); nachOben() }
+  const zeige = (x: PlanEntwurf) => { setWahl(x); setGeaendert(false); nachOben() }
   return (
     <Seite titel="Wähle deinen Plan" ober="Passend zu deinen Angaben" zurueck={p.aktiv ? 'training' : undefined}>
       <Segment label="Trainingstage" wert={n} optionen={[2, 3, 4, 5, 6].map((x) => [x, `${x} T.`])} onChange={setTage} />

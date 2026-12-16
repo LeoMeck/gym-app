@@ -5,7 +5,7 @@
 ## Erledigt
 - Recherche mit Quellen (`docs/recherche-v1.md`, in der App unter Profil › Quellen)
 - Projekt: React, TypeScript, Vite, Tailwind, Dexie, PWA, Vitest
-- Daten: 196 Übungen, 55 Geräte, 18 Quellen, Aufteilungen für 2 bis 6 Tage
+- Daten: 196 Übungen, 58 Geräte, 18 Quellen, Aufteilungen für 2 bis 6 Tage
 - Rechenteil: Plan-Erstellung, Double Progression, Deload, Rekorde (`src/domain`)
 - Speicherung, Migration mit Sicherungskopie, Export/Import (`src/db`)
 - Alle Bildschirme: Einrichtung, Planwahl, Dashboard, Training, Live-Modus, Abschluss, Profil (`src/seiten`)
@@ -16,7 +16,7 @@
 - Stand 16.12.2026: Alle 77 Tests und der automatische Durchlauf waren beim letzten Code-Stand grün.
 - Leos Test am 16.12.2026: Flugmodus, Weitermachen nach Wegwischen, Export und Import funktionieren auf dem iPhone.
 - Reihenfolge ab hier:
-  1. Leo hat den Plan und das Veröffentlichen nach jedem Paket am 16.12.2026 freigegeben. Pakete aus `docs/v1.1.md` nacheinander bauen. Fertig: Pakete 1 bis 4. Als Nächstes: Paket 5.
+  1. Leo hat den Plan und das Veröffentlichen nach jedem Paket am 16.12.2026 freigegeben. Pakete aus `docs/v1.1.md` nacheinander bauen. Fertig: Pakete 1 bis 5. Als Nächstes: Paket 6.
   2. Nach jedem Paket: Tests, Build, Durchlauf, Commit. Vor dem Push Leo sagen, was veröffentlicht wird.
   3. Wenn v1.1 passt, legt Leo `docs/v2.md` ab und sagt „Starte v2“. Vorher nichts von v2 bauen.
 - Lokale Commits, die nur Notizen ändern, können noch ungepusht sein. Sie gehen mit der nächsten Korrektur mit.
