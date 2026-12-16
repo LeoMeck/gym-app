@@ -1,6 +1,7 @@
 import Dexie, { type Table, type Transaction } from 'dexie'
 import { GERAETE } from '../data/geraete'
 import { UEBUNGEN } from '../data/uebungen'
+import type { EigenesRow, ErnaehrungRow, Mahlzeit, MahlzeitEintrag, ProduktRow, TagesZiel } from '../domain/ernaehrung'
 import type {
   Einstellungen, Geraet, Meta, NutzerGeraet, Plan, PlanTag, PlanUebung, Profil, Rekord, Session, SessionSatz, SessionUebung, UebungEinstellung, UebungRow, ZielRow,
 } from '../domain/types'
@@ -23,6 +24,8 @@ export const MIGRATIONEN: Migration[] = [
   },
   // v1.1: feste Wochentage und Deload-Wahl im Profil
   { stores: {}, upgrade: (tx) => tx.table('profile').toCollection().modify(profilV2) },
+  // v2: Ernährung
+  { stores: { food_products: 'id', custom_foods: 'id', meals: 'id, tag', meal_items: 'id, mealId, tag', daily_nutrition: 'id, tag', nutrition_goals: 'id' } },
 ]
 export const SCHEMA_VERSION = MIGRATIONEN.length
 
@@ -42,6 +45,12 @@ export class GymDb extends Dexie {
   session_sets!: Table<SessionSatz, string>
   personal_records!: Table<Rekord, string>
   meta!: Table<Meta, string>
+  food_products!: Table<ProduktRow, string>
+  custom_foods!: Table<EigenesRow, string>
+  meals!: Table<Mahlzeit, string>
+  meal_items!: Table<MahlzeitEintrag, string>
+  daily_nutrition!: Table<TagesZiel, string>
+  nutrition_goals!: Table<ErnaehrungRow, string>
 
   constructor(name = DB_NAME, migrationen = MIGRATIONEN) {
     super(name)

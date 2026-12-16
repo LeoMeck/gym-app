@@ -293,7 +293,7 @@ describe('Migration', () => {
     n.close()
   })
   const neu = MIGRATIONEN.length + 1
-  const v2 = (upgrade: () => void) => [...MIGRATIONEN, { stores: { meals: 'id' }, upgrade }]
+  const v2 = (upgrade: () => void) => [...MIGRATIONEN, { stores: { zukunft: 'id' }, upgrade }]
   const alt = async (name: string) => {
     await Dexie.delete(name)
     const d = new GymDb(name)
@@ -306,7 +306,7 @@ describe('Migration', () => {
     const d = new GymDb('mig-ok', v2(() => {}))
     await oeffneDb(d, neu)
     expect((await d.meta.get('x'))?.wert).toBe(42)
-    expect(d.tables.some((t) => t.name === 'meals')).toBe(true)
+    expect(d.tables.some((t) => t.name === 'zukunft')).toBe(true)
     expect((await letzteSicherung('mig-ok'))?.daten.meta).toHaveLength(1)
     d.close()
   })

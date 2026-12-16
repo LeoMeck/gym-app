@@ -3,6 +3,8 @@ import { AKZENT_IDS, THEMEN } from '../domain/farben'
 import { z } from 'zod'
 import { GERAET_NAME } from '../data/geraete'
 import { UEBUNG } from '../data/uebungen'
+import { ALLTAGE, BERUFE, ERNAEHRUNGSZIELE } from '../domain/bedarf'
+import { ALLERGEN_IDS, ERNAEHRUNGSFORMEN, MAHLZEITEN } from '../domain/naehrwerte'
 import { MUSKELN, NEBENMUSKELN, REGIONEN, ZIELE } from '../domain/types'
 
 const zeit = z.string().refine((s) => /^\d{4}-\d{2}-\d{2}T/.test(s) && !Number.isNaN(Date.parse(s)), 'Ungültiger Zeitpunkt')
@@ -47,6 +49,22 @@ export const profilDaten = z.object({
 export const planUebungWerte = z.object(vorgabe).refine(bereichOk, BEREICH)
 export const satzWerte = z.object({ gewicht: z.number().min(0).max(GRENZEN.gewicht.max), wdh: ganz(0, 3600), rir: ganz(0, 10).nullable() })
 
+const gramm = z.number().min(0).max(105)
+export const naehrwerte = z.object({ kcal: z.number().min(0).max(2000), protein: gramm, kh: gramm, fett: gramm, zucker: gramm.nullable(), gesaettigt: gramm.nullable(), ballaststoffe: gramm.nullable(), salz: gramm.nullable() })
+export const MENGE = { min: 0.1, max: 5000 }
+const menge = z.number().min(MENGE.min).max(MENGE.max)
+export const eigeneZiele = z.object({ kcal: ganz(800, 10000), protein: ganz(0, 600), kh: ganz(0, 1500), fett: ganz(0, 500) })
+const liste = z.array(z.string().min(1).max(60)).max(100)
+export const ernaehrungDaten = z.object({
+  beruf: z.enum(BERUFE), alltag: z.enum(ALLTAGE), schritte: ganz(0, 60000), ziel: z.enum(ERNAEHRUNGSZIELE), zielKg: z.number().min(35).max(300).nullable(),
+  form: z.enum(ERNAEHRUNGSFORMEN), allergien: z.array(z.enum(ALLERGEN_IDS)), unvertraeglich: liste, ungemocht: liste, eigeneZiele: eigeneZiele.nullable(),
+})
+export const lebensmittelDaten = z.object({
+  name: z.string().trim().min(1).max(200), marke: z.string().max(200), einheit: z.enum(['g', 'ml']), pro100: naehrwerte, portionen: z.array(z.object({ name: z.string().min(1).max(100), menge })).max(10),
+  zutaten: z.string().max(5000), allergene: z.array(z.string().max(100)).max(100), spuren: z.array(z.string().max(100)).max(100), angabenVorhanden: z.boolean(), vegetarisch: z.boolean().nullable(), vegan: z.boolean().nullable(),
+})
+const nutzung = { favorit: z.boolean(), anzahl: ganz(0, 1000000), zuletztAt: zeit.nullable() }
+
 /** Tabellen, die gesichert werden. Reihenfolge = Schreibreihenfolge. */
 export const TABELLEN = {
   profile: profilDaten.extend(basis),
@@ -72,6 +90,14 @@ export const TABELLEN = {
   session_sets: satzWerte.extend({ ...basis, sessionId: id, sessionUebungId: id, uebungId, reihenfolge: ganz(0, 500), fertig: z.boolean(), fertigAt: zeit.nullable() }),
   personal_records: z.object({
     ...basis, uebungId, uebungName: z.string().max(200), typ: z.enum(['gewicht', 'e1rm', 'wdh', 'volumen']), wert: z.number().min(0), gewicht: z.number().min(0), wdh: z.number().min(0), sessionId: id, datum: zeit, ausgangswert: z.boolean(),
+  }),
+  nutrition_goals: ernaehrungDaten.extend(basis),
+  food_products: lebensmittelDaten.extend({ ...basis, ...nutzung, quelle: z.literal('openfoodfacts'), code: z.string().regex(/^\d{1,30}$/), abgerufenAt: zeit, hinweise: z.array(z.string().max(500)).max(10) }),
+  custom_foods: lebensmittelDaten.extend({ ...basis, ...nutzung }),
+  daily_nutrition: z.object({ ...basis, tag, ziele: eigeneZiele }),
+  meals: z.object({ ...basis, tag, art: z.enum(MAHLZEITEN) }),
+  meal_items: z.object({
+    ...basis, mealId: id, tag, reihenfolge: ganz(0, 1000), lebensmittelId: id, quelle: z.enum(['openfoodfacts', 'eigen']), name: z.string().min(1).max(200), marke: z.string().max(200), einheit: z.enum(['g', 'ml']), menge, pro100: naehrwerte,
   }),
 } as const
 export type TabellenName = keyof typeof TABELLEN

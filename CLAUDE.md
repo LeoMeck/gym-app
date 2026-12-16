@@ -38,7 +38,7 @@ Cloud-Sync, Login/Konten, Apple Health, Garmin und andere Wearables, Erholungs-/
 
 - **v1 – Training** (gebaut und online)
 - **v1.1 – Verbesserungen an v1** (abgeschlossen und online; Wünsche, Befunde und Pakete in `docs/v1.1.md`, bei Widerspruch gilt diese Datei dort)
-- **v2 – Ernährung:** Kalorien- und Makroziele, Lebensmittel über Open Food Facts oder manuell, Mahlzeiten, Tagesübersicht (`docs/v2.md`, folgt später)
+- **v2 – Ernährung** (aktuell): Kalorien- und Makroziele, Lebensmittel über Open Food Facts oder manuell, Mahlzeiten, Tagesübersicht (`docs/v2.md`)
 - **v3 – Fortschritt:** Gewichtstrend, Diagramme, Wochenbericht, Rezepte, Kalorienanpassung (`docs/v3.md`, folgt später)
 - **v4 – Körper und Coach:** Körperwerte, Muskel-Heatmap, regelbasierter Coach (`docs/v4.md`, folgt später). Vorgemerkt: Körperdarstellung mit der tatsächlichen Muskelbeanspruchung aus Plan und Übungen. Die Körperauswahl in v1.1 setzt nur Prioritäten.
 

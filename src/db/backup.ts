@@ -17,6 +17,7 @@ export async function erstelleBackup(): Promise<Backup> {
 /** Umwandlungen älterer Backup-Formate: Index 0 hebt Version 1 auf 2 usw. */
 const BACKUP_MIGRATIONEN: ((b: Backup) => Backup)[] = [
   (b) => { if (Array.isArray(b.daten.profile)) b.daten.profile.forEach((p) => { if (p && typeof p === 'object') profilV2(p) }); return b },
+  (b) => { for (const t of ['nutrition_goals', 'food_products', 'custom_foods', 'daily_nutrition', 'meals', 'meal_items'] as const) b.daten[t] ??= []; return b },
 ]
 
 /** Prüft eine Datei vollständig, ohne etwas zu schreiben. */
@@ -58,10 +59,11 @@ export function pruefeBackup(text: string): Backup {
   verweis('session_exercises', 'sessionId', 'sessions')
   verweis('session_sets', 'sessionId', 'sessions')
   verweis('session_sets', 'sessionUebungId', 'session_exercises')
+  verweis('meal_items', 'mealId', 'meals')
   return { app: 'gym-app', schemaVersion: SCHEMA_VERSION, exportedAt: b.exportedAt, daten }
 }
 
-export interface Vorschau { datum: string; trainings: number; plaene: number; saetze: number; letztesTraining: string | null; neu: number; ersetzt: number; behalten: number }
+export interface Vorschau { datum: string; trainings: number; plaene: number; saetze: number; essenstage: number; letztesTraining: string | null; neu: number; ersetzt: number; behalten: number }
 export async function vorschau(b: Backup): Promise<Vorschau> {
   let neu = 0, ersetzt = 0, behalten = 0
   for (const t of TABELLEN_NAMEN) {
@@ -76,6 +78,7 @@ export async function vorschau(b: Backup): Promise<Vorschau> {
   const fertig = b.daten.sessions.filter((s) => s.status === 'fertig')
   return {
     datum: b.exportedAt, trainings: fertig.length, plaene: new Set(b.daten.plans.map((p) => p.gruppeId)).size, saetze: b.daten.session_sets.filter((s) => s.fertig).length,
+    essenstage: new Set(b.daten.meal_items.map((x) => x.tag)).size,
     letztesTraining: fertig.map((s) => s.startedAt as string).sort().at(-1) ?? null, neu, ersetzt, behalten,
   }
 }
