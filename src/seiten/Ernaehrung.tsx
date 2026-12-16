@@ -1,18 +1,19 @@
 import { useLiveQuery } from '../db/live'
-import { ChevronLeft, ChevronRight, Globe, Heart, Pencil, Plus, Repeat, Search, SlidersHorizontal, Trash2 } from 'lucide-react'
+import { CalendarDays, ChevronLeft, ChevronRight, Globe, Heart, Pencil, Plus, Repeat, Search, SlidersHorizontal, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import {
   aendereMenge, eigeneMahlzeiten, fuegeHinzu, haeufigeMahlzeiten, ladeLebensmittel, ladeTag, letzteMenge, loescheEintrag, loescheGruppe, loescheLebensmittel, lokaleLebensmittel, merkeProdukt, produktId, setzeFavorit, speichereEigenes, speichereMahlzeit, trageEigeneEin, trageEin, trageMahlzeitEin, werteVon, zutatAus, type Lebensmittel,
 } from '../db/ernaehrung'
 import { ladeProdukt, suche, type Fund } from '../db/off'
 import type { Makros } from '../domain/bedarf'
-import { ausTag, plusTage, tagStr } from '../domain/datum'
+import { ausTag, plusTage, tagAnzeige, tagStr } from '../domain/datum'
 import type { LebensmittelDaten, MahlzeitEintrag, Zutat } from '../domain/ernaehrung'
 import { fuerEintrag, ganzzahl, istVollstaendig, MAHLZEIT_NAME, mengeText, pruefeNaehrwerte, summe, warnungen, type Einheit, type EintragEinheit, type MahlzeitArt, type Pruefling, type Unvollstaendig, type Vorlieben } from '../domain/naehrwerte'
 import { kg } from '../domain/progression'
 import { makroText, Tagesstand, WarnListe, ZurueckKnopf } from '../ui/ernaehrung'
 import { Bestaetigung, Chip, cx, eingabeStil, Feld, fehlerText, gehe, Karte, Knopf, Laedt, melde, Segment, Sheet, Stepper, tue, ZahlFeld } from '../ui/kit'
 import { entwurfZutat, MahlzeitEditor, VonHand, type Entwurf } from './EigeneMahlzeit'
+import { KalenderSheet } from '../ui/kalender'
 import { Wischzeile } from '../ui/wischen'
 import { ErnaehrungAngaben } from './ErnaehrungAngaben'
 
@@ -283,20 +284,22 @@ export default function Ernaehrung() {
   const [neu, setNeu] = useState<MahlzeitArt | null>(null)
   const [eintrag, setEintrag] = useState<MahlzeitEintrag | null>(null)
   const [gruppe, setGruppe] = useState<string | null>(null)
+  const [kalender, setKalender] = useState(false)
   if (t === undefined) return <Laedt />
   if (!t) return <ErnaehrungAngaben />
   const springe = (n: number) => { const x = plusTage(tag, n); setGewaehlt(x >= heute ? null : x) }
   const name = tag === heute ? 'Heute' : tag === plusTage(heute, -1) ? 'Gestern' : ausTag(tag).toLocaleDateString('de-DE', { weekday: 'long' })
-  const rund = 'grid size-12 shrink-0 place-items-center rounded-full bg-karte2 disabled:opacity-30'
+  const rund = 'grid size-11 shrink-0 place-items-center rounded-full bg-karte2 disabled:opacity-30'
   const offen = gruppe ? t.mahlzeiten.flatMap((m) => m.eintraege).filter((e) => e.gruppe?.id === gruppe) : []
   return (
     <div className="auf mx-auto max-w-xl px-4 pb-28 pt-(--oben)">
-      <header className="mb-4 flex items-center gap-2">
-        <div className="min-w-0 flex-1"><p className="text-grau">Ernährung · {ausTag(tag).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })}</p><h1 className="text-3xl font-bold leading-tight">{name}</h1></div>
-        {tag !== heute && <button onClick={() => setGewaehlt(null)} className="min-h-12 px-2 text-akzent">Heute</button>}
+      <header className="mb-4 flex items-center gap-1.5">
+        <div className="min-w-0 flex-1"><p className="text-grau">{tag.slice(0, 4) === heute.slice(0, 4) ? `Ernährung · ${tagAnzeige(tag)}` : `${tagAnzeige(tag)} ${tag.slice(0, 4)}`}</p><h1 className="text-3xl font-bold leading-tight">{name}</h1></div>
+        <button aria-label="Kalender" className={rund} onClick={() => setKalender(true)}><CalendarDays size={22} /></button>
         <button aria-label="Vorheriger Tag" className={rund} onClick={() => springe(-1)}><ChevronLeft size={22} /></button>
         <button aria-label="Nächster Tag" disabled={tag === heute} className={rund} onClick={() => springe(1)}><ChevronRight size={22} /></button>
       </header>
+      {tag !== heute && <button onClick={() => setGewaehlt(null)} className="-mt-3 mb-2 min-h-11 pr-4 text-akzent">Zurück zu heute</button>}
       <div className="flex flex-col gap-3">
         <Karte><Tagesstand summe={t.summe} ziele={t.ziele} ober={tag === heute ? 'Kalorien heute' : 'Kalorien an diesem Tag'} /></Karte>
         {t.mahlzeiten.map((m) => (
@@ -310,6 +313,7 @@ export default function Ernaehrung() {
         ))}
         <Knopf art="neben" icon={SlidersHorizontal} onClick={() => gehe('ernaehrung-ziele')}>Ziele und Berechnung</Knopf>
       </div>
+      {kalender && <KalenderSheet tag={tag} heute={heute} onWahl={(x) => { setGewaehlt(x >= heute ? null : x); setKalender(false) }} onClose={() => setKalender(false)} />}
       {neu && <Hinzufuegen tag={tag} art={neu} v={t.z.angaben} onClose={() => setNeu(null)} />}
       {offen.length > 0 && !eintrag && <GruppeSheet es={offen} onEintrag={setEintrag} onClose={() => setGruppe(null)} />}
       {eintrag && <EintragSheet e={eintrag} onClose={() => setEintrag(null)} />}

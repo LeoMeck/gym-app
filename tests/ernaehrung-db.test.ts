@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { erstelleBackup, importiere, pruefeBackup, vorschau } from '../src/db/backup'
 import { db, GymDb, letzteSicherung, MIGRATIONEN, oeffneDb, schreibeKatalog } from '../src/db/db'
 import * as ern from '../src/db/ernaehrung'
+import { monatsTage } from '../src/domain/datum'
 import { beobachtbar } from '../src/db/live'
 import { leseProdukt } from '../src/db/off'
 import * as repo from '../src/db/repo'
@@ -97,6 +98,25 @@ describe('Ernährung speichern', () => {
     const f = (await ern.ladeTag(HEUTE, HEUTE))!.mahlzeiten[0]
     expect(f.eintraege.map((e) => [e.name, e.menge])).toEqual([['Skyr', 250], ['Reis gekocht', 50]])
     expect(await ern.haeufigeMahlzeiten('abend', HEUTE)).toEqual([])
+  })
+})
+
+describe('Kalender', () => {
+  it('Monate beginnen am richtigen Wochentag', () => {
+    expect(monatsTage('2026-12')).toMatchObject({ leer: 1 })
+    expect(monatsTage('2026-12').tage).toHaveLength(31)
+    expect(monatsTage('2028-02').tage.at(-1)).toBe('2028-02-29')
+    expect(monatsTage('2026-06').leer).toBe(0)
+    expect(monatsTage('2026-11').leer).toBe(6)
+  })
+  it('kennt nur Tage, an denen noch etwas eingetragen ist', async () => {
+    const id = await ern.speichereEigenes(REIS)
+    await ern.trageEin('2026-11-30', 'mittag', id, 100)
+    await ern.trageEin('2026-12-01', 'mittag', id, 100); await ern.trageEin('2026-12-01', 'abend', id, 100)
+    const weg = await ern.trageEin('2026-12-31', 'mittag', id, 100)
+    expect(await ern.tageMitEintrag('2026-12-01', '2026-12-31')).toEqual(['2026-12-01', '2026-12-31'])
+    await ern.loescheEintrag(weg)
+    expect(await ern.tageMitEintrag('2026-12-01', '2026-12-31')).toEqual(['2026-12-01'])
   })
 })
 

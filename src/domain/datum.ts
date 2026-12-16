@@ -12,6 +12,11 @@ export const vorTagen = (iso: string, jetzt = new Date()): string => {
   const n = tageZwischen(new Date(iso), jetzt)
   return n <= 0 ? 'heute' : n === 1 ? 'gestern' : `vor ${n} Tagen`
 }
+/** Alle Tage eines Monats (JJJJ-MM) und die Zahl der leeren Felder vor dem Ersten, Woche ab Montag. */
+export const monatsTage = (monat: string): { leer: number; tage: string[] } => {
+  const [j, m] = monat.split('-').map(Number)
+  return { leer: (new Date(j, m - 1, 1).getDay() + 6) % 7, tage: Array.from({ length: new Date(j, m, 0).getDate() }, (_, i) => `${monat}-${String(i + 1).padStart(2, '0')}`) }
+}
 
 /** Begrüßung nach der Uhrzeit des Geräts. */
 export const WOCHENTAGE = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'] as const

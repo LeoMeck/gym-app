@@ -18,3 +18,4 @@ Vorher: Profil › Daten exportieren. Danach die App öffnen und „Jetzt aktual
 14. **Backup:** Exportieren, dann dieselbe Datei importieren. Die Vorschau nennt „Tage mit Ernährung“, nichts ist doppelt.
 15. **Dashboard:** Karte „Ernährung heute“ stimmt mit dem Tab überein, auch im hellen Modus lesbar.
 16. **Dashboard bearbeiten:** Ganz unten „Dashboard bearbeiten“ antippen. Eine Karte entfernen, wieder hinzufügen, am Griff und durch kurzes Halten verschieben. Nach einem Neustart ist alles noch so.
+17. **Kalender:** Im Tab „Ernährung“ oben rechts den Kalender öffnen, auf einen Tag vor zwei Wochen springen und zurück.

@@ -117,6 +117,8 @@ export async function loescheLebensmittel(id: string): Promise<void> {
 }
 
 // ---------- Einträge ----------
+/** Tage im Zeitraum (beide eingeschlossen), an denen etwas eingetragen ist */
+export const tageMitEintrag = async (von: string, bis: string): Promise<string[]> => [...new Set((await db.meal_items.where('tag').between(von, bis, true, true).toArray()).map((x) => x.tag))]
 const pruefeMenge = (n: number) => { if (!(n >= MENGE.min && n <= MENGE.max)) throw new AppFehler('Die Menge muss zwischen 0,1 und 5000 liegen.') }
 const schreibtabellen = () => [db.meals, db.meal_items, db.daily_nutrition, db.food_products, db.custom_foods, db.custom_meals]
 type Neu = Zutat & Pick<MahlzeitEintrag, 'gruppe'>
