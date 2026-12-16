@@ -18,6 +18,7 @@ export async function erstelleBackup(): Promise<Backup> {
 const BACKUP_MIGRATIONEN: ((b: Backup) => Backup)[] = [
   (b) => { if (Array.isArray(b.daten.profile)) b.daten.profile.forEach((p) => { if (p && typeof p === 'object') profilV2(p) }); return b },
   (b) => { for (const t of ['nutrition_goals', 'food_products', 'custom_foods', 'daily_nutrition', 'meals', 'meal_items'] as const) b.daten[t] ??= []; return b },
+  (b) => { b.daten.custom_meals ??= []; return b },
 ]
 
 /** Prüft eine Datei vollständig, ohne etwas zu schreiben. */

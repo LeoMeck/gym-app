@@ -2,16 +2,17 @@ import { useLiveQuery } from '../db/live'
 import { ChevronLeft, ChevronRight, Globe, Heart, Pencil, Plus, Repeat, Search, SlidersHorizontal, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import {
-  aendereMenge, haeufigeMahlzeiten, ladeLebensmittel, ladeTag, letzteMenge, loescheEintrag, loescheLebensmittel, lokaleLebensmittel, merkeProdukt, produktId, setzeFavorit, speichereEigenes, trageEin, trageMahlzeitEin, werteVon, type Lebensmittel,
+  aendereMenge, eigeneMahlzeiten, fuegeHinzu, haeufigeMahlzeiten, ladeLebensmittel, ladeTag, letzteMenge, loescheEintrag, loescheGruppe, loescheLebensmittel, lokaleLebensmittel, merkeProdukt, produktId, setzeFavorit, speichereEigenes, speichereMahlzeit, trageEigeneEin, trageEin, trageMahlzeitEin, werteVon, zutatAus, type Lebensmittel,
 } from '../db/ernaehrung'
 import { ladeProdukt, suche, type Fund } from '../db/off'
 import type { Makros } from '../domain/bedarf'
 import { ausTag, plusTage, tagStr } from '../domain/datum'
-import type { LebensmittelDaten, MahlzeitEintrag } from '../domain/ernaehrung'
-import { fuerMenge, ganzzahl, istVollstaendig, MAHLZEIT_NAME, pruefeNaehrwerte, warnungen, type Einheit, type MahlzeitArt, type Pruefling, type Unvollstaendig, type Vorlieben } from '../domain/naehrwerte'
+import type { LebensmittelDaten, MahlzeitEintrag, Zutat } from '../domain/ernaehrung'
+import { fuerEintrag, ganzzahl, istVollstaendig, MAHLZEIT_NAME, mengeText, pruefeNaehrwerte, summe, warnungen, type Einheit, type EintragEinheit, type MahlzeitArt, type Pruefling, type Unvollstaendig, type Vorlieben } from '../domain/naehrwerte'
 import { kg } from '../domain/progression'
-import { makroText, Tagesstand, WarnListe } from '../ui/ernaehrung'
+import { makroText, Tagesstand, WarnListe, ZurueckKnopf } from '../ui/ernaehrung'
 import { Bestaetigung, Chip, cx, eingabeStil, Feld, fehlerText, gehe, Karte, Knopf, Laedt, melde, Segment, Sheet, Stepper, tue, ZahlFeld } from '../ui/kit'
+import { entwurfZutat, MahlzeitEditor, VonHand, type Entwurf } from './EigeneMahlzeit'
 import { ErnaehrungAngaben } from './ErnaehrungAngaben'
 
 /** Datum von heute. Zieht nach, wenn die App am nächsten Tag wieder geöffnet wird. */
@@ -29,14 +30,16 @@ function useHeute(): string {
 type Offen = Omit<LebensmittelDaten, 'pro100'> & { pro100: Unvollstaendig }
 
 // ---------- Menge ----------
-function MengeWahl({ einheit, portionen, menge, setMenge, pro100 }: { einheit: Einheit; portionen: LebensmittelDaten['portionen']; menge: number; setMenge: (n: number) => void; pro100: Makros }) {
+function MengeWahl({ einheit, portionen, menge, setMenge, pro100 }: { einheit: EintragEinheit; portionen: LebensmittelDaten['portionen']; menge: number; setMenge: (n: number) => void; pro100: Makros }) {
   const [n, setN] = useState(0)
-  const w = fuerMenge(pro100, menge)
+  const w = fuerEintrag({ pro100, menge, einheit })
+  const stueck = einheit === 'portion'
+  const titel = stueck ? 'Portionen' : `Menge in ${einheit}`
   const waehle = (m: number) => { setMenge(m); setN((x) => x + 1) }
-  const wahl = [...portionen, ...(portionen.some((p) => p.menge === 100) ? [] : [{ name: '', menge: 100 }])]
+  const wahl = stueck ? [0.5, 1, 2].map((m) => ({ name: '', menge: m })) : [...portionen, ...(portionen.some((p) => p.menge === 100) ? [] : [{ name: '', menge: 100 }])]
   return <>
-    <div><p className="text-center text-grau">Menge in {einheit}</p><Stepper key={n} gross label={`Menge in ${einheit}`} wert={menge} stufe={10} min={1} max={5000} onChange={setMenge} /></div>
-    <div className="flex flex-wrap justify-center gap-2">{wahl.map((p) => <Chip key={`${p.name}${p.menge}`} an={menge === p.menge} onClick={() => waehle(p.menge)}>{p.name ? `${p.name} (${kg(p.menge)} ${einheit})` : `${p.menge} ${einheit}`}</Chip>)}</div>
+    <div><p className="text-center text-grau">{titel}</p><Stepper key={n} gross label={titel} wert={menge} stufe={stueck ? 0.5 : 10} min={stueck ? 0.5 : 1} max={stueck ? 50 : 5000} onChange={setMenge} /></div>
+    <div className="flex flex-wrap justify-center gap-2">{wahl.map((p) => <Chip key={`${p.name}${p.menge}`} an={menge === p.menge} onClick={() => waehle(p.menge)}>{p.name ? `${p.name} (${mengeText(p.menge, einheit)})` : mengeText(p.menge, einheit)}</Chip>)}</div>
     <div className="text-center" aria-live="polite"><p className="text-3xl font-bold">{ganzzahl(w.kcal)} kcal</p><p className="text-grau">{makroText(w)}</p></div>
   </>
 }
@@ -53,12 +56,10 @@ function Produktangaben({ l }: { l: Offen }) {
   )
 }
 
-const ZurueckKnopf = ({ onClick, text }: { onClick: () => void; text: string }) => <button onClick={onClick} className="-mb-2 -ml-2 flex min-h-11 items-center gap-1 self-start pr-4 text-akzent"><ChevronLeft size={22} aria-hidden />{text}</button>
-
 // ---------- Lebensmittel ansehen und eintragen ----------
 type Auswahl = { fund: Fund } | { lokal: Lebensmittel }
 interface Vorlage { l?: Offen; name?: string; id?: string }
-function Detail({ a, v, tag, art, onFertig, onAnpassen, onZurueck }: { a: Auswahl; v: Vorlieben; tag: string; art: MahlzeitArt; onFertig: () => void; onAnpassen: (l: Vorlage) => void; onZurueck: () => void }) {
+function Detail({ a, v, tag, art, onZutat, onFertig, onAnpassen, onZurueck }: { a: Auswahl; v: Vorlieben; tag: string; art: MahlzeitArt; /** gesetzt: nicht eintragen, sondern als Zutat übernehmen */ onZutat?: (z: Zutat) => void; onFertig: () => void; onAnpassen: (l: Vorlage) => void; onZurueck: () => void }) {
   const lokal = 'lokal' in a ? a.lokal : null
   const [fund, setFund] = useState('fund' in a ? a.fund : null)
   const [laedt, setLaedt] = useState('fund' in a)
@@ -93,7 +94,7 @@ function Detail({ a, v, tag, art, onFertig, onAnpassen, onZurueck }: { a: Auswah
     {luecke && <p className="text-[0.95rem] text-bernstein">Die vollständigen Angaben zu Allergenen und Spuren ließen sich nicht laden. Prüfe bei Allergien die Packung.</p>}
     {istVollstaendig(l.pro100) ? menge !== null && <>
       <MengeWahl einheit={l.einheit} portionen={l.portionen} menge={menge} setMenge={setMenge} pro100={l.pro100} />
-      <Knopf icon={Plus} onClick={() => void tue(async () => { await trageEin(tag, art, await sichern(), menge); melde(`${l.name} eingetragen.`); onFertig() })}>Eintragen</Knopf>
+      <Knopf icon={Plus} onClick={() => void tue(async () => { if (onZutat) return onZutat(await zutatAus(await sichern(), menge)); await trageEin(tag, art, await sichern(), menge); melde(`${l.name} eingetragen.`); onFertig() })}>{onZutat ? 'Zur Mahlzeit hinzufügen' : 'Eintragen'}</Knopf>
     </> : <p className="text-grau">Damit kann die App nicht rechnen. Ergänze die fehlenden Werte von der Packung, dann wird daraus ein eigenes Lebensmittel.</p>}
     <Knopf art={voll ? 'neben' : 'haupt'} icon={Pencil} onClick={() => onAnpassen({ l, id: eigen ? lokal!.id : undefined })}>{!voll ? 'Werte ergänzen' : eigen ? 'Lebensmittel bearbeiten' : 'Werte korrigieren'}</Knopf>
     <Produktangaben l={l} />
@@ -149,7 +150,25 @@ function Hinzufuegen({ tag, art, v, onClose }: { tag: string; art: MahlzeitArt; 
   const [eigen, setEigen] = useState<Vorlage | null>(null)
   const [netz, setNetz] = useState<{ q: string; funde?: Fund[]; fehler?: string } | null>(null)
   const lokal = useLiveQuery(() => lokaleLebensmittel(q), [q])
-  const haeufig = useLiveQuery(() => haeufigeMahlzeiten(art, tag), [art, tag])
+  // Was nur aus einer eigenen Mahlzeit besteht, steht schon dort
+  const haeufig = useLiveQuery(() => haeufigeMahlzeiten(art, tag), [art, tag])?.filter((h) => !h.eintraege[0].gruppe || h.eintraege.some((e) => e.gruppe?.id !== h.eintraege[0].gruppe!.id))
+  const eigene = useLiveQuery(() => eigeneMahlzeiten(q), [q])
+  const [entwurf, setEntwurf] = useState<Entwurf | null>(null)
+  /** Suche läuft gerade für eine Zutat der eigenen Mahlzeit */
+  const [zutat, setZutat] = useState(false)
+  const [hand, setHand] = useState<{ key?: string } | null>(null)
+  const [verwerfen, setVerwerfen] = useState<(() => void) | null>(null)
+  const frage = (f: () => void) => (entwurf?.geaendert ? setVerwerfen(() => f) : f())
+  const neueSuche = () => { setQ(''); setNetz(null) }
+  const nimm = (z: Zutat, key?: string) => {
+    setEntwurf((e) => e && { ...e, geaendert: true, zutaten: key ? e.zutaten.map((x) => (x.key === key ? { ...x, z } : x)) : [...e.zutaten, entwurfZutat(z)] })
+    setWahl(null); setHand(null); setZutat(false); neueSuche()
+  }
+  const eintragen = async (id: string, name: string) => { await trageEigeneEin(tag, art, id); melde(`${name} eingetragen.`); onClose() }
+  const vonHand = async (z: Zutat, merken: boolean) => {
+    if (merken) return eintragen(await speichereMahlzeit(z.name, [z]), z.name)
+    await fuegeHinzu(tag, art, [z]); melde(`${z.name} eingetragen.`); onClose()
+  }
   const such = q.trim()
   const sucht = !!netz && !netz.funde && !netz.fehler
   const starte = async () => {
@@ -165,15 +184,30 @@ function Hinzufuegen({ tag, art, v, onClose }: { tag: string; art: MahlzeitArt; 
   }
   const kcal = (l: Offen) => (istVollstaendig(l.pro100) ? `${ganzzahl(l.pro100.kcal)} kcal je 100 ${l.einheit}` : 'Nährwerte unvollständig')
   return (
-    <Sheet titel={eigen ? (eigen.id ? 'Bearbeiten' : 'Eigenes Lebensmittel') : MAHLZEIT_NAME[art]} onClose={onClose} hoch>
+    <Sheet titel={eigen ? (eigen.id ? 'Bearbeiten' : 'Eigenes Lebensmittel') : hand ? 'Von Hand eintragen' : zutat ? 'Zutat hinzufügen' : entwurf ? 'Eigene Mahlzeit' : MAHLZEIT_NAME[art]} onClose={() => frage(onClose)} hoch>
+      {verwerfen && <Bestaetigung titel="Änderungen verwerfen?" text="Die eigene Mahlzeit ist noch nicht gespeichert." ja="Verwerfen" gefahr onJa={verwerfen} onClose={() => setVerwerfen(null)} />}
       {eigen ? <Eigenes vor={eigen} onZurueck={() => setEigen(null)} onFertig={(l) => { setEigen(null); setWahl({ lokal: l }) }} />
-        : wahl ? <Detail key={'fund' in wahl ? wahl.fund.code : wahl.lokal.id} a={wahl} v={v} tag={tag} art={art} onFertig={onClose} onAnpassen={setEigen} onZurueck={() => setWahl(null)} />
+        : hand ? <VonHand vor={entwurf?.zutaten.find((x) => x.key === hand.key)?.z} merkbar={!entwurf} knopf={!entwurf ? 'Eintragen' : hand.key ? 'Übernehmen' : 'Zur Mahlzeit hinzufügen'} onZurueck={() => setHand(null)} onFertig={(z, merken) => (entwurf ? nimm(z, hand.key) : vonHand(z, merken))} />
+        : wahl ? <Detail onZutat={zutat ? (z) => nimm(z) : undefined} key={'fund' in wahl ? wahl.fund.code : wahl.lokal.id} a={wahl} v={v} tag={tag} art={art} onFertig={onClose} onAnpassen={setEigen} onZurueck={() => setWahl(null)} />
+        : entwurf && !zutat ? <MahlzeitEditor e={entwurf} setE={setEntwurf} onSuchen={() => { neueSuche(); setZutat(true) }} onHand={(key) => setHand({ key })} onZurueck={() => frage(() => setEntwurf(null))}
+          onGespeichert={(id, sofort) => { if (id && sofort) return eintragen(id, entwurf.name.trim()); if (id) melde('Mahlzeit gespeichert.'); setEntwurf(null) }} />
         : <>
+          {zutat && <ZurueckKnopf onClick={() => { neueSuche(); setZutat(false) }} text="Zurück zur Mahlzeit" />}
           <form onSubmit={(e) => { e.preventDefault(); void starte() }} className="flex gap-2" role="search">
             <label className={cx(eingabeStil, 'flex min-w-0 flex-1 items-center gap-2')}><Search size={18} className="shrink-0 text-grau" aria-hidden /><input aria-label="Lebensmittel suchen" enterKeyHint="search" autoCorrect="off" value={q} onChange={(e) => { setQ(e.target.value); setNetz(null) }} placeholder="z. B. Magerquark" className="min-h-12 w-full min-w-0 bg-transparent outline-none" /></label>
             <button type="submit" disabled={such.length < 2 || sucht} className="min-h-12 shrink-0 rounded-2xl bg-akzent px-4 font-semibold text-auf-akzent disabled:opacity-40">Suchen</button>
           </form>
-          {!such && !!haeufig?.length && (
+          {!zutat && !!eigene?.length && (
+            <Karte className="!py-2"><h3 className="pt-1 font-semibold">Eigene Mahlzeiten</h3>
+              {eigene.map((m) => (
+                <div key={m.id} className="flex items-center gap-1 border-t border-rand first-of-type:border-0">
+                  <button aria-label={`${m.name} eintragen`} onClick={() => void tue(() => eintragen(m.id, m.name))} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 py-2 text-left"><Plus size={20} className="shrink-0 text-akzent" aria-hidden /><span className="min-w-0 flex-1"><span className="block truncate font-semibold">{m.name}</span><span className="block truncate text-[0.95rem] text-grau">{ganzzahl(summe(m.zutaten.map(werteVon)).kcal)} kcal · {makroText(summe(m.zutaten.map(werteVon)))}</span></span></button>
+                  <button aria-label={`${m.name} bearbeiten`} onClick={() => setEntwurf({ id: m.id, name: m.name, zutaten: m.zutaten.map(entwurfZutat), geaendert: false })} className="grid size-12 shrink-0 place-items-center text-grau"><Pencil size={20} /></button>
+                </div>
+              ))}
+            </Karte>
+          )}
+          {!zutat && !such && !!haeufig?.length && (
             <Karte className="!py-2"><h3 className="pt-1 font-semibold">Wieder eintragen</h3>
               {haeufig.map((h) => <button key={h.schluessel} onClick={() => void tue(async () => { await trageMahlzeitEin(tag, art, h); melde('Mahlzeit eingetragen.'); onClose() })} className="flex min-h-14 w-full items-center gap-3 border-t border-rand py-2 text-left first-of-type:border-0"><Repeat size={20} className="shrink-0 text-akzent" aria-hidden /><span className="min-w-0 flex-1"><span className="block truncate">{h.eintraege.map((e) => e.name).join(', ')}</span><span className="block text-[0.95rem] text-grau">{ganzzahl(h.summe.kcal)} kcal{h.anzahl > 1 && ` · ${h.anzahl}× gegessen`}</span></span></button>)}
             </Karte>
@@ -190,6 +224,8 @@ function Hinzufuegen({ tag, art, v, onClose }: { tag: string; art: MahlzeitArt; 
           {netz?.funde?.length === 0 && <p className="text-grau">Nichts gefunden. Versuch einen kürzeren Namen oder lege das Lebensmittel selbst an.</p>}
           {!netz && such.length > 1 && <p className="text-[0.95rem] text-grau">Tippe auf „Suchen“, um bei Open Food Facts nachzusehen.</p>}
           {!such && lokal?.length === 0 && <p className="text-grau">Suche nach einem Lebensmittel oder lege ein eigenes an. Was du einmal einträgst, bleibt auf dem Gerät und ist auch ohne Internet da.</p>}
+          {!zutat && <Knopf art="neben" icon={Plus} onClick={() => setEntwurf({ name: such, zutaten: [], geaendert: false })}>Eigene Mahlzeit anlegen</Knopf>}
+          {!zutat && <Knopf art="neben" icon={Pencil} onClick={() => setHand({})}>Von Hand eintragen</Knopf>}
           <Knopf art="neben" icon={Plus} onClick={() => setEigen({ name: such })}>Eigenes Lebensmittel anlegen</Knopf>
         </>}
     </Sheet>
@@ -200,7 +236,7 @@ function EintragSheet({ e, onClose }: { e: MahlzeitEintrag; onClose: () => void 
   const [menge, setMenge] = useState(e.menge)
   const [weg, setWeg] = useState(false)
   const l = useLiveQuery(() => ladeLebensmittel(e.lebensmittelId), [e.lebensmittelId])
-  if (weg) return <Bestaetigung titel="Eintrag löschen?" text={`${e.name}, ${kg(e.menge)} ${e.einheit}`} ja="Löschen" gefahr onJa={() => void tue(async () => { await loescheEintrag(e.id); melde('Gelöscht.') })} onClose={onClose} />
+  if (weg) return <Bestaetigung titel="Eintrag löschen?" text={`${e.name}, ${mengeText(e.menge, e.einheit)}`} ja="Löschen" gefahr onJa={() => void tue(async () => { await loescheEintrag(e.id); melde('Gelöscht.') })} onClose={onClose} />
   return (
     <Sheet titel={e.name} onClose={onClose}>
       {e.marke && <p className="-mt-3 text-grau">{e.marke}</p>}
@@ -211,7 +247,33 @@ function EintragSheet({ e, onClose }: { e: MahlzeitEintrag; onClose: () => void 
   )
 }
 
+function GruppeSheet({ es, onEintrag, onClose }: { es: MahlzeitEintrag[]; onEintrag: (e: MahlzeitEintrag) => void; onClose: () => void }) {
+  const [weg, setWeg] = useState(false)
+  const g = es[0].gruppe!, s = summe(es.map(werteVon))
+  if (weg) return <Bestaetigung titel="Mahlzeit löschen?" text={`${g.name} wird aus diesem Tag entfernt. Die gespeicherte Mahlzeit bleibt erhalten.`} ja="Löschen" gefahr onJa={() => void tue(async () => { await loescheGruppe(es[0].mealId, g.id); melde('Gelöscht.') })} onClose={onClose} />
+  return (
+    <Sheet titel={g.name} onClose={onClose}>
+      <div className="text-center"><p className="text-3xl font-bold">{ganzzahl(s.kcal)} kcal</p><p className="text-grau">{makroText(s)}</p></div>
+      <Karte className="!py-2">{es.map((e) => <EintragZeile key={e.id} e={e} onClick={() => onEintrag(e)} />)}</Karte>
+      <p className="text-[0.95rem] text-grau">Tippe auf eine Zutat, um die Menge nur für diesen Tag zu ändern.</p>
+      <Knopf art="gefahr" icon={Trash2} onClick={() => setWeg(true)}>Ganze Mahlzeit löschen</Knopf>
+    </Sheet>
+  )
+}
+
 // ---------- Tagesübersicht ----------
+const TagZeile = ({ name, text, kcal, onClick }: { name: string; text: string; kcal: number; onClick: () => void }) => <button onClick={onClick} className="flex min-h-13 w-full items-center gap-3 border-t border-rand py-1.5 text-left first:border-0"><span className="min-w-0 flex-1"><span className="block truncate">{name}</span><span className="block truncate text-[0.95rem] text-grau">{text}</span></span><span className="shrink-0 tabular-nums">{ganzzahl(kcal)} kcal</span></button>
+const EintragZeile = ({ e, onClick }: { e: MahlzeitEintrag; onClick: () => void }) => <TagZeile name={e.name} text={`${mengeText(e.menge, e.einheit)}${e.marke && ` · ${e.marke}`}`} kcal={werteVon(e).kcal} onClick={onClick} />
+/** Einträge einer eigenen Mahlzeit stehen zusammen in einer Zeile. */
+function Eintraege({ es, onEintrag, onGruppe }: { es: MahlzeitEintrag[]; onEintrag: (e: MahlzeitEintrag) => void; onGruppe: (id: string) => void }) {
+  const inGruppe = (id: string) => es.filter((e) => e.gruppe?.id === id)
+  return <div className="mt-2 border-t border-rand">{es.map((e) => {
+    if (!e.gruppe) return <EintragZeile key={e.id} e={e} onClick={() => onEintrag(e)} />
+    const g = inGruppe(e.gruppe.id)
+    if (g[0].id !== e.id) return null
+    return <TagZeile key={e.id} name={e.gruppe.name} text={g.length === 1 && e.name === e.gruppe.name ? mengeText(e.menge, e.einheit) : g.map((x) => x.name).join(', ')} kcal={summe(g.map(werteVon)).kcal} onClick={() => onGruppe(e.gruppe!.id)} />
+  })}</div>
+}
 export default function Ernaehrung() {
   const heute = useHeute()
   const [gewaehlt, setGewaehlt] = useState<string | null>(null)
@@ -219,11 +281,13 @@ export default function Ernaehrung() {
   const t = useLiveQuery(() => ladeTag(tag, heute), [tag, heute])
   const [neu, setNeu] = useState<MahlzeitArt | null>(null)
   const [eintrag, setEintrag] = useState<MahlzeitEintrag | null>(null)
+  const [gruppe, setGruppe] = useState<string | null>(null)
   if (t === undefined) return <Laedt />
   if (!t) return <ErnaehrungAngaben />
   const springe = (n: number) => { const x = plusTage(tag, n); setGewaehlt(x >= heute ? null : x) }
   const name = tag === heute ? 'Heute' : tag === plusTage(heute, -1) ? 'Gestern' : ausTag(tag).toLocaleDateString('de-DE', { weekday: 'long' })
   const rund = 'grid size-12 shrink-0 place-items-center rounded-full bg-karte2 disabled:opacity-30'
+  const offen = gruppe ? t.mahlzeiten.flatMap((m) => m.eintraege).filter((e) => e.gruppe?.id === gruppe) : []
   return (
     <div className="auf mx-auto max-w-xl px-4 pb-28 pt-(--oben)">
       <header className="mb-4 flex items-center gap-2">
@@ -240,12 +304,13 @@ export default function Ernaehrung() {
               <div className="min-w-0 flex-1"><h2 className="text-lg font-semibold">{MAHLZEIT_NAME[m.art]}</h2><p className="text-[0.95rem] text-grau">{m.eintraege.length ? `${ganzzahl(m.summe.kcal)} kcal · ${ganzzahl(m.summe.protein)} g Protein` : 'Noch nichts eingetragen'}</p></div>
               <button aria-label={`${MAHLZEIT_NAME[m.art]} hinzufügen`} onClick={() => setNeu(m.art)} className="grid size-12 shrink-0 place-items-center rounded-full bg-akzent/15 text-akzent"><Plus size={24} /></button>
             </div>
-            {m.eintraege.length > 0 && <div className="mt-2 border-t border-rand">{m.eintraege.map((e) => <button key={e.id} onClick={() => setEintrag(e)} className="flex min-h-13 w-full items-center gap-3 border-t border-rand py-1.5 text-left first:border-0"><span className="min-w-0 flex-1"><span className="block truncate">{e.name}</span><span className="block truncate text-[0.95rem] text-grau">{kg(e.menge)} {e.einheit}{e.marke && ` · ${e.marke}`}</span></span><span className="shrink-0 tabular-nums">{ganzzahl(werteVon(e).kcal)} kcal</span></button>)}</div>}
+            {m.eintraege.length > 0 && <Eintraege es={m.eintraege} onEintrag={setEintrag} onGruppe={setGruppe} />}
           </Karte>
         ))}
         <Knopf art="neben" icon={SlidersHorizontal} onClick={() => gehe('ernaehrung-ziele')}>Ziele und Berechnung</Knopf>
       </div>
       {neu && <Hinzufuegen tag={tag} art={neu} v={t.z.angaben} onClose={() => setNeu(null)} />}
+      {offen.length > 0 && !eintrag && <GruppeSheet es={offen} onEintrag={setEintrag} onClose={() => setGruppe(null)} />}
       {eintrag && <EintragSheet e={eintrag} onClose={() => setEintrag(null)} />}
     </div>
   )

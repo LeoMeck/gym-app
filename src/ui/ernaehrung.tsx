@@ -1,4 +1,4 @@
-import { Info, TriangleAlert } from 'lucide-react'
+import { ChevronLeft, Info, TriangleAlert } from 'lucide-react'
 import type { Makros } from '../domain/bedarf'
 import { ganzzahl, type Warnung } from '../domain/naehrwerte'
 import { cx, Ring } from './kit'
@@ -33,6 +33,7 @@ export function Tagesstand({ summe, ziele, ober, klein }: { summe: Makros; ziele
   )
 }
 
+export const ZurueckKnopf = ({ onClick, text }: { onClick: () => void; text: string }) => <button onClick={onClick} className="-mb-2 -ml-2 flex min-h-11 items-center gap-1 self-start pr-4 text-akzent"><ChevronLeft size={22} aria-hidden />{text}</button>
 export const makroText = (m: Makros) => `${ganzzahl(m.protein)} g P · ${ganzzahl(m.kh)} g KH · ${ganzzahl(m.fett)} g F`
 export function WarnListe({ warnungen, hinweise }: { warnungen: Warnung[]; hinweise?: string[] }) {
   return <>

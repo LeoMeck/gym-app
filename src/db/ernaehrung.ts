@@ -1,14 +1,14 @@
 // Lesen und Schreiben der Ernährung. Jede Änderung wird sofort gespeichert.
-import { berechneBedarf, type Bedarf, type Makros } from '../domain/bedarf'
+import { berechneBedarf, makroKcal, type Bedarf, type Makros } from '../domain/bedarf'
 import { tagStr } from '../domain/datum'
-import type { EigenesRow, ErnaehrungDaten, ErnaehrungRow, LebensmittelDaten, Mahlzeit, MahlzeitEintrag, ProduktRow } from '../domain/ernaehrung'
-import { fuerMenge, istVollstaendig, MAHLZEITEN, summe, type MahlzeitArt } from '../domain/naehrwerte'
+import type { EigeneMahlzeit, EigenesRow, ErnaehrungDaten, ErnaehrungRow, LebensmittelDaten, Mahlzeit, MahlzeitEintrag, ProduktRow, Zutat } from '../domain/ernaehrung'
+import { fuerEintrag, istVollstaendig, MAHLZEITEN, summe, type MahlzeitArt } from '../domain/naehrwerte'
 import { tagMinuten } from '../domain/planer'
 import type { ProfilDaten } from '../domain/types'
-import { basis, db, jetzt } from './db'
+import { basis, db, jetzt, neueId } from './db'
 import type { Fund } from './off'
 import { aktiverPlan, AppFehler, ladeProfil } from './repo'
-import { ernaehrungDaten, lebensmittelDaten, MENGE } from './schema'
+import { eigeneMahlzeit, ernaehrungDaten, lebensmittelDaten, MENGE, zutat } from './schema'
 
 const ID = 'ernaehrung'
 export const ladeErnaehrung = async (): Promise<ErnaehrungRow | null> => (await db.nutrition_goals.get(ID)) ?? null
@@ -36,7 +36,7 @@ export async function ladeZiele(): Promise<Ziele | null> {
 // ---------- Tag ----------
 export interface MahlzeitVoll { art: MahlzeitArt; eintraege: MahlzeitEintrag[]; summe: Makros }
 export interface Tag { tag: string; mahlzeiten: MahlzeitVoll[]; summe: Makros; ziele: Makros }
-export const werteVon = (x: Pick<MahlzeitEintrag, 'pro100' | 'menge'>): Makros => fuerMenge(x.pro100, x.menge)
+export const werteVon: (x: Pick<Zutat, 'pro100' | 'menge' | 'einheit'>) => Makros = fuerEintrag
 
 /** Heute gelten die aktuellen Ziele, an früheren Tagen die damals gespeicherten. */
 export async function ladeTag(tag: string, heute = tagStr(new Date())): Promise<(Tag & { z: Ziele }) | null> {
@@ -118,10 +118,11 @@ export async function loescheLebensmittel(id: string): Promise<void> {
 
 // ---------- Einträge ----------
 const pruefeMenge = (n: number) => { if (!(n >= MENGE.min && n <= MENGE.max)) throw new AppFehler('Die Menge muss zwischen 0,1 und 5000 liegen.') }
-const schreibtabellen = () => [db.meals, db.meal_items, db.daily_nutrition, db.food_products, db.custom_foods]
-type Neu = Pick<MahlzeitEintrag, 'lebensmittelId' | 'quelle' | 'name' | 'marke' | 'einheit' | 'menge' | 'pro100'>
+const schreibtabellen = () => [db.meals, db.meal_items, db.daily_nutrition, db.food_products, db.custom_foods, db.custom_meals]
+type Neu = Zutat & Pick<MahlzeitEintrag, 'gruppe'>
+export const alsZutat = ({ lebensmittelId, quelle, name, marke, einheit, menge, pro100 }: Zutat): Zutat => ({ lebensmittelId, quelle, name, marke, einheit, menge, pro100: { ...pro100 } })
 
-async function fuegeHinzu(tag: string, art: MahlzeitArt, neu: Neu[]): Promise<string[]> {
+export async function fuegeHinzu(tag: string, art: MahlzeitArt, neu: Neu[], vorlage?: string): Promise<string[]> {
   const z = await ladeZiele()
   if (!z) throw new AppFehler('Richte zuerst die Ernährung ein.')
   neu.forEach((n) => pruefeMenge(n.menge))
@@ -132,7 +133,10 @@ async function fuegeHinzu(tag: string, art: MahlzeitArt, neu: Neu[]): Promise<st
     const ab = Math.max(-1, ...da.map((x) => x.reihenfolge)) + 1
     const rows = neu.map((n, i): MahlzeitEintrag => ({ ...basis(), mealId, tag, reihenfolge: ab + i, ...n }))
     await db.meal_items.bulkAdd(rows)
+    const v = vorlage && await db.custom_meals.get(vorlage)
+    if (v) await db.custom_meals.update(v.id, { anzahl: v.anzahl + 1, zuletztAt: jetzt(), updatedAt: jetzt() })
     for (const n of neu) {
+      if (n.quelle === 'hand') continue
       const t = n.quelle === 'eigen' ? db.custom_foods : db.food_products
       const l = await t.get(n.lebensmittelId)
       if (l) await t.update(l.id, { anzahl: l.anzahl + 1, zuletztAt: jetzt(), updatedAt: jetzt() })
@@ -141,10 +145,55 @@ async function fuegeHinzu(tag: string, art: MahlzeitArt, neu: Neu[]): Promise<st
     return rows.map((r) => r.id)
   })
 }
-export async function trageEin(tag: string, art: MahlzeitArt, lebensmittelId: string, menge: number): Promise<string> {
+/** Kopie eines gespeicherten Lebensmittels mit Menge */
+export async function zutatAus(lebensmittelId: string, menge: number): Promise<Zutat> {
   const l = await ladeLebensmittel(lebensmittelId)
   if (!l) throw new AppFehler('Dieses Lebensmittel gibt es nicht mehr.')
-  return (await fuegeHinzu(tag, art, [{ lebensmittelId, quelle: l.eigen ? 'eigen' : 'openfoodfacts', name: l.name, marke: l.marke, einheit: l.einheit, menge, pro100: { ...l.pro100 } }]))[0]
+  pruefeMenge(menge)
+  return alsZutat({ ...l, lebensmittelId, quelle: l.eigen ? 'eigen' : 'openfoodfacts', menge })
+}
+export const trageEin = async (tag: string, art: MahlzeitArt, lebensmittelId: string, menge: number): Promise<string> =>
+  (await fuegeHinzu(tag, art, [await zutatAus(lebensmittelId, menge)]))[0]
+
+// ---------- Eigene Mahlzeiten ----------
+/** Zutat nur aus Name und Makros. Ohne Kalorien rechnet die App sie aus den Makros aus. */
+export function zutatVonHand(name: string, m: Omit<Makros, 'kcal'> & { kcal: number | null }, id = `hand-${neueId()}`): Zutat {
+  const z: Zutat = { lebensmittelId: id, quelle: 'hand', name: name.trim(), marke: '', einheit: 'portion', menge: 1, pro100: { ...m, kcal: m.kcal ?? Math.round(makroKcal(m)), zucker: null, gesaettigt: null, ballaststoffe: null, salz: null } }
+  if (!zutat.safeParse(z).success) throw new AppFehler('Bitte prüfe Name und Makros.')
+  return z
+}
+export async function speichereMahlzeit(name: string, zutaten: Zutat[], id?: string): Promise<string> {
+  if (!name.trim()) throw new AppFehler('Gib der Mahlzeit einen Namen.')
+  if (!zutaten.length) throw new AppFehler('Füge mindestens eine Zutat hinzu.')
+  const ok = eigeneMahlzeit.safeParse({ name, zutaten: zutaten.map(alsZutat) })
+  if (!ok.success) throw new AppFehler('Bitte prüfe Name, Zutaten und Mengen.')
+  const b = basis(id)
+  await db.transaction('rw', db.custom_meals, async () => {
+    const alt = id ? await db.custom_meals.get(id) : undefined
+    await db.custom_meals.put({ favorit: false, anzahl: 0, zuletztAt: null, ...alt, ...b, ...(alt ? { createdAt: alt.createdAt } : {}), ...ok.data })
+  })
+  return b.id
+}
+/** Oft und kürzlich benutzte zuerst */
+export async function eigeneMahlzeiten(q = ''): Promise<EigeneMahlzeit[]> {
+  const worte = einfach(q).split(' ').filter(Boolean)
+  return (await db.custom_meals.toArray())
+    .filter((m) => { const t = einfach([m.name, ...m.zutaten.map((z) => z.name)].join(' ')); return worte.every((w) => t.includes(w)) })
+    .sort((a, b) => (b.zuletztAt ?? b.createdAt).localeCompare(a.zuletztAt ?? a.createdAt))
+}
+/** Schon eingetragene Tage behalten ihre Kopie. */
+export const loescheMahlzeit = (id: string): Promise<void> => db.custom_meals.delete(id)
+export async function trageEigeneEin(tag: string, art: MahlzeitArt, id: string): Promise<string[]> {
+  const m = await db.custom_meals.get(id)
+  if (!m) throw new AppFehler('Diese Mahlzeit gibt es nicht mehr.')
+  const gruppe = { id: neueId(), name: m.name }
+  return fuegeHinzu(tag, art, m.zutaten.map((z) => ({ ...alsZutat(z), gruppe })), id)
+}
+/** Entfernt alle Einträge einer eigenen Mahlzeit an diesem Tag. */
+export async function loescheGruppe(mealId: string, gruppeId: string): Promise<void> {
+  await db.transaction('rw', db.meals, db.meal_items, async () => {
+    for (const x of await db.meal_items.where('mealId').equals(mealId).toArray()) if (x.gruppe?.id === gruppeId) await loescheEintrag(x.id)
+  })
 }
 export async function aendereMenge(id: string, menge: number): Promise<void> {
   pruefeMenge(menge)
@@ -174,8 +223,14 @@ export async function haeufigeMahlzeiten(art: MahlzeitArt, ohneTag: string, max 
   }
   return [...gruppen.values()].sort((a, b) => b.anzahl - a.anzahl || b.zuletzt.localeCompare(a.zuletzt)).slice(0, max)
 }
-export const trageMahlzeitEin = (tag: string, art: MahlzeitArt, h: Haeufig): Promise<string[]> =>
-  fuegeHinzu(tag, art, h.eintraege.map(({ lebensmittelId, quelle, name, marke, einheit, menge, pro100 }) => ({ lebensmittelId, quelle, name, marke, einheit, menge, pro100: { ...pro100 } })))
+export function trageMahlzeitEin(tag: string, art: MahlzeitArt, h: Haeufig): Promise<string[]> {
+  const neu = new Map<string, string>()
+  return fuegeHinzu(tag, art, h.eintraege.map((e) => {
+    if (!e.gruppe) return alsZutat(e)
+    if (!neu.has(e.gruppe.id)) neu.set(e.gruppe.id, neueId())
+    return { ...alsZutat(e), gruppe: { id: neu.get(e.gruppe.id)!, name: e.gruppe.name } }
+  }))
+}
 /** Zuletzt eingetragene Menge dieses Lebensmittels, als Vorbelegung */
 export async function letzteMenge(lebensmittelId: string): Promise<number | null> {
   return (await db.meal_items.filter((x) => x.lebensmittelId === lebensmittelId).toArray()).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]?.menge ?? null

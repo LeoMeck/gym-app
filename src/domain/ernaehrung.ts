@@ -1,6 +1,6 @@
 // Datensätze der Ernährung. Einträge enthalten eine Kopie der Nährwerte und bleiben dadurch unverändert.
 import type { Alltag, Beruf, Ernaehrungsziel, Makros } from './bedarf'
-import type { Allergen, Einheit, Ernaehrungsform, MahlzeitArt, Naehrwerte, Portion, Vorlieben } from './naehrwerte'
+import type { Allergen, Einheit, EintragEinheit, Ernaehrungsform, MahlzeitArt, Naehrwerte, Portion, Vorlieben } from './naehrwerte'
 import type { Basis } from './types'
 
 export interface ErnaehrungDaten extends Vorlieben {
@@ -34,17 +34,26 @@ export interface ProduktRow extends LebensmittelDaten, Nutzung, Basis { quelle: 
 export interface EigenesRow extends LebensmittelDaten, Nutzung, Basis {}
 
 export interface Mahlzeit extends Basis { tag: string; art: MahlzeitArt }
-export interface MahlzeitEintrag extends Basis {
+/** Zutat einer eigenen Mahlzeit und Inhalt eines Tageseintrags */
+export interface Zutat {
+  lebensmittelId: string
+  /** hand: nur Name und Nährwerte, ohne gespeichertes Lebensmittel */
+  quelle: 'openfoodfacts' | 'eigen' | 'hand'
+  name: string
+  marke: string
+  einheit: EintragEinheit
+  menge: number
+  /** je 100 g oder ml, bei Portionen je Portion */
+  pro100: Naehrwerte
+}
+export interface MahlzeitEintrag extends Zutat, Basis {
   mealId: string
   tag: string
   reihenfolge: number
-  lebensmittelId: string
-  quelle: 'openfoodfacts' | 'eigen'
-  name: string
-  marke: string
-  einheit: Einheit
-  menge: number
-  pro100: Naehrwerte
+  /** gesetzt, wenn der Eintrag zu einer eigenen Mahlzeit gehört */
+  gruppe?: { id: string; name: string }
 }
+/** Eigene Mahlzeit, z. B. „Skyr mit Haferflocken und Beeren“ */
+export interface EigeneMahlzeit extends Nutzung, Basis { name: string; zutaten: Zutat[] }
 /** Ziele, die an diesem Tag galten */
 export interface TagesZiel extends Basis { tag: string; ziele: Makros }

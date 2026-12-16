@@ -100,6 +100,60 @@ describe('Ernährung speichern', () => {
   })
 })
 
+describe('Eigene Mahlzeiten', () => {
+  const bowl = async () => {
+    const skyr = await ern.merkeProdukt(FUND), reis = await ern.speichereEigenes(REIS)
+    return ern.speichereMahlzeit('Skyr-Bowl', [await ern.zutatAus(skyr, 250), await ern.zutatAus(reis, 50), ern.zutatVonHand('Beeren', { kcal: null, protein: 1, kh: 10, fett: 0.5 })])
+  }
+  it('trägt alle Zutaten auf einmal ein, auch von Hand eingegebene', async () => {
+    const id = await bowl()
+    await ern.trageEigeneEin(HEUTE, 'fruehstueck', id)
+    const f = (await ern.ladeTag(HEUTE, HEUTE))!.mahlzeiten[0]
+    expect(f.eintraege.map((e) => [e.name, e.menge, e.einheit, e.gruppe?.name])).toEqual([['Skyr', 250, 'g', 'Skyr-Bowl'], ['Reis gekocht', 50, 'g', 'Skyr-Bowl'], ['Beeren', 1, 'portion', 'Skyr-Bowl']])
+    // 160 + 65 + (4 + 40 + 4,5 = 48,5 → 49)
+    expect(f.summe.kcal).toBeCloseTo(274)
+    await ern.aendereMenge(f.eintraege[2].id, 2)
+    expect((await ern.ladeTag(HEUTE, HEUTE))!.summe.kcal).toBeCloseTo(323)
+    expect((await ern.eigeneMahlzeiten())[0].anzahl).toBe(1)
+  })
+  it('Ändern und Löschen der Mahlzeit lässt eingetragene Tage unverändert', async () => {
+    const id = await bowl()
+    await ern.trageEigeneEin(HEUTE, 'fruehstueck', id)
+    await ern.speichereMahlzeit('Nur Skyr', [(await ern.eigeneMahlzeiten())[0].zutaten[0]], id)
+    expect(await ern.eigeneMahlzeiten()).toHaveLength(1)
+    await ern.loescheMahlzeit(id)
+    expect((await ern.ladeTag(HEUTE, HEUTE))!.mahlzeiten[0].eintraege).toHaveLength(3)
+  })
+  it('löscht nur die gewählte Gruppe', async () => {
+    const id = await bowl()
+    await ern.trageEigeneEin(HEUTE, 'fruehstueck', id)
+    await ern.trageEigeneEin(HEUTE, 'fruehstueck', id)
+    const e = (await ern.ladeTag(HEUTE, HEUTE))!.mahlzeiten[0].eintraege
+    expect(new Set(e.map((x) => x.gruppe!.id)).size).toBe(2)
+    await ern.loescheGruppe(e[0].mealId, e[0].gruppe!.id)
+    expect((await ern.ladeTag(HEUTE, HEUTE))!.mahlzeiten[0].eintraege).toHaveLength(3)
+  })
+  it('findet Mahlzeiten über Name und Zutaten und lehnt Unvollständiges ab', async () => {
+    await bowl()
+    expect(await ern.eigeneMahlzeiten('beeren')).toHaveLength(1)
+    expect(await ern.eigeneMahlzeiten('pizza')).toHaveLength(0)
+    await expect(ern.speichereMahlzeit(' ', [])).rejects.toThrow('Namen')
+    await expect(ern.speichereMahlzeit('Leer', [])).rejects.toThrow('Zutat')
+    expect(() => ern.zutatVonHand('', { kcal: null, protein: 1, kh: 1, fett: 1 })).toThrow('Name')
+    // Eine ganze Mahlzeit darf mehr als 100 g Kohlenhydrate haben
+    expect(ern.zutatVonHand('Pasta', { kcal: 900, protein: 30, kh: 140, fett: 20 }).pro100.kh).toBe(140)
+  })
+  it('steckt im Backup', async () => {
+    await ern.trageEigeneEin(HEUTE, 'fruehstueck', await bowl())
+    const b = await erstelleBackup()
+    await repo.loescheAlles()
+    await importiere(pruefeBackup(JSON.stringify(b)))
+    expect((await erstelleBackup()).daten).toEqual(b.daten)
+    const alt = structuredClone(b) as any; alt.schemaVersion = 3; delete alt.daten.custom_meals
+    expect(pruefeBackup(JSON.stringify(alt)).daten.custom_meals).toEqual([])
+  })
+})
+
 describe('Backup und Migration mit Ernährung', () => {
   it('sichert alles und legt nichts doppelt an', async () => {
     await ern.trageEin(HEUTE, 'mittag', await ern.speichereEigenes(REIS), 200)
@@ -115,7 +169,7 @@ describe('Backup und Migration mit Ernährung', () => {
   })
   it('importiert Backups aus v1 und v1.1 und lässt vorhandene Ernährung stehen', async () => {
     const b = (await erstelleBackup()) as any
-    for (const t of ['nutrition_goals', 'food_products', 'custom_foods', 'daily_nutrition', 'meals', 'meal_items']) delete b.daten[t]
+    for (const t of ['nutrition_goals', 'food_products', 'custom_foods', 'daily_nutrition', 'meals', 'meal_items', 'custom_meals']) delete b.daten[t]
     await ern.trageEin(HEUTE, 'mittag', await ern.speichereEigenes(REIS), 200)
     for (const v of [2, 1]) {
       const alt = structuredClone(b); alt.schemaVersion = v
@@ -124,7 +178,7 @@ describe('Backup und Migration mit Ernährung', () => {
       expect((await ern.ladeTag(HEUTE, HEUTE))!.summe.kcal).toBe(260)
     }
   })
-  it.each([1, 2])('Datenbank-Version %i wird ohne Datenverlust erweitert', async (v) => {
+  it.each([1, 2, 3])('Datenbank-Version %i wird ohne Datenverlust erweitert', async (v) => {
     const name = `mig-ernaehrung-${v}`
     await Dexie.delete(name)
     const a = new GymDb(name, MIGRATIONEN.slice(0, v))
@@ -135,7 +189,7 @@ describe('Backup und Migration mit Ernährung', () => {
     const n = new GymDb(name)
     await oeffneDb(n)
     for (const t of Object.keys(daten)) expect(await n.table(t).toArray()).toEqual(daten[t])
-    expect(await n.meal_items.count()).toBe(0)
+    expect(await n.custom_meals.count()).toBe(0)
     expect((await letzteSicherung(name))?.version).toBe(v)
     n.close()
   })

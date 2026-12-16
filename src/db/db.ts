@@ -1,7 +1,7 @@
 import Dexie, { type Table, type Transaction } from 'dexie'
 import { GERAETE } from '../data/geraete'
 import { UEBUNGEN } from '../data/uebungen'
-import type { EigenesRow, ErnaehrungRow, Mahlzeit, MahlzeitEintrag, ProduktRow, TagesZiel } from '../domain/ernaehrung'
+import type { EigeneMahlzeit, EigenesRow, ErnaehrungRow, Mahlzeit, MahlzeitEintrag, ProduktRow, TagesZiel } from '../domain/ernaehrung'
 import type {
   Einstellungen, Geraet, Meta, NutzerGeraet, Plan, PlanTag, PlanUebung, Profil, Rekord, Session, SessionSatz, SessionUebung, UebungEinstellung, UebungRow, ZielRow,
 } from '../domain/types'
@@ -26,6 +26,8 @@ export const MIGRATIONEN: Migration[] = [
   { stores: {}, upgrade: (tx) => tx.table('profile').toCollection().modify(profilV2) },
   // v2: Ernährung
   { stores: { food_products: 'id', custom_foods: 'id', meals: 'id, tag', meal_items: 'id, mealId, tag', daily_nutrition: 'id, tag', nutrition_goals: 'id' } },
+  // v2: eigene Mahlzeiten
+  { stores: { custom_meals: 'id' } },
 ]
 export const SCHEMA_VERSION = MIGRATIONEN.length
 
@@ -48,6 +50,7 @@ export class GymDb extends Dexie {
   food_products!: Table<ProduktRow, string>
   custom_foods!: Table<EigenesRow, string>
   meals!: Table<Mahlzeit, string>
+  custom_meals!: Table<EigeneMahlzeit, string>
   meal_items!: Table<MahlzeitEintrag, string>
   daily_nutrition!: Table<TagesZiel, string>
   nutrition_goals!: Table<ErnaehrungRow, string>

@@ -11,10 +11,14 @@ export interface Naehrwerte extends Makros, Zusatz {}
 export type Unvollstaendig = { [K in keyof Naehrwerte]: number | null }
 export interface Portion { name: string; menge: number }
 export type Einheit = 'g' | 'ml'
+/** portion: von Hand eingetragen, die Nährwerte gelten dann je Portion statt je 100 */
+export type EintragEinheit = Einheit | 'portion'
+export const mengeText = (menge: number, e: EintragEinheit): string => { const m = menge.toLocaleString('de-DE', { maximumFractionDigits: 2 }); return e === 'portion' ? `${m} ${menge === 1 ? 'Portion' : 'Portionen'}` : `${m} ${e}` }
 
 export const KEINE: Makros = { kcal: 0, protein: 0, kh: 0, fett: 0 }
 /** Ungerundet, damit sich Rundungsfehler nicht aufsummieren. Gerundet wird nur bei der Anzeige. */
 export const fuerMenge = (p: Makros, menge: number): Makros => ({ kcal: (p.kcal * menge) / 100, protein: (p.protein * menge) / 100, kh: (p.kh * menge) / 100, fett: (p.fett * menge) / 100 })
+export const fuerEintrag = (x: { pro100: Makros; menge: number; einheit: EintragEinheit }): Makros => fuerMenge(x.pro100, x.einheit === 'portion' ? x.menge * 100 : x.menge)
 export const summe = (xs: Makros[]): Makros => xs.reduce((a, b) => ({ kcal: a.kcal + b.kcal, protein: a.protein + b.protein, kh: a.kh + b.kh, fett: a.fett + b.fett }), KEINE)
 export const ganzzahl = (n: number): string => Math.round(n).toLocaleString('de-DE')
 

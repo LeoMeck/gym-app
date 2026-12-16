@@ -127,9 +127,9 @@ export function ZahlFeld({ wert, onChange, einheit, min, max, label, ganz, optio
   return (
     <Feld label={label} fehler={ok || t === '' ? null : `Bitte ${ganz ? 'eine ganze Zahl' : 'einen Wert'} von ${min} bis ${max} eingeben.`}>
       <div className={cx(eingabeStil, 'flex items-center focus-within:border-akzent', !ok && t !== '' && 'border-rot')}>
-        <input aria-label={label} aria-invalid={!ok} inputMode={ganz ? 'numeric' : 'decimal'} value={t} placeholder={optional ? 'optional' : ''} className="min-h-12 w-full bg-transparent outline-none"
+        <input aria-label={label} aria-invalid={!ok} inputMode={ganz ? 'numeric' : 'decimal'} value={t} placeholder={optional ? 'optional' : ''} className="min-h-12 w-full min-w-0 bg-transparent outline-none"
           onChange={(e) => { setT(e.target.value); const n = alsZahl(e.target.value); onChange(n !== null && n >= min && n <= max && (!ganz || Number.isInteger(n)) ? n : null) }} />
-        <span className="text-grau">{einheit}</span>
+        <span className="shrink-0 pl-1 text-grau">{einheit}</span>
       </div>
     </Feld>
   )

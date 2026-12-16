@@ -21,12 +21,13 @@
 - Datenbank-Version 3 mit sechs neuen Tabellen. Alte Backups (v1, v1.1) bleiben importierbar.
 - Open Food Facts: Die alte Suche (`cgi/search.pl`) antwortete ohne Konto mit 503. Genutzt wird `search.openfoodfacts.org` (nur Produkte mit Verkaufsland Deutschland), Einzelheiten kommen aus `api/v2/product`. Am 16.12.2026 echt getestet. Limit der neuen Suche ist nicht belegt, die App hält 10 Suchen pro Minute ein.
 - User-Agent `Gym-App/2.0 (private PWA)`: ohne Kontaktadresse, weil sie öffentlich im Code stünde. Manche Browser senden ihn nicht.
+- Eigene Mahlzeiten (Tabelle `custom_meals`, Datenbank-Version 4, `src/seiten/EigeneMahlzeit.tsx`): gebaut und am Rechner getestet, Veröffentlichung noch von Leo freizugeben. Einträge tragen `gruppe`, Eingaben von Hand haben `quelle: hand` und Werte je Portion.
 - „Häufige Mahlzeiten“ entstehen aus früheren Einträgen. Rezepte kommen erst in v3.
 - Lücke: Unverpackte Lebensmittel (Obst, Fleisch, Reis gekocht) sind bei Open Food Facts ungenau. Dafür eigene Lebensmittel anlegen.
 
 ## Stand
 - Online: https://leomeck.github.io/gym-app/ (Repository https://github.com/LeoMeck/gym-app, öffentlich, von Leo freigegeben).
-- 164 Tests und der automatische Durchlauf sind grün (lokaler Stand v2).
+- 170 Tests und der automatische Durchlauf sind grün.
 - Zuletzt veröffentlicht: Korrekturen für Leiste, Hochrutschen und Unschärfe auf dem iPhone, Häufigkeit statt Wochensätze, Rückfrage vor einem zweiten Training am selben Tag.
 - Schlägt auf GitHub nur der Schritt „deploy-pages“ fehl, war es am 16.12.2026 eine Störung dort. Ein neuer Push hat geholfen. Bei v2 trat dasselbe zweimal auf („No artifacts named github-pages“, obwohl das Paket da war). Der Ablauf versucht es deshalb jetzt bis zu dreimal mit Wartezeit.
 

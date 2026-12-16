@@ -63,6 +63,13 @@ export const lebensmittelDaten = z.object({
   name: z.string().trim().min(1).max(200), marke: z.string().max(200), einheit: z.enum(['g', 'ml']), pro100: naehrwerte, portionen: z.array(z.object({ name: z.string().min(1).max(100), menge })).max(10),
   zutaten: z.string().max(5000), allergene: z.array(z.string().max(100)).max(100), spuren: z.array(z.string().max(100)).max(100), angabenVorhanden: z.boolean(), vegetarisch: z.boolean().nullable(), vegan: z.boolean().nullable(),
 })
+const portionsgramm = z.number().min(0).max(1000)
+const jePortion = z.object({ kcal: z.number().min(0).max(5000), protein: portionsgramm, kh: portionsgramm, fett: portionsgramm, zucker: portionsgramm.nullable(), gesaettigt: portionsgramm.nullable(), ballaststoffe: portionsgramm.nullable(), salz: portionsgramm.nullable() })
+const zutatFelder = { lebensmittelId: id, quelle: z.enum(['openfoodfacts', 'eigen', 'hand']), name: z.string().trim().min(1).max(200), marke: z.string().max(200), einheit: z.enum(['g', 'ml', 'portion']), menge, pro100: jePortion }
+/** Je 100 g oder ml gelten engere Grenzen als je Portion. */
+const werteOk = (x: { einheit: string; pro100: unknown }) => x.einheit === 'portion' || naehrwerte.safeParse(x.pro100).success
+export const zutat = z.object(zutatFelder).refine(werteOk, 'Nährwerte zu hoch')
+export const eigeneMahlzeit = z.object({ name: z.string().trim().min(1).max(100), zutaten: z.array(zutat).min(1).max(50) })
 const nutzung = { favorit: z.boolean(), anzahl: ganz(0, 1000000), zuletztAt: zeit.nullable() }
 
 /** Tabellen, die gesichert werden. Reihenfolge = Schreibreihenfolge. */
@@ -96,9 +103,8 @@ export const TABELLEN = {
   custom_foods: lebensmittelDaten.extend({ ...basis, ...nutzung }),
   daily_nutrition: z.object({ ...basis, tag, ziele: eigeneZiele }),
   meals: z.object({ ...basis, tag, art: z.enum(MAHLZEITEN) }),
-  meal_items: z.object({
-    ...basis, mealId: id, tag, reihenfolge: ganz(0, 1000), lebensmittelId: id, quelle: z.enum(['openfoodfacts', 'eigen']), name: z.string().min(1).max(200), marke: z.string().max(200), einheit: z.enum(['g', 'ml']), menge, pro100: naehrwerte,
-  }),
+  custom_meals: eigeneMahlzeit.extend({ ...basis, ...nutzung }),
+  meal_items: z.object({ ...basis, ...zutatFelder, mealId: id, tag, reihenfolge: ganz(0, 1000), gruppe: z.object({ id, name: z.string().min(1).max(100) }).optional() }).refine(werteOk, 'Nährwerte zu hoch'),
 } as const
 export type TabellenName = keyof typeof TABELLEN
 export const TABELLEN_NAMEN = Object.keys(TABELLEN) as TabellenName[]
