@@ -16,6 +16,10 @@
 2. Liegt die Datei vor: vollständig lesen, Tests prüfen, kurzen Plan zeigen und Leos Bestätigung abwarten. Erst dann bauen und v2 in `CLAUDE.md` auf „aktuell“ setzen.
 3. Nach jedem Paket: Tests, Build, `npm run e2e`, Commit. Ein Push auf main veröffentlicht automatisch. Die Freigabe dafür galt für v1.1, für v2 neu mit Leo klären.
 
+## Vorabprüfung v2 (16.12.2026)
+- Tests vor v2 grün (126). Kurzplan und Frage nach `docs/v2.md` sind an Leo gestellt, Antwort steht aus. Noch nichts gebaut.
+- Open Food Facts: Die alte Suche (`world.openfoodfacts.org/cgi/search.pl`) antwortete ohne Konto mit 503. Die neue Suche (`search.openfoodfacts.org/search?q=…`) lieferte Nährwerte und erlaubt Aufrufe aus dem Browser (CORS). Ihr Abfragelimit ist nicht belegt, für die alte Suche werden 10 Anfragen pro Minute genannt. Deshalb erst auf Knopfdruck suchen, nicht bei jedem Buchstaben.
+
 ## Stand
 - Online: https://leomeck.github.io/gym-app/ (Repository https://github.com/LeoMeck/gym-app, öffentlich, von Leo freigegeben).
 - 126 Tests und der automatische Durchlauf sind grün.
