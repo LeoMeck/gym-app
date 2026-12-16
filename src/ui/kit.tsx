@@ -154,7 +154,8 @@ export function Stepper({ wert, stufe, min, max, onChange, label, ganz, gross }:
   )
 }
 
-export function Sheet({ titel, onClose, children }: { titel: string; onClose: () => void; children: ReactNode }) {
+/** hoch: feste Höhe, damit ein Suchfeld oben bleibt und nicht hinter der Tastatur verschwindet */
+export function Sheet({ titel, onClose, children, hoch }: { titel: string; onClose: () => void; children: ReactNode; hoch?: boolean }) {
   const id = useId()
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -168,7 +169,7 @@ export function Sheet({ titel, onClose, children }: { titel: string; onClose: ()
   }, [])
   return (
     <div className="fixed inset-0 z-40 flex flex-col justify-end bg-black/65" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={ref} tabIndex={-1} role="dialog" aria-modal aria-labelledby={id} className="hoch mx-auto flex max-h-[88dvh] w-full max-w-xl flex-col rounded-t-[1.75rem] border border-b-0 border-rand bg-[#0d0d12] outline-none">
+      <div ref={ref} tabIndex={-1} role="dialog" aria-modal aria-labelledby={id} className={cx('hoch mx-auto flex w-full max-w-xl flex-col rounded-t-[1.75rem] border border-b-0 border-rand bg-[#0d0d12] outline-none', hoch ? 'h-[88dvh]' : 'max-h-[88dvh]')}>
         <div className="flex items-center justify-between gap-3 px-5 pb-2 pt-4"><h2 id={id} className="text-xl font-bold">{titel}</h2><button aria-label="Schließen" onClick={onClose} className="grid size-11 shrink-0 place-items-center rounded-full bg-karte2"><X size={20} /></button></div>
         <div className="flex flex-col gap-4 overflow-y-auto overscroll-contain px-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] pt-2">{children}</div>
       </div>

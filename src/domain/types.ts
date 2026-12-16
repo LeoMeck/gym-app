@@ -5,13 +5,13 @@ export const MUSKELN = [
 ] as const
 export type Muskel = (typeof MUSKELN)[number]
 /** Wird angezeigt, hat aber kein eigenes Wochenziel. */
-export const NEBENMUSKELN = ['unterer_ruecken', 'adduktoren', 'unterarme'] as const
+export const NEBENMUSKELN = ['unterer_ruecken', 'adduktoren', 'unterarme', 'trapez'] as const
 export type MuskelAlle = Muskel | (typeof NEBENMUSKELN)[number]
 
 export const MUSKEL_NAME: Record<MuskelAlle, string> = {
   brust: 'Brust', ruecken: 'Rücken', schultern: 'Schultern', bizeps: 'Bizeps', trizeps: 'Trizeps', bauch: 'Bauch',
   quadrizeps: 'Quadrizeps', beinbeuger: 'Beinbeuger', gesaess: 'Gesäß', waden: 'Waden',
-  unterer_ruecken: 'Unterer Rücken', adduktoren: 'Adduktoren', unterarme: 'Unterarme',
+  unterer_ruecken: 'Unterer Rücken', adduktoren: 'Adduktoren', unterarme: 'Unterarme', trapez: 'Nacken (Trapez)',
 }
 
 export const REGIONEN = ['schulter', 'ellenbogen', 'handgelenk', 'nacken', 'unterer_ruecken', 'huefte', 'knie', 'sprunggelenk'] as const
@@ -28,6 +28,7 @@ export const MUSTER_NAME = {
   kniebeuge: 'Kniebeuge', ausfallschritt: 'Einbeinige Kniebeuge', knie_strecken: 'Kniestreckung',
   hueftstreckung: 'Hüftstreckung', hueft_iso: 'Gesäß-Isolation', knie_beugen: 'Kniebeugung', waden: 'Wadenheben',
   bauch_beugen: 'Rumpfbeugung', bauch_stabil: 'Rumpfstabilität', adduktion: 'Adduktion', rumpf_strecken: 'Rumpfstreckung',
+  bauch_seitlich: 'Rumpfdrehung und Seitneigung', frontheben: 'Vorderes Heben', schulterheben: 'Schulterheben', unterarm_iso: 'Unterarme',
 } as const
 export type Muster = keyof typeof MUSTER_NAME
 

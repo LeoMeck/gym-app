@@ -118,7 +118,7 @@ export async function oeffneDb(d: GymDb = db, ziel = SCHEMA_VERSION): Promise<vo
 }
 
 /** Mitgelieferte Stammdaten in die Tabellen schreiben, damit der Export vollständig lesbar ist. */
-const KATALOG_STAND = '2026-12-15T00:00:00.000Z'
+const KATALOG_STAND = '2026-12-16T00:00:00.000Z'
 export async function schreibeKatalog(d: GymDb = db): Promise<void> {
   const kennung = `${KATALOG_STAND}:${UEBUNGEN.length}:${GERAETE.length}`
   if ((await d.meta.get('katalog'))?.wert === kennung) return

@@ -4,6 +4,7 @@ import { ALLE_SPLITS, SPLITS } from '../src/data/splits'
 import { UEBUNG, UEBUNGEN } from '../src/data/uebungen'
 import { QUELLE } from '../src/data/quellen'
 import { alternativen, bewerte, erstellePlan, frequenz, planVarianten, sperrgrund, tagMinuten, wochenVolumen, wochenZiel, type PlanEingabe } from '../src/domain/planer'
+import { passtZurSuche } from '../src/ui/uebung'
 import { MUSKELN, REGIONEN, type Level, type Muskel, type Prioritaet } from '../src/domain/types'
 
 const prio = (p: Partial<Record<Muskel, Prioritaet>> = {}) => ({ ...Object.fromEntries(MUSKELN.map((m) => [m, 'normal'])), ...p }) as Record<Muskel, Prioritaet>
@@ -154,6 +155,28 @@ describe('Plan-Erstellung', () => {
   })
   it('Anfänger bekommen keine anspruchsvollen Übungen', () => {
     for (const s of ALLE_SPLITS) alleIds(erstellePlan(s, eingabe({ level: 'anfaenger', erfahrungFrei: 'keine' }))).forEach((id) => expect(UEBUNG[id].schwierigkeit, id).toBeLessThan(3))
+  })
+  it('Tauschen schlägt nur vor, was denselben Muskel ähnlich belastet', () => {
+    const k = { verletzungen: [], gemieden: [] }
+    const ids = (id: string) => alternativen(id, k).map((u) => u.id)
+    expect(ids('butterfly')).toContain('bankdruecken')
+    for (const id of ['kreuzheben', 'kniebeuge', 'latzug', 'trizeps_seil']) expect(ids('butterfly')).not.toContain(id)
+    expect(ids('sz_curl')).toEqual(expect.arrayContaining(['preacher_maschine', 'preacher_kh', 'scott_curl']))
+    expect(ids('reverse_butterfly')).not.toContain('schulterpresse')
+    expect(ids('beinbeuger_sitzend')).not.toContain('kreuzheben')
+    for (const u of UEBUNGEN) {
+      expect(alternativen(u.id, k).length, u.id).toBeGreaterThan(1)
+      alternativen(u.id, k).forEach((a) => expect(a.primaer, `${u.id} → ${a.id}`).toContain(u.primaer[0]))
+    }
+  })
+  it('Suche findet Namen, Muskeln und Geräte, auch ohne Umlaute', () => {
+    const finde = (q: string) => UEBUNGEN.filter((u) => passtZurSuche(u, q)).map((u) => u.id)
+    expect(finde('preacher')).toEqual(expect.arrayContaining(['scott_curl', 'preacher_maschine', 'preacher_kh', 'preacher_kabel']))
+    expect(finde('Curls Maschine')).toContain('preacher_maschine')
+    expect(finde('bankdruecken')).toContain('bankdruecken')
+    expect(finde('Bankdrücken')).toContain('bankdruecken')
+    expect(finde('t-bar')).toContain('tbar_rudern')
+    expect(finde('xyz')).toEqual([])
   })
   it('Alternativen: gleiches Muster zuerst, gesperrte fehlen', () => {
     const k = { verletzungen: ['schulter' as const], gemieden: [] }

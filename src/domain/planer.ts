@@ -137,15 +137,30 @@ export function sperrgrund(u: Uebung, k: Kontext): string | null {
 /** Geräte, die in den meisten deutschen Gyms stehen, kommen bevorzugt in den Plan. */
 const ueblich = (u: Uebung) => u.geraete.every((g) => STANDARD_GERAETE.includes(g))
 
-/** Passende Alternativen: gleiches Bewegungsmuster zuerst, dann gleicher Hauptmuskel. */
-export function alternativen(uebungId: string, k: Kontext, ohne: string[] = []): Uebung[] {
+/** Bewegungen, die denselben Hauptmuskel ähnlich belasten und sich deshalb gegenseitig ersetzen können (Praxisregel). */
+const VERWANDT: Partial<Record<Muster, Muster[]>> = {
+  h_druecken: ['schraeg_druecken', 'brust_iso'], schraeg_druecken: ['h_druecken', 'brust_iso'], brust_iso: ['h_druecken', 'schraeg_druecken'],
+  v_druecken: ['seitheben', 'frontheben'], seitheben: ['v_druecken'], frontheben: ['v_druecken', 'schraeg_druecken'],
+  h_ziehen: ['v_ziehen'], v_ziehen: ['h_ziehen'], bizeps_iso: ['v_ziehen'], trizeps_iso: ['h_druecken'],
+  kniebeuge: ['ausfallschritt', 'knie_strecken'], ausfallschritt: ['kniebeuge', 'knie_strecken'], knie_strecken: ['kniebeuge', 'ausfallschritt'],
+  hueftstreckung: ['knie_beugen', 'hueft_iso'], knie_beugen: ['hueftstreckung'], hueft_iso: ['hueftstreckung', 'ausfallschritt', 'kniebeuge'],
+  bauch_beugen: ['bauch_stabil', 'bauch_seitlich'], bauch_stabil: ['bauch_beugen', 'bauch_seitlich'], bauch_seitlich: ['bauch_stabil', 'bauch_beugen'],
+}
+/** Kann a die Übung u sinnvoll ersetzen? Gleicher Hauptmuskel und gleiche oder verwandte Bewegung. */
+export const ersetzbar = (u: Uebung, a: Uebung): boolean =>
+  a.id !== u.id && a.primaer.includes(u.primaer[0]) && (a.muster === u.muster || !!VERWANDT[u.muster]?.includes(a.muster)) &&
+  // Schweres Kreuzheben ersetzt keine Isolationsübung
+  !(/kreuzheben/.test(a.id) && u.muster !== 'hueftstreckung')
+
+/** Passende Alternativen: gleiches Bewegungsmuster zuerst. mitGesperrten: auch Übungen, die Einschränkungen widersprechen. */
+export function alternativen(uebungId: string, k: Kontext, ohne: string[] = [], mitGesperrten = false): Uebung[] {
   const u = UEBUNG[uebungId]
   if (!u) return []
   const punkte = (a: Uebung) =>
     (a.muster === u.muster ? 10 : 0) + a.primaer.filter((m) => u.primaer.includes(m)).length * 4 +
     a.sekundaer.filter((m) => u.sekundaer.includes(m)).length + (a.mehrgelenkig === u.mehrgelenkig ? 2 : 0) - (ueblich(a) ? 0 : 3)
   return UEBUNGEN
-    .filter((a) => a.id !== u.id && !ohne.includes(a.id) && a.primaer.some((m) => u.primaer.includes(m)) && !sperrgrund(a, k))
+    .filter((a) => !ohne.includes(a.id) && ersetzbar(u, a) && (mitGesperrten || !sperrgrund(a, k)))
     .sort((a, b) => punkte(b) - punkte(a))
 }
 

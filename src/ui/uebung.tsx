@@ -48,19 +48,25 @@ export function UebungInfo({ id, onClose, kontext }: { id: string; onClose: () =
   )
 }
 
-/** Auswahl einer Übung: zuerst passende Alternativen, über die Suche alle. */
+const einfach = (s: string) => s.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9 ]/g, '')
+const ART = { langhantel: 'Langhantel', kurzhantel: 'Kurzhantel', maschine: 'Maschine', kabel: 'Kabel', koerper: 'Körpergewicht' }
+const suchtext = Object.fromEntries(UEBUNGEN.map((u) => [u.id, einfach([u.name, muskelText(u.primaer), ART[u.art], MUSTER_NAME[u.muster], ...u.geraete.map((g) => GERAET_NAME[g])].join(' '))]))
+/** Alle Wörter müssen vorkommen: im Namen, Muskel, Gerät oder in der Bewegung. */
+export const passtZurSuche = (u: Uebung, q: string): boolean => q.split(/[\s,-]+/).map(einfach).filter(Boolean).every((w) => suchtext[u.id].includes(w))
+
+/** Auswahl einer Übung. Beim Tauschen nur Übungen, die die alte sinnvoll ersetzen, sonst alle. */
 export function UebungWaehlen({ titel, ersatzFuer, kontext, ohne, onWahl, onClose }: { titel: string; ersatzFuer?: string; kontext: PlanEingabe; ohne: string[]; onWahl: (id: string) => void; onClose: () => void }) {
   const [q, setQ] = useState('')
-  const such = q.trim().toLowerCase()
+  const such = q.trim()
   const basis: Uebung[] = ersatzFuer ? alternativen(ersatzFuer, kontext, ohne) : UEBUNGEN.filter((u) => !sperrgrund(u, kontext) && !ohne.includes(u.id))
-  const liste = such ? UEBUNGEN.filter((u) => !ohne.includes(u.id) && `${u.name} ${muskelText(u.primaer)}`.toLowerCase().includes(such)) : basis
+  const liste = such ? (ersatzFuer ? alternativen(ersatzFuer, kontext, ohne, true) : UEBUNGEN.filter((u) => !ohne.includes(u.id))).filter((u) => passtZurSuche(u, such)) : basis
   return (
-    <Sheet titel={titel} onClose={onClose}>
-      <label className={`${eingabeStil} flex items-center gap-2`}><Search size={18} className="text-grau" aria-hidden /><input aria-label="Übung suchen" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Alle Übungen durchsuchen" className="min-h-12 w-full bg-transparent outline-none" /></label>
-      {!such && ersatzFuer && <p className="text-grau">Passend zu Muskel und Bewegung:</p>}
+    <Sheet titel={titel} onClose={onClose} hoch>
+      <label className={`${eingabeStil} flex items-center gap-2`}><Search size={18} className="text-grau" aria-hidden /><input aria-label="Übung suchen" value={q} onChange={(e) => setQ(e.target.value)} placeholder={ersatzFuer ? 'Name oder Gerät, z. B. Kabel' : 'Name, Muskel oder Gerät'} className="min-h-12 w-full bg-transparent outline-none" /></label>
+      {!such && ersatzFuer && <p className="text-grau">{liste.length} Übungen, die {UEBUNG[ersatzFuer].name} sinnvoll ersetzen. Die ähnlichsten zuerst.</p>}
       <div className="flex flex-col gap-2">
-        {liste.map((u) => { const g = sperrgrund(u, kontext); return <Karte key={u.id} onClick={() => onWahl(u.id)} className="!p-3"><span className="block font-semibold">{u.name}</span><span className="block text-[0.95rem] text-grau">{muskelText(u.primaer)}</span>{g && <span className="block text-[0.95rem] text-bernstein">{g[0].toUpperCase() + g.slice(1)}</span>}</Karte> })}
-        {!liste.length && <p className="text-grau">Keine Übung gefunden.</p>}
+        {liste.map((u) => { const g = sperrgrund(u, kontext); return <Karte key={u.id} onClick={() => onWahl(u.id)} className="!p-3"><span className="block font-semibold">{u.name}</span><span className="block text-[0.95rem] text-grau">{muskelText(u.primaer)} · {u.geraete.length ? u.geraete.map((x) => GERAET_NAME[x]).join(', ') : 'ohne Gerät'}</span>{g && <span className="block text-[0.95rem] text-bernstein">{g[0].toUpperCase() + g.slice(1)}</span>}</Karte> })}
+        {!liste.length && <p className="text-grau">{ersatzFuer ? 'Keine passende Übung gefunden. Es erscheinen nur Übungen, die denselben Muskel ähnlich belasten.' : 'Keine Übung gefunden.'}</p>}
       </div>
     </Sheet>
   )
