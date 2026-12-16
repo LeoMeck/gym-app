@@ -1,6 +1,6 @@
 # Fortschritt
 
-**Aktuelle Stufe:** v1 – Training (gebaut, wartet auf Leos Test auf dem iPhone)
+**Aktuelle Stufe:** v1.1 – Verbesserungen nach Leos Test (`docs/v1.1.md`). v1 ist online.
 
 ## Erledigt
 - Recherche mit Quellen (`docs/recherche-v1.md`, in der App unter Profil › Quellen)
@@ -14,16 +14,17 @@
 ## Nächster Schritt
 - Online seit 15.12.2026: https://leomeck.github.io/gym-app/ (Repository https://github.com/LeoMeck/gym-app, öffentlich, von Leo freigegeben). Jeder Push auf main prüft und veröffentlicht automatisch.
 - Stand 16.12.2026: Alle 77 Tests und der automatische Durchlauf waren beim letzten Code-Stand grün.
+- Leos Test am 16.12.2026: Flugmodus, Weitermachen nach Wegwischen, Export und Import funktionieren auf dem iPhone.
 - Reihenfolge ab hier:
-  1. Leo testet auf dem iPhone mit `docs/testliste-iphone-v1.md` und meldet Fehler und Wünsche (noch keine Rückmeldung da).
-  2. Claude behebt sie: zuerst ein Test, der den Fehler zeigt, dann die Korrektur. Vor dem Push Leo sagen, was veröffentlicht wird.
-  3. Wenn v1 passt, legt Leo `docs/v2.md` ab und sagt „Starte v2“. Vorher nichts von v2 bauen.
+  1. Plan für v1.1 wurde Leo am 16.12.2026 gezeigt. **Auf seine Freigabe warten**, dann die 7 Pakete aus `docs/v1.1.md` nacheinander bauen. Noch kein Paket begonnen.
+  2. Nach jedem Paket: Tests, Build, Durchlauf, Commit. Vor dem Push Leo sagen, was veröffentlicht wird.
+  3. Wenn v1.1 passt, legt Leo `docs/v2.md` ab und sagt „Starte v2“. Vorher nichts von v2 bauen.
 - Lokale Commits, die nur Notizen ändern, können noch ungepusht sein. Sie gehen mit der nächsten Korrektur mit.
 
 ## Fehlt noch / Einschränkungen
 - Stimmungsbilder aus der Design-Referenz sind durch Verläufe ersetzt.
 - Pausentimer gibt nur Ton, solange die App offen ist. Vibration bietet Safari auf dem iPhone nicht an.
-- Noch nicht auf einem echten iPhone getestet, nur in Edge/Chrome mit iPhone-Größe.
+- Darstellung auf dem iPhone: Navigationsleiste sitzt nach erneutem Öffnen teils zu hoch, Unschärfe oben beginnt zu früh (Paket 1).
 
 ## Bekannte Fehler
 - keine offenen. Behoben am 15.12.2026: Bei sehr schnellem Feldwechsel landete eine Zahl im falschen Feld (Test im Durchlauf).

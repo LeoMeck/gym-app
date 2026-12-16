@@ -36,10 +36,11 @@ Cloud-Sync, Login/Konten, Apple Health, Garmin und andere Wearables, Erholungs-/
 
 ## Stufenplan (eine App, schrittweise ausgebaut)
 
-- **v1 – Training** (jetzt bauen; Vorgaben in dieser Datei)
+- **v1 – Training** (gebaut und online)
+- **v1.1 – Verbesserungen an v1** (aktuell; Wünsche, Befunde und Pakete in `docs/v1.1.md`, bei Widerspruch gilt diese Datei dort)
 - **v2 – Ernährung:** Kalorien- und Makroziele, Lebensmittel über Open Food Facts oder manuell, Mahlzeiten, Tagesübersicht (`docs/v2.md`, folgt später)
 - **v3 – Fortschritt:** Gewichtstrend, Diagramme, Wochenbericht, Rezepte, Kalorienanpassung (`docs/v3.md`, folgt später)
-- **v4 – Körper und Coach:** Körperwerte, Muskel-Heatmap, regelbasierter Coach (`docs/v4.md`, folgt später)
+- **v4 – Körper und Coach:** Körperwerte, Muskel-Heatmap, regelbasierter Coach (`docs/v4.md`, folgt später). Vorgemerkt: Körperdarstellung mit der tatsächlichen Muskelbeanspruchung aus Plan und Übungen. Die Körperauswahl in v1.1 setzt nur Prioritäten.
 
 Architektur und Datenmodell von Anfang an so anlegen, dass diese Stufen ohne Umbau ergänzt werden können. Nach jeder Stufe testet Leo auf dem iPhone.
 
@@ -51,7 +52,7 @@ Architektur und Datenmodell von Anfang an so anlegen, dass diese Stufen ohne Umb
 
 ## Design und Bedienung (gilt für alle Stufen)
 
-- Dark Mode als Standard, modern, minimalistisch, hochwertig.
+- Dark Mode als Standard, heller Modus und Akzentfarbe in den Einstellungen wählbar (Standard Lavendel), modern, minimalistisch, hochwertig.
 - Hochwertige Typografie, moderne Diagramme, dezente Animationen, klare Informationshierarchie.
 - Große, gut bedienbare Elemente; wenige Klicks für häufige Aktionen; im Gym einhändig bedienbar: häufige Aktionen (Satz abhaken, Gewicht/Wiederholungen ändern, nächste Übung) im unteren, mit dem Daumen erreichbaren Bildschirmbereich.
 - Touch-Flächen mindestens 44 × 44 pt mit ausreichend Abstand, damit man sich nicht vertippt. Zahlen im Live-Training über große Plus/Minus-Knöpfe oder Zahlentastatur (`inputmode="decimal"`) eingebbar.
@@ -62,7 +63,7 @@ Architektur und Datenmodell von Anfang an so anlegen, dass diese Stufen ohne Umb
 ### Optische Referenz (nur Look, nicht Inhalt)
 Im Projektordner liegt `design-referenz.png` (ein Dashboard-Entwurf, den Leo gut findet). Daran orientiert sich der **Look** der ganzen App. **Aufbau, Inhalte und Funktionen** des Bildes sind NICHT verbindlich: Was wo angezeigt wird, entscheidet diese Datei (z. B. hat v1 nur Dashboard, Training, Profil). Merkmale des Looks:
 - Fast schwarzer Hintergrund, Karten in sehr dunklem Grau mit feinem, hellem Rand und großen Eckenradien (ca. 20–24 px), viel Abstand zwischen den Karten.
-- Eine Akzentfarbe: helles Lavendel/Violett (etwa `#9D8CFF`) für Hauptknopf, Fortschrittsringe, Häkchen und aktiven Tab. Grün nur für positive Veränderungen, warmes Orange/Bernstein für Hinweise (z. B. Deload), mit leicht getöntem Kartenhintergrund.
+- Eine Akzentfarbe: helles Lavendel/Violett (etwa `#9D8CFF`) für Hauptknopf, Fortschrittsringe, Häkchen und aktiven Tab. Grün nur für positive Veränderungen und Wochensätze im Zielbereich, dezentes Rot für Wochensätze außerhalb, warmes Orange/Bernstein für Hinweise (z. B. Deload), mit leicht getöntem Kartenhintergrund.
 - Große, fette Überschriften (z. B. Name, Trainingsname), kleinere graue Beschriftungen darüber oder darunter. Geometrische, runde Sans-Serif-Schrift (Auswahl begründen; kostenlos, z. B. Google Fonts, lokal mitliefern für Offline).
 - Linien-Icons in einem runden, etwas helleren Kreis links in der Karte; kleine Pfeile rechts bei antippbaren Karten.
 - Fortschritt als Ring mit Prozentzahl, Wochentage als Reihe aus Kreisen mit Häkchen.
@@ -109,8 +110,9 @@ Mehrstufiges Onboarding beim ersten Start, mit Fortschrittsbalken. Alle Angaben 
 - Trainingserfahrung mit Maschinen und mit freien Gewichten (getrennt)
 - Trainingsziele, mehrere kombinierbar: Muskelaufbau, Fettabbau, Gewicht halten, Körperdefinition, Maximalkraft, allgemeine Fitness, Kraftausdauer
 - Verfügbare Trainingstage pro Woche (2–6) und verfügbare Zeit pro Trainingseinheit
-- Gym-Ausstattung (siehe Geräte)
-- Muskelgruppen-Priorisierung je Muskel: Priorität / normal / weniger (Erhalt) für Brust, Rücken, Schultern, Bizeps, Trizeps, Bauch, Quadrizeps, Beinbeuger, Gesäß, Waden
+- Feste Trainings-Wochentage (optional, überspringbar)
+- Deload-Wochen ja oder nein
+- Muskelgruppen-Priorisierung je Muskel: hohe Priorität / normal / Erhaltung / ausgeschlossen (keine gezielten Übungen) für Brust, Rücken, Schultern, Bizeps, Trizeps, Bauch, Quadrizeps, Beinbeuger, Gesäß, Waden
 - Verletzungen und körperliche Einschränkungen: Auswahl nach Körperregion (z. B. Schulter, Ellenbogen, Handgelenk, Knie, unterer Rücken, Nacken) plus Freitext. Betroffene Übungen werden gemieden oder durch schonendere Alternativen ersetzt; die App zeigt, welche Übungen deshalb geändert wurden. Keine medizinischen Diagnosen oder Therapieempfehlungen.
 - Übungen, die vermieden werden sollen
 - Bevorzugte Übungen (werden bei der Planerstellung bevorzugt eingebaut)
@@ -127,7 +129,7 @@ Mehrstufiges Onboarding beim ersten Start, mit Fortschrittsbalken. Alle Angaben 
 ## Geräte und Übungen
 
 ### Geräte
-- Umfangreiche Gerätedatenbank. Standardausstattung deutscher Gyms ist vorausgewählt (vordefiniertes Geräteprofil), einzelne Geräte an- und abwählbar.
+- Umfangreiche Gerätedatenbank. Keine Geräteabfrage und kein Bereich „Dein Gym“ (Wunsch vom 16.12.2026): Fehlt ein Gerät, tauscht Leo die Übung. Der Plan bevorzugt übliche Geräte deutscher Gyms.
 - Mindestens: Langhantel, Kurzhanteln, Hantelbank (flach/schräg), Kabelzug, Multipresse (Smith Machine), Brustpresse, Schulterpresse, Beinpresse, Hackenschmidt, Latzug, Rudermaschine (Kabel-Rudern/Maschine), Butterfly/Reverse-Butterfly, Klimmzugstange, Dip-Station, Beinbeuger (sitzend/liegend), Beinstrecker, Wadenmaschine, Adduktoren-/Abduktorenmaschine, Bauchmaschinen, Rückenstrecker/Hyperextension-Bank, SZ-Stange, Kurzhantel-Ablage bis üblicher Gewichte, Bizeps-Curl-Maschine/Scottbank. Weitere gängige Geräte nach Recherche ergänzen.
 
 ### Übungsdatenbank
@@ -142,26 +144,26 @@ Kuratierte Liste mit gängigen deutschen Übungsnamen (wie im deutschen Gym übl
 - Standardvorgaben für Sätze, Wiederholungsbereich, RIR/RPE und Pausenzeit
 - Alternativübungen
 
-Ist ein Gerät nicht vorhanden oder eine Übung wegen Verletzung ungeeignet, automatisch Alternativen mit möglichst gleichen Muskelgruppen und gleichem Bewegungsmuster vorschlagen.
+Ist eine Übung wegen Verletzung ungeeignet oder wird sie getauscht, automatisch Alternativen mit möglichst gleichen Muskelgruppen und gleichem Bewegungsmuster vorschlagen.
 
 ---
 
 ## v1 – Training
 
 ### Plan-Erstellung
-- Individueller Plan auf Grundlage von Trainingslevel, Zielen, Trainingstagen, Zeit pro Einheit, Geräten, Muskelprioritäten, Verletzungen, gemiedenen und bevorzugten Übungen und wissenschaftlichen Erkenntnissen.
+- Individueller Plan auf Grundlage von Trainingslevel, Zielen, Trainingstagen, Zeit pro Einheit, Muskelprioritäten, Verletzungen, gemiedenen und bevorzugten Übungen und wissenschaftlichen Erkenntnissen.
 - Für 2, 3, 4, 5 und 6 Trainingstage pro Woche jeweils mehrere Aufteilungen anbieten, z. B. Ganzkörper, Oberkörper/Unterkörper, Push/Pull/Beine, 3er-Split, 4er-Split (Beispiele, nicht abschließend). Zusätzlich eine individuelle Aufteilung, die der Nutzer selbst zusammenstellt.
 - Vor dem Bauen recherchieren: welche Aufteilungen je Tagesanzahl sinnvoll sind, Sätze pro Muskel und Woche je Trainingslevel, Wiederholungsbereiche je Ziel, RIR, Pausenzeiten, Übungsreihenfolge, Periodisierung und Deload-Wochen (wann, wie oft, wie stark reduziert). Ergebnis mit Quellen kurz zusammenfassen, bevor die Vorlagen gebaut werden.
 - Die Varianten nebeneinander vergleichbar anzeigen (Sätze pro Muskel und Woche, Frequenz pro Muskel, Dauer pro Einheit, Begründung mit Quelle). Der Nutzer wählt selbst.
 - Prioritäten einrechnen: mehr Wochensätze für priorisierte Muskeln, priorisierte Übungen eher früh in der Einheit, „weniger“-Muskeln auf Erhaltungsvolumen. Die App zeigt Sätze pro Muskel und Woche und den Zeitbedarf und weist auf Zielkonflikte hin (z. B. Zeit pro Einheit reicht nicht).
 - Beispiel, das funktionieren muss: Ganzkörperplan mit Priorität auf Arme und Schultern.
-- Periodisierung: Plan läuft in Blöcken (z. B. mehrere Wochen Aufbau, dann Deload). Die App kündigt eine Deload-Woche an, begründet sie und lässt den Nutzer sie verschieben oder überspringen. Länge und Ausgestaltung nach Recherche, sonst als Praxisregel kennzeichnen.
+- Periodisierung (nur wenn Leo Deload-Wochen will): Plan läuft in Blöcken (z. B. mehrere Wochen Aufbau, dann Deload). Die App kündigt eine Deload-Woche an, begründet sie und lässt den Nutzer sie verschieben oder überspringen. Länge und Ausgestaltung nach Recherche, sonst als Praxisregel kennzeichnen.
 - Plan jederzeit änderbar: Aufteilung wechseln, Übungen tauschen/hinzufügen/entfernen, Sätze, Wiederholungsbereiche, Prioritäten. Pläne werden versioniert; alte Trainings behalten ihren Stand.
 
 ### Live-Trainingsmodus (wichtigste Funktion)
 Während des Trainings ohne lange Menüs bedienbar.
-- Anzeige pro Übung: Übungsname, vorgesehene Sätze, Zielwiederholungen, Trainingsgewicht, Ziel-RIR, empfohlene Pausenzeit, letzte Trainingsergebnisse dieser Übung (automatisch).
-- Eingaben: Gewicht eintragen, Wiederholungen eintragen, RIR dokumentieren, Satz abhaken, Satz ergänzen, Übung austauschen (mit passenden Alternativen), Übung überspringen, Training pausieren, Training beenden. Optional kurze Notiz pro Übung (z. B. zur Technik).
+- Anzeige pro Übung: Übungsname, vorgesehene Sätze, Zielwiederholungen, Trainingsgewicht, geschätztes 10RM (grau, als Schätzwert gekennzeichnet), empfohlene Pausenzeit, letzte Trainingsergebnisse dieser Übung (automatisch).
+- Eingaben: Gewicht eintragen, Wiederholungen eintragen, Satz abhaken (keine RIR-Eingabe, Leo trainiert bis zum Muskelversagen), Satz ergänzen, Übung austauschen (mit passenden Alternativen), Übung überspringen, Training pausieren, Training beenden. Optional kurze Notiz pro Übung (z. B. zur Technik).
 - Werte des letzten Satzes/Trainings als Vorbelegung, damit meist nur bestätigt werden muss.
 - Pausentimer: optional, in den Einstellungen abschaltbar, **Standard: aus**. Wenn eingeschaltet: startet auf Wunsch automatisch nach einem abgehakten Satz, zeigt die verbleibende Zeit, manuell anpassbar, auf Wunsch Ton- oder Vibrationssignal (Haptik auf iOS testen).
 - Jeder Satz wird sofort in IndexedDB gespeichert. Ein laufendes Training darf bei versehentlichem Schließen, ohne Internet oder nach Neustart nicht verloren gehen; beim nächsten Öffnen wird es fortgesetzt.
@@ -172,7 +174,7 @@ Automatisch speichern: Trainingsdauer, absolvierte Übungen, Sätze, Wiederholun
 ### Progressive Overload
 - Leistungsentwicklung automatisch analysieren. Beispiel: vorher Bankdrücken 60 kg – 10/9/8, jetzt 60 kg – 10/10/9 → Verbesserung erkennen.
 - Berücksichtigen: Gewicht, Wiederholungen, Satzzahl, RIR, Trainingsvolumen, Technik/Ausführungsqualität soweit per Notiz dokumentiert, Ermüdung (z. B. Leistungsabfall über die Sätze, nahender Deload).
-- System: Double Progression (als Praxisregel kennzeichnen). Pro Übung Wiederholungsbereich (z. B. 8–10) und Ziel-RIR. Erst wenn alle Arbeitssätze das obere Ende erreichen und der RIR passt, nächste Gewichtsstufe vorschlagen. Gewichtsstufen pro Übung einstellbar (Standard z. B. 2,5 kg Langhantel, kleinste Kurzhantelstufe).
+- System: Double Progression (als Praxisregel kennzeichnen). Pro Übung Wiederholungsbereich (z. B. 8–10). Erst wenn alle Arbeitssätze das obere Ende erreichen, nächste Gewichtsstufe vorschlagen. Gewichtsstufen pro Übung einstellbar (Standard z. B. 2,5 kg Langhantel, kleinste Kurzhantelstufe).
 - Gewichte nicht steigern, wenn Wiederholungsbereich oder gewünschte Anstrengung nicht erreicht wurden. Nie automatisch hochsetzen; Nutzer bestätigt jeden Vorschlag. Begründung anzeigen.
 
 ### Backup
