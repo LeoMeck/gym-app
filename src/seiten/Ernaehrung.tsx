@@ -13,6 +13,7 @@ import { kg } from '../domain/progression'
 import { makroText, Tagesstand, WarnListe, ZurueckKnopf } from '../ui/ernaehrung'
 import { Bestaetigung, Chip, cx, eingabeStil, Feld, fehlerText, gehe, Karte, Knopf, Laedt, melde, Segment, Sheet, Stepper, tue, ZahlFeld } from '../ui/kit'
 import { entwurfZutat, MahlzeitEditor, VonHand, type Entwurf } from './EigeneMahlzeit'
+import { Wischzeile } from '../ui/wischen'
 import { ErnaehrungAngaben } from './ErnaehrungAngaben'
 
 /** Datum von heute. Zieht nach, wenn die App am nächsten Tag wieder geöffnet wird. */
@@ -262,8 +263,8 @@ function GruppeSheet({ es, onEintrag, onClose }: { es: MahlzeitEintrag[]; onEint
 }
 
 // ---------- Tagesübersicht ----------
-const TagZeile = ({ name, text, kcal, onClick }: { name: string; text: string; kcal: number; onClick: () => void }) => <button onClick={onClick} className="flex min-h-13 w-full items-center gap-3 border-t border-rand py-1.5 text-left first:border-0"><span className="min-w-0 flex-1"><span className="block truncate">{name}</span><span className="block truncate text-[0.95rem] text-grau">{text}</span></span><span className="shrink-0 tabular-nums">{ganzzahl(kcal)} kcal</span></button>
-const EintragZeile = ({ e, onClick }: { e: MahlzeitEintrag; onClick: () => void }) => <TagZeile name={e.name} text={`${mengeText(e.menge, e.einheit)}${e.marke && ` · ${e.marke}`}`} kcal={werteVon(e).kcal} onClick={onClick} />
+const TagZeile = ({ name, text, kcal, onClick, loesche }: { name: string; text: string; kcal: number; onClick: () => void; loesche: () => Promise<unknown> }) => <Wischzeile name={name} className="border-t border-rand first:border-0" onLoeschen={() => void tue(async () => { await loesche(); melde(`${name} gelöscht.`) })}><button onClick={onClick} className="flex min-h-13 w-full touch-pan-y items-center gap-3 py-1.5 text-left"><span className="min-w-0 flex-1"><span className="block truncate">{name}</span><span className="block truncate text-[0.95rem] text-grau">{text}</span></span><span className="shrink-0 tabular-nums">{ganzzahl(kcal)} kcal</span></button></Wischzeile>
+const EintragZeile = ({ e, onClick }: { e: MahlzeitEintrag; onClick: () => void }) => <TagZeile name={e.name} text={`${mengeText(e.menge, e.einheit)}${e.marke && ` · ${e.marke}`}`} kcal={werteVon(e).kcal} onClick={onClick} loesche={() => loescheEintrag(e.id)} />
 /** Einträge einer eigenen Mahlzeit stehen zusammen in einer Zeile. */
 function Eintraege({ es, onEintrag, onGruppe }: { es: MahlzeitEintrag[]; onEintrag: (e: MahlzeitEintrag) => void; onGruppe: (id: string) => void }) {
   const inGruppe = (id: string) => es.filter((e) => e.gruppe?.id === id)
@@ -271,7 +272,7 @@ function Eintraege({ es, onEintrag, onGruppe }: { es: MahlzeitEintrag[]; onEintr
     if (!e.gruppe) return <EintragZeile key={e.id} e={e} onClick={() => onEintrag(e)} />
     const g = inGruppe(e.gruppe.id)
     if (g[0].id !== e.id) return null
-    return <TagZeile key={e.id} name={e.gruppe.name} text={g.length === 1 && e.name === e.gruppe.name ? mengeText(e.menge, e.einheit) : g.map((x) => x.name).join(', ')} kcal={summe(g.map(werteVon)).kcal} onClick={() => onGruppe(e.gruppe!.id)} />
+    return <TagZeile key={e.id} name={e.gruppe.name} text={g.length === 1 && e.name === e.gruppe.name ? mengeText(e.menge, e.einheit) : g.map((x) => x.name).join(', ')} kcal={summe(g.map(werteVon)).kcal} onClick={() => onGruppe(e.gruppe!.id)} loesche={() => loescheGruppe(e.mealId, e.gruppe!.id)} />
   })}</div>
 }
 export default function Ernaehrung() {

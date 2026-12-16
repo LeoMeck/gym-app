@@ -272,8 +272,24 @@ try {
     await bild('ern-hand'); await klick('Eintragen')
     await p.getByText('210 kcal', { exact: true }).waitFor()
     await bild('ern-tag-mahlzeit')
-    // alles wieder entfernen, damit die folgenden Schritte ihren Stand behalten
-    for (const n of [/^Skyr-Bowl/, /^Skyr-Bowl/, /^Riegel/]) {
+    // Nach links wischen legt den Mülleimer frei, erst das Antippen löscht
+    const riegel = p.getByRole('button', { name: /^Riegel.*kcal/ }).first(), muell = p.getByRole('button', { name: 'Riegel löschen' })
+    const oben = () => p.evaluate(() => document.getElementById('rollbereich').scrollTop)
+    let vorherOben = 0
+    const wische = async (dx, dy = 0) => {
+      await riegel.evaluate((x) => x.scrollIntoView({ block: 'center' })); await p.waitForTimeout(100)
+      vorherOben = await oben()
+      const b = await riegel.boundingBox(), cdp = await ctx.newCDPSession(p), x = b.x + 220, y = b.y + b.height / 2
+      const t = (type, i) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: x + dx * i, y: y + dy * i }] })
+      await t('touchStart', 0); for (let i = 1; i <= 8; i++) { await t('touchMove', i / 8); await p.waitForTimeout(16) } await t('touchEnd'); await p.waitForTimeout(300)
+    }
+    await wische(-20); assert.equal(await muell.count(), 0)
+    await wische(0, 120); assert.ok((await oben()) < vorherOben, 'Senkrecht wischen scrollt weiter'); assert.equal(await muell.count(), 0)
+    await wische(-120); await muell.waitFor(); await bild('ern-wischen'); assert.equal(await d.count(), 0)
+    await riegel.click({ position: { x: 120, y: 20 } }); await muell.waitFor({ state: 'detached' }); assert.equal(await d.count(), 0)
+    await wische(-120); await muell.click(); await p.getByText('Riegel gelöscht.').waitFor(); await riegel.waitFor({ state: 'detached' })
+    // den Rest über das Fenster entfernen, damit die folgenden Schritte ihren Stand behalten
+    for (const n of [/^Skyr-Bowl/, /^Skyr-Bowl/]) {
       const vorher = await p.getByRole('button', { name: n }).count()
       await klick(n, false)
       await klick('Ganze Mahlzeit löschen'); await klick('Löschen'); await d.waitFor({ state: 'detached' })
