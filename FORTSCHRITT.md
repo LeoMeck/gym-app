@@ -28,7 +28,7 @@
 - Online: https://leomeck.github.io/gym-app/ (Repository https://github.com/LeoMeck/gym-app, öffentlich, von Leo freigegeben).
 - 164 Tests und der automatische Durchlauf sind grün (lokaler Stand v2).
 - Zuletzt veröffentlicht: Korrekturen für Leiste, Hochrutschen und Unschärfe auf dem iPhone, Häufigkeit statt Wochensätze, Rückfrage vor einem zweiten Training am selben Tag.
-- Schlägt auf GitHub nur der Schritt „deploy-pages“ fehl, war es am 16.12.2026 eine Störung dort. Ein neuer Push hat geholfen. Bei v2 trat dasselbe wieder auf („No artifacts named github-pages“).
+- Schlägt auf GitHub nur der Schritt „deploy-pages“ fehl, war es am 16.12.2026 eine Störung dort. Ein neuer Push hat geholfen. Bei v2 trat dasselbe zweimal auf („No artifacts named github-pages“, obwohl das Paket da war). Der Ablauf versucht es deshalb jetzt bis zu dreimal mit Wartezeit.
 
 ## Fehlt noch / Einschränkungen
 - Statt Fotos gibt es selbst gezeichnete Motive (`src/ui/motive.tsx`, `src/ui/koerper.tsx`), dadurch keine Lizenzfrage. Leo kann eigene Fotos liefern.
