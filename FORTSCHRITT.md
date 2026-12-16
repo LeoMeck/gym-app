@@ -1,6 +1,6 @@
 # Fortschritt
 
-**Aktuelle Stufe:** v1.1 – Verbesserungen nach Leos Test (`docs/v1.1.md`). v1 ist online.
+**Aktuelle Stufe:** v1.1 ist abgeschlossen, online und von Leo auf dem iPhone bestätigt (16.12.2026). v2 (Ernährung) ist noch nicht begonnen.
 
 ## Erledigt
 - Recherche mit Quellen (`docs/recherche-v1.md`, in der App unter Profil › Quellen)
@@ -11,15 +11,16 @@
 - Alle Bildschirme: Einrichtung, Planwahl, Dashboard, Training, Live-Modus, Abschluss, Profil (`src/seiten`)
 - Automatischer Durchlauf im Browser mit iPhone-Größe, inklusive Offline-Training (`npm run e2e`)
 
-## Nächster Schritt
-- Online seit 15.12.2026: https://leomeck.github.io/gym-app/ (Repository https://github.com/LeoMeck/gym-app, öffentlich, von Leo freigegeben). Jeder Push auf main prüft und veröffentlicht automatisch.
-- Stand 16.12.2026: Alle 126 Tests und der automatische Durchlauf waren beim letzten Code-Stand grün.
-- Leos Test am 16.12.2026: Flugmodus, Weitermachen nach Wegwischen, Export und Import funktionieren auf dem iPhone.
-- Reihenfolge ab hier:
-  1. Leo hat den Plan und das Veröffentlichen nach jedem Paket am 16.12.2026 freigegeben. Pakete aus `docs/v1.1.md` nacheinander bauen. Alle 7 Pakete sind gebaut und veröffentlicht. Leo hat v1.1 am 16.12.2026 auf dem iPhone bestätigt („sieht alles top aus“), auch Leiste, Hochrutschen und Unschärfe. Als Nächstes: v2, sobald `docs/v2.md` da ist.
-  2. Nach jedem Paket: Tests, Build, Durchlauf, Commit. Vor dem Push Leo sagen, was veröffentlicht wird.
-  3. Wenn v1.1 passt, legt Leo `docs/v2.md` ab und sagt „Starte v2“. Vorher nichts von v2 bauen.
-- Lokale Commits, die nur Notizen ändern, können noch ungepusht sein. Sie gehen mit der nächsten Korrektur mit.
+## Nächster Schritt (hier weitermachen)
+1. Leo möchte mit v2 (Ernährung) weitermachen. Es fehlt nur `docs/v2.md` mit den Vorgaben. Offene Frage an Leo: Hat er die Datei schon, oder soll Claude einen Entwurf schreiben (Kalorien- und Makroziele, Lebensmittel über Open Food Facts oder von Hand, Mahlzeiten, Tagesübersicht)?
+2. Liegt die Datei vor: vollständig lesen, Tests prüfen, kurzen Plan zeigen und Leos Bestätigung abwarten. Erst dann bauen und v2 in `CLAUDE.md` auf „aktuell“ setzen.
+3. Nach jedem Paket: Tests, Build, `npm run e2e`, Commit. Ein Push auf main veröffentlicht automatisch. Die Freigabe dafür galt für v1.1, für v2 neu mit Leo klären.
+
+## Stand
+- Online: https://leomeck.github.io/gym-app/ (Repository https://github.com/LeoMeck/gym-app, öffentlich, von Leo freigegeben).
+- 126 Tests und der automatische Durchlauf sind grün.
+- Zuletzt gebaut: Korrekturen für Leiste, Hochrutschen und Unschärfe auf dem iPhone, Häufigkeit statt Wochensätze, Rückfrage vor einem zweiten Training am selben Tag.
+- Schlägt auf GitHub nur der Schritt „deploy-pages“ fehl, war es am 16.12.2026 eine Störung dort. Ein neuer Push hat geholfen.
 
 ## Fehlt noch / Einschränkungen
 - Statt Fotos gibt es selbst gezeichnete Motive (`src/ui/motive.tsx`, `src/ui/koerper.tsx`), dadurch keine Lizenzfrage. Leo kann eigene Fotos liefern.
