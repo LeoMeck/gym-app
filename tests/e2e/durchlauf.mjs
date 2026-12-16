@@ -49,6 +49,13 @@ try {
     await p.getByText('Wähle deinen Plan').waitFor()
     await bild('planwahl')
   })
+  /** Startet im Dashboard und bestätigt die Rückfrage, falls heute schon trainiert wurde. */
+  const starteTraining = async () => {
+    await klick('Training starten')
+    const frage = p.getByRole('button', { name: 'Trotzdem starten' })
+    await frage.or(p.getByRole('navigation', { name: 'Übungen' })).first().waitFor()
+    if (await frage.count()) await frage.click()
+  }
   const namen = () => p.locator('[data-zeile] button:first-child > span:first-child').allInnerTexts()
   let reihenfolge = []
   /** Zieht eine Übung auf den Platz einer anderen, mit der Maus am Griff oder mit dem Finger nach langem Drücken. */
@@ -94,7 +101,7 @@ try {
     assert.equal(await p.getByRole('dialog').count(), 0, 'Ziehen darf nichts öffnen')
     reihenfolge = await namen()
     await klick('Diesen Plan nehmen')
-    await klick('Training starten')
+    await starteTraining()
   })
 
   const gewichte = []
@@ -167,14 +174,21 @@ try {
     await ctx.setOffline(true)
     server.kill()
     await weiterUm(1)
-    await klick('Training starten')
+    await starteTraining()
     await training('50', '15')
     await klick('Fertig')
   })
   await schritt('Nächste Runde: Vorbelegung und Vorschlag nur nach Bestätigung', async () => {
     await p.getByRole('button', { name: 'Training', exact: true }).click()
     await klick(/^Oberkörper A/, false)
+    // Heute ist schon ein Training beendet: erst nachfragen, Abbrechen startet nichts
+    const frage = p.getByRole('dialog', { name: 'Heute schon trainiert' })
     await klick('Dieses Training starten')
+    await frage.waitFor(); await p.waitForTimeout(350); await bild('schon-trainiert')
+    await frage.getByRole('button', { name: 'Abbrechen' }).click()
+    await frage.waitFor({ state: 'detached' })
+    assert.ok(!p.url().includes('live'), 'Abbrechen darf nichts starten')
+    await klick('Dieses Training starten'); await klick('Trotzdem starten')
     await p.getByText('Vorschlag: 62,5 kg').waitFor()
     await bild('vorschlag')
     assert.equal(await p.getByLabel('Gewicht in kg', { exact: true }).inputValue(), '60')
@@ -200,7 +214,7 @@ try {
     await p.getByRole('switch', { name: /Automatisch/ }).waitFor()
     await klick('Zurück')
     await p.getByRole('button', { name: 'Dashboard', exact: true }).click()
-    await klick('Training starten')
+    await starteTraining()
     await p.getByLabel('Gewicht in kg', { exact: true }).fill('50')
     await klick('Satz abhaken')
     await p.getByRole('timer').waitFor()
@@ -213,7 +227,7 @@ try {
     await p.clock.runFor(400000)
     assert.equal(await p.getByRole('timer').count(), 0)
     await klick('Training beenden'); await klick('Training verwerfen'); await klick('Endgültig löschen')
-    await klick('Training starten')
+    await starteTraining()
     await klick('Training beenden'); await klick('Training verwerfen'); await klick('Endgültig löschen')
   })
   await schritt('Navigationsleiste bleibt unten', async () => {
@@ -274,7 +288,7 @@ try {
     await q.close()
   })
   await schritt('Übung tauschen mit Suche', async () => {
-    await klick('Training starten')
+    await starteTraining()
     await p.getByRole('navigation', { name: 'Übungen' }).waitFor()
     await klick('Tauschen')
     await bild('tauschen')
@@ -333,7 +347,7 @@ try {
   await schritt('Deload nach 6 Trainingswochen', async () => {
     let gefunden = false
     for (let w = 0; w < 9 && !gefunden; w++) {
-      await klick('Training starten')
+      await starteTraining()
       const f = p.getByLabel('Gewicht in kg', { exact: true })
       if ((await f.inputValue()) === '0') await f.fill('40')
       await klick('Satz abhaken')
@@ -393,7 +407,7 @@ try {
     await p.waitForTimeout(200)
     for (const [r, n] of [['einstellungen', 'hell-einstellungen'], ['dashboard', 'hell-dash'], ['training', 'hell-training'], ['profil/prioritaeten', 'hell-koerper'], ['plan', 'hell-plan']]) { await p.goto(`${URL_}#/${r}`); await p.waitForTimeout(400); await bild(n) }
     await p.goto(`${URL_}#/dashboard`)
-    await klick('Training starten'); await p.waitForTimeout(400); await bild('hell-live')
+    await starteTraining(); await p.waitForTimeout(400); await bild('hell-live')
     await klick('Tauschen'); await p.waitForTimeout(400); await bild('hell-tauschen'); await klick('Schließen')
     await p.goto(`${URL_}#/einstellungen`)
     await p.getByRole('radio', { name: 'Dunkel' }).click()

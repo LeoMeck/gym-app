@@ -2,17 +2,16 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { CalendarClock, Check, ChevronRight, CircleCheck, Clock, Database, Dumbbell, Layers, Play, Target, TrendingUp, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { backupStatus } from '../db/backup'
-import { aktiverPlan, fertigeSessions, ladeBlock, ladeProfil, laufendeSession, naechsterTagIndex, passeDeloadAn, starteTraining, werteAus } from '../db/repo'
+import { aktiverPlan, fertigeSessions, ladeBlock, ladeProfil, laufendeSession, naechsterTagIndex, passeDeloadAn, werteAus } from '../db/repo'
 import { ausTag, datumKurz, gruss, montag, naechsterTermin, plusTage, tagAnzeige, tagStr, vorTagen, WOCHENTAGE, wochentag } from '../domain/datum'
 import type { BlockInfo } from '../domain/deload'
 import { tagMinuten } from '../domain/planer'
 import { MUSKEL_NAME, ZIEL_NAME, type Plan } from '../domain/types'
 import { cx, gehe, Karte, IconKreis, Knopf, Laedt, melde, Ring, Sheet, tue, ZeilenKarte } from '../ui/kit'
+import { useTrainingStart } from '../ui/start'
 import { HantelMotiv, Landschaft } from '../ui/motive'
 import { QuellenLinks } from '../ui/uebung'
 import { ExportKnopf } from './Backup'
-
-export const starte = (f: () => Promise<string>) => void tue(async () => { await f(); gehe('live') })
 
 export function DeloadSheet({ plan, block, onClose }: { plan: Plan; block: BlockInfo; onClose: () => void }) {
   const jetzt = block.phase === 'deload'
@@ -47,6 +46,7 @@ export default function Dashboard() {
       letztes: fertig[0] ? await werteAus(fertig[0].id) : null,
     }
   })
+  const [starte, startFrage] = useTrainingStart(d?.fertig ?? [])
   const [deload, setDeload] = useState(false)
   const [backup, setBackup] = useState(false)
   if (!d?.profil) return <Laedt />
@@ -81,7 +81,7 @@ export default function Dashboard() {
               <div className="min-w-0"><p className="text-[0.95rem] text-grau">{tage.has(heute) ? `Heute erledigt. Als Nächstes${wann ? `, ${wann}` : ''}` : !termin || termin === heute ? 'Heute auf dem Plan' : `Nächstes Training, ${wann}`}</p><p className="text-2xl font-bold leading-tight">{tag.name}</p>{tag.muskeln.length <= 5 && <p className="text-[0.95rem] text-grau">{tag.muskeln.map((m) => MUSKEL_NAME[m]).join(' · ')}</p>}</div>
             </div>
             <p className="relative my-3 flex flex-wrap gap-x-5"><span className="flex items-center gap-1.5"><Clock size={17} aria-hidden />ca. {tagMinuten(tag.uebungen)} min</span><span className="flex items-center gap-1.5"><Layers size={17} aria-hidden />{tag.uebungen.reduce((n, u) => n + u.saetze, 0)} Sätze</span>{block?.phase === 'deload' && <span className="text-bernstein">Deload: etwa halb so viel</span>}</p>
-            <Knopf icon={Play} onClick={() => starte(() => starteTraining(plan, d.index))}>Training starten</Knopf>
+            <Knopf icon={Play} onClick={() => starte(plan, d.index)}>Training starten</Knopf>
           </Karte>
         ) : <Karte><p className="mb-3 text-xl font-bold">Noch kein Plan</p><Knopf onClick={() => gehe('plan-wahl')}>Plan auswählen</Knopf></Karte>}
 
@@ -100,6 +100,7 @@ export default function Dashboard() {
         {block && (block.phase === 'deload' || block.wochenBisDeload === 1) && <Hinweis icon={CalendarClock} titel={block.phase === 'deload' ? 'Deload-Woche' : 'Deload steht an'} text={block.phase === 'deload' ? 'Diese Woche leichter trainieren.' : `Ab Montag, ${tagAnzeige(block.deloadMontag)}`} onClick={() => setDeload(true)} />}
         {d.backup.faellig && <Hinweis icon={Database} titel="Backup fällig" text={d.backup.letzter ? `zuletzt ${vorTagen(d.backup.letzter)}` : 'noch nie gesichert'} onClick={() => setBackup(true)} />}
       </div>
+      {startFrage}
       {deload && plan && block && <DeloadSheet plan={plan.plan} block={block} onClose={() => setDeload(false)} />}
       {backup && <Sheet titel="Backup erstellen" onClose={() => setBackup(false)}><p className="text-grau">Deine Trainings liegen nur auf diesem Gerät. Speichere die Datei in „Dateien“ oder iCloud Drive, dann geht bei einem Gerätewechsel nichts verloren.</p><ExportKnopf /></Sheet>}
     </div>

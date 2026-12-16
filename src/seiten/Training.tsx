@@ -3,7 +3,7 @@ import { CalendarClock, ChevronRight, Pencil, Play, Repeat, Trash2, Trophy } fro
 import { useState } from 'react'
 import { UEBUNG } from '../data/uebungen'
 import { db } from '../db/db'
-import { aktiverPlan, dauerMs, fertigeSessions, korrigiereSatz, ladeBlock, ladeProfil, laufendeSession, loescheTraining, naechsterTagIndex, planEingabe, starteTraining, werteAus } from '../db/repo'
+import { aktiverPlan, dauerMs, fertigeSessions, korrigiereSatz, ladeBlock, ladeProfil, laufendeSession, loescheTraining, naechsterTagIndex, planEingabe, werteAus } from '../db/repo'
 import { datumKurz, datumLang, tagAnzeige } from '../domain/datum'
 import { tagMinuten, wochenZiel } from '../domain/planer'
 import { kg } from '../domain/progression'
@@ -11,7 +11,8 @@ import { REKORD_NAME } from '../domain/rekorde'
 import type { SessionSatz } from '../domain/types'
 import { Bestaetigung, cx, gehe, Karte, Knopf, Laedt, melde, Seite, Sheet, Stepper, tue, ZeilenKarte } from '../ui/kit'
 import { bereich, satzText, UebungInfo } from '../ui/uebung'
-import { DeloadSheet, starte } from './Dashboard'
+import { DeloadSheet } from './Dashboard'
+import { useTrainingStart } from '../ui/start'
 import { Haeufigkeit } from './PlanWahl'
 
 export default function Training() {
@@ -22,6 +23,7 @@ export default function Training() {
     const saetze = await db.session_sets.where('sessionId').anyOf(ids).filter((s) => s.fertig).toArray()
     return { plan, fertig, profil: await ladeProfil(), laufend: await laufendeSession(), block: plan ? await ladeBlock(plan.plan) : null, index: plan ? await naechsterTagIndex(plan) : 0, zahl: (id: string) => saetze.filter((s) => s.sessionId === id).length }
   })
+  const [starte, startFrage] = useTrainingStart(d?.fertig ?? [])
   const [offen, setOffen] = useState<number | null>(null)
   const [deload, setDeload] = useState(false)
   const [mehr, setMehr] = useState(8)
@@ -52,8 +54,9 @@ export default function Training() {
       {d.fertig.length > mehr && <Knopf art="neben" onClick={() => setMehr(mehr + 20)}>Ältere anzeigen</Knopf>}
       {tag && plan && <Sheet titel={tag.name} onClose={() => setOffen(null)}>
         <div>{tag.uebungen.map((u) => <button key={u.id} className="flex min-h-13 w-full items-center justify-between gap-3 border-b border-rand py-2 text-left" onClick={() => setInfo(u.uebungId)}><span>{UEBUNG[u.uebungId].name}</span><span className="shrink-0 text-[0.95rem] text-grau">{u.saetze} × {bereich(u, UEBUNG[u.uebungId].zeit)}</span></button>)}</div>
-        {laufend ? <p className="text-grau">Beende zuerst das laufende Training.</p> : <Knopf icon={Play} onClick={() => starte(() => starteTraining(plan, offen!))}>Dieses Training starten</Knopf>}
+        {laufend ? <p className="text-grau">Beende zuerst das laufende Training.</p> : <Knopf icon={Play} onClick={() => starte(plan!, offen!)}>Dieses Training starten</Knopf>}
       </Sheet>}
+      {startFrage}
       {info && <UebungInfo id={info} kontext={e} onClose={() => setInfo(null)} />}
       {deload && plan && block && <DeloadSheet plan={plan.plan} block={block} onClose={() => setDeload(false)} />}
     </Seite>
