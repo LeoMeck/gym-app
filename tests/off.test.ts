@@ -11,6 +11,7 @@ describe('Produktdaten lesen', () => {
   it('übernimmt Nährwerte, Portionen und Allergene', () => {
     expect(leseProdukt(skyr)).toMatchObject({ code: skyr.code, name: 'Skyr natur', marke: 'K classic', einheit: 'g', pro100: { kcal: 64, protein: 11, kh: 4, fett: 0.2 }, allergene: ['milk'], vegetarisch: true, vegan: false, hinweise: [], portionen: [{ name: '1 Portion', menge: 100 }, { name: 'Ganze Packung', menge: 500 }] })
   })
+  it('ganze Packung zählt nicht als Portion', () => expect(leseProdukt({ ...skyr, serving_quantity: 500 })!.portionen).toEqual([{ name: 'Ganze Packung', menge: 500 }]))
   it('rechnet kJ um, verwirft Unmögliches und übersteht Müll', () => {
     expect(leseProdukt({ ...skyr, nutriments: { 'energy-kj_100g': 418.4, proteins_100g: 900, fat_100g: -3, carbohydrates_100g: '4.5' } })!.pro100).toMatchObject({ kcal: 100, protein: null, fett: null, kh: 4.5 })
     expect(leseProdukt({ ...skyr, nutriments: null, brands: 5, allergens: {} })!.hinweise[0]).toMatch(/Es fehlt/)

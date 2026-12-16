@@ -1,4 +1,4 @@
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useLiveQuery } from '../db/live'
 import { Clock, Plus, Repeat, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import type { Split } from '../data/splits'

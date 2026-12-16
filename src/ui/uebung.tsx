@@ -1,4 +1,4 @@
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useLiveQuery } from '../db/live'
 import { Search } from 'lucide-react'
 import { useState } from 'react'
 import { GERAET_NAME } from '../data/geraete'

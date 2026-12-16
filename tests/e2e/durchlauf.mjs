@@ -166,6 +166,77 @@ try {
     await p.getByText('Letztes Training').waitFor()
     await bild('dashboard')
   })
+  // Ernährung mit nachgestellten Antworten von Open Food Facts, damit der Durchlauf ohne Internet funktioniert
+  const PRODUKT = { code: '4337185761638', product_name: 'Magerquark', brands: 'Testmarke', serving_quantity: 125, product_quantity: 500, allergens_tags: ['en:milk'], nutriments: { 'energy-kcal_100g': 68, proteins_100g: 12, carbohydrates_100g: 4, fat_100g: 0.3 } }
+  const stelleNach = async () => {
+    await ctx.route('https://search.openfoodfacts.org/**', (r) => r.fulfill({ json: { hits: [PRODUKT, { ...PRODUKT, code: '2', product_name: 'Quark ohne Werte', nutriments: {} }] }, headers: { 'access-control-allow-origin': '*' } }))
+    await ctx.route('https://world.openfoodfacts.org/**', (r) => r.fulfill({ json: { product: { ...PRODUKT, traces_tags: ['en:nuts'] } }, headers: { 'access-control-allow-origin': '*' } }))
+  }
+  const tab = (n) => p.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('button', { name: n }).click()
+  await schritt('Ernährung einrichten', async () => {
+    await klick(/^Ernährung einrichten/, false)
+    await p.getByRole('heading', { name: 'Deine Ernährung' }).waitFor()
+    await bild('ern-angaben')
+    assert.ok(await p.getByRole('button', { name: 'Bedarf berechnen' }).isDisabled())
+    await p.getByLabel('Schritte pro Tag').fill('8000')
+    await klick('Milch')
+    await p.getByLabel('Mag ich nicht', { exact: true }).fill('Rosinen')
+    await klick('Mag ich nicht hinzufügen')
+    await p.getByRole('button', { name: 'Rosinen entfernen' }).waitFor()
+    await klick('Bedarf berechnen')
+    await p.getByText('So wird gerechnet').waitFor()
+    await bild('ern-ziele')
+    await klick('Ziele anpassen')
+    await p.getByRole('dialog').getByLabel('Kalorien').fill('2500')
+    await p.getByText(/ergeben zusammen/).waitFor()
+    await bild('ern-eigene')
+    await klick('Eigene Ziele speichern')
+    await p.getByText('Von dir festgelegt').waitFor()
+    await klick('Ziele anpassen'); await klick('Wieder berechnete Ziele nutzen')
+    await p.getByText(/Berechnet für/).waitFor()
+    await klick('Zur Tagesübersicht')
+    await p.getByRole('heading', { name: 'Heute', exact: true }).waitFor()
+  })
+  await schritt('Lebensmittel suchen und eintragen', async () => {
+    await stelleNach()
+    await klick('Frühstück hinzufügen')
+    await p.getByLabel('Lebensmittel suchen').fill('magerquark')
+    await klick('Suchen')
+    await p.getByRole('button', { name: /^Magerquark/ }).waitFor()
+    await bild('ern-suche')
+    await klick(/^Quark ohne Werte/, false)
+    await p.getByRole('button', { name: 'Werte korrigieren' }).waitFor() // Einzelabruf liefert vollständige Werte
+    await klick('Zurück zur Auswahl')
+    await klick(/^Magerquark/, false)
+    await p.getByText('Enthält Milch.').waitFor()
+    await p.getByText('Allergene und Zutaten werden geprüft').waitFor({ state: 'detached' })
+    assert.equal(await p.getByLabel('Menge in g', { exact: true }).inputValue(), '125')
+    await p.getByLabel('Menge in g', { exact: true }).fill('250')
+    await p.getByText('170 kcal', { exact: true }).waitFor()
+    await bild('ern-detail')
+    await klick('Eintragen')
+    await p.getByText('170 kcal · 30 g Protein').waitFor()
+  })
+  await schritt('Eigenes Lebensmittel, ändern und löschen', async () => {
+    await klick('Mittagessen hinzufügen')
+    await klick('Eigenes Lebensmittel anlegen')
+    const d = p.getByRole('dialog')
+    await d.getByLabel('Name').fill('Nudelsalat')
+    for (const [l, w] of [['Kalorien', '180'], ['Protein', '5,5'], ['Kohlenhydrate', '22'], ['Fett', '7,5']]) await d.getByLabel(l).fill(w)
+    await bild('ern-eigenes')
+    await klick('Speichern'); await klick('100 g'); await klick('Eintragen')
+    await klick(/^Nudelsalat/, false)
+    await klick('Menge in g erhöhen'); await klick('Speichern')
+    await p.getByText('198 kcal', { exact: true }).waitFor()
+    await bild('ern-tag')
+    await klick(/^Nudelsalat/, false); await klick('Eintrag löschen'); await klick('Abbrechen')
+    await p.getByRole('button', { name: /^Nudelsalat/ }).waitFor()
+    await klick(/^Nudelsalat/, false); await klick('Eintrag löschen'); await klick('Löschen')
+    await p.getByRole('button', { name: /^Nudelsalat/ }).waitFor({ state: 'detached' })
+    await tab('Dashboard')
+    await p.getByText('Ernährung heute').waitFor()
+    await bild('ern-dashboard')
+  })
   await schritt('Offline: Start und ganzes Training ohne Netz', async () => {
     await p.evaluate(() => navigator.serviceWorker.ready)
     await p.waitForTimeout(500)
@@ -177,6 +248,28 @@ try {
     await starteTraining()
     await training('50', '15')
     await klick('Fertig')
+  })
+  await schritt('Ernährung ohne Netz: lokale Lebensmittel, häufige Mahlzeit, Hinweis bei der Suche', async () => {
+    for (const u of ['https://search.openfoodfacts.org/**', 'https://world.openfoodfacts.org/**']) { await ctx.unroute(u); await ctx.route(u, (r) => r.abort('internetdisconnected')) }
+    await tab('Ernährung')
+    await klick('Frühstück hinzufügen')
+    await p.getByText('Wieder eintragen').waitFor()
+    await p.getByLabel('Lebensmittel suchen').fill('skyr')
+    await klick('Suchen')
+    await p.getByRole('alert').getByText(/Keine Internetverbindung|nicht erreichbar/).waitFor()
+    await bild('ern-offline')
+    await p.getByLabel('Lebensmittel suchen').fill('nudel')
+    await p.getByRole('button', { name: /^Nudelsalat/ }).waitFor()
+    await p.getByLabel('Lebensmittel suchen').fill('')
+    await p.getByText('Wieder eintragen').locator('..').getByRole('button').first().click()
+    await p.getByText('170 kcal · 30 g Protein').waitFor()
+    await klick('Vorheriger Tag')
+    await p.getByRole('heading', { name: 'Gestern' }).waitFor()
+    await p.getByText('170 kcal · 30 g Protein').waitFor()
+    await klick('Nächster Tag')
+    await p.reload()
+    await p.getByText('170 kcal · 30 g Protein').waitFor()
+    await tab('Dashboard')
   })
   await schritt('Nächste Runde: Vorbelegung und Vorschlag nur nach Bestätigung', async () => {
     await p.getByRole('button', { name: 'Training', exact: true }).click()
@@ -325,6 +418,7 @@ try {
     await d.saveAs(datei)
     const b = JSON.parse(await readFile(datei, 'utf8'))
     assert.equal(b.daten.sessions.length, 3)
+    assert.equal(b.daten.meal_items.length, 2)
     await p.getByText('Backup fällig').waitFor({ state: 'detached' })
   })
   await schritt('Alles löschen und wiederherstellen', async () => {
@@ -372,7 +466,7 @@ try {
   await schritt('Muskeln am Körper gewichten', async () => {
     await p.goto(`${URL_}#/profil/prioritaeten`)
     const hinten = p.getByRole('group', { name: 'Körper von hinten' })
-    const tippe = async (g, n) => { const b = await g.getByRole('button', { name: n }).locator('path').first().boundingBox(); await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2) }
+    const tippe = async (g, n) => { const z = g.getByRole('button', { name: n }).locator('path').first(); await z.evaluate((x) => x.scrollIntoView({ block: 'center' })); const b = await z.boundingBox(); await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2) }
     await tippe(hinten, /^Gesäß/)
     await p.getByRole('radiogroup', { name: 'Gesäß' }).getByRole('radio', { name: 'Hoch' }).click()
     await tippe(p.getByRole('group', { name: 'Körper von vorn' }), /^Brust/)
@@ -405,7 +499,7 @@ try {
     assert.deepEqual(await farben(), ['hell', '#0a6f66', 'light'])
     await p.getByRole('radio', { name: 'Lavendel' }).click()
     await p.waitForTimeout(200)
-    for (const [r, n] of [['einstellungen', 'hell-einstellungen'], ['dashboard', 'hell-dash'], ['training', 'hell-training'], ['profil/prioritaeten', 'hell-koerper'], ['plan', 'hell-plan']]) { await p.goto(`${URL_}#/${r}`); await p.waitForTimeout(400); await bild(n) }
+    for (const [r, n] of [['einstellungen', 'hell-einstellungen'], ['dashboard', 'hell-dash'], ['training', 'hell-training'], ['ernaehrung', 'hell-ernaehrung'], ['profil/prioritaeten', 'hell-koerper'], ['plan', 'hell-plan']]) { await p.goto(`${URL_}#/${r}`); await p.waitForTimeout(400); await bild(n) }
     await p.goto(`${URL_}#/dashboard`)
     await starteTraining(); await p.waitForTimeout(400); await bild('hell-live')
     await klick('Tauschen'); await p.waitForTimeout(400); await bild('hell-tauschen'); await klick('Schließen')
@@ -414,7 +508,7 @@ try {
   })
   await schritt('Alle Profilbereiche öffnen', async () => {
     for (const r of ['koerper', 'erfahrung', 'ziele', 'zeit', 'prioritaeten', 'einschraenkungen', 'vorlieben']) { await p.goto(`${URL_}#/profil/${r}`); await p.getByRole('button', { name: 'Speichern' }).waitFor() }
-    for (const r of ['quellen', 'datenschutz', 'einstellungen', 'training', 'plan', 'plan-wahl']) { await p.goto(`${URL_}#/${r}`); await p.getByRole('heading', { level: 1 }).waitFor(); await bild(r) }
+    for (const r of ['quellen', 'datenschutz', 'einstellungen', 'training', 'ernaehrung', 'ernaehrung-ziele', 'ernaehrung-angaben', 'plan', 'plan-wahl']) { await p.goto(`${URL_}#/${r}`); await p.getByRole('heading', { level: 1 }).waitFor(); await bild(r) }
   })
   const klein = await p.evaluate(() => [...document.querySelectorAll('button')].filter((b) => { const r = b.getBoundingClientRect(); return r.width && (r.height < 43.5 || r.width < 43.5) }).map((b) => b.innerText || b.ariaLabel))
   assert.deepEqual(klein, [], 'zu kleine Touch-Flächen')

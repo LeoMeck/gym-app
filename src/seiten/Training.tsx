@@ -1,4 +1,4 @@
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useLiveQuery } from '../db/live'
 import { CalendarClock, ChevronRight, Pencil, Play, Repeat, Trash2, Trophy } from 'lucide-react'
 import { useState } from 'react'
 import { UEBUNG } from '../data/uebungen'

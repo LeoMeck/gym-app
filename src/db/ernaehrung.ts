@@ -176,3 +176,7 @@ export async function haeufigeMahlzeiten(art: MahlzeitArt, ohneTag: string, max 
 }
 export const trageMahlzeitEin = (tag: string, art: MahlzeitArt, h: Haeufig): Promise<string[]> =>
   fuegeHinzu(tag, art, h.eintraege.map(({ lebensmittelId, quelle, name, marke, einheit, menge, pro100 }) => ({ lebensmittelId, quelle, name, marke, einheit, menge, pro100: { ...pro100 } })))
+/** Zuletzt eingetragene Menge dieses Lebensmittels, als Vorbelegung */
+export async function letzteMenge(lebensmittelId: string): Promise<number | null> {
+  return (await db.meal_items.filter((x) => x.lebensmittelId === lebensmittelId).toArray()).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]?.menge ?? null
+}

@@ -1,6 +1,6 @@
 # Fortschritt
 
-**Aktuelle Stufe:** v1.1 ist abgeschlossen, online und von Leo auf dem iPhone bestätigt (16.12.2026). v2 (Ernährung) ist noch nicht begonnen.
+**Aktuelle Stufe:** v2 (Ernährung) ist gebaut und am Rechner getestet (16.12.2026), aber noch nicht veröffentlicht und nicht von Leo auf dem iPhone geprüft. v1.1 ist online.
 
 ## Erledigt
 - Recherche mit Quellen (`docs/recherche-v1.md`, in der App unter Profil › Quellen)
@@ -12,18 +12,22 @@
 - Automatischer Durchlauf im Browser mit iPhone-Größe, inklusive Offline-Training (`npm run e2e`)
 
 ## Nächster Schritt (hier weitermachen)
-1. Leo möchte mit v2 (Ernährung) weitermachen. Es fehlt nur `docs/v2.md` mit den Vorgaben. Offene Frage an Leo: Hat er die Datei schon, oder soll Claude einen Entwurf schreiben (Kalorien- und Makroziele, Lebensmittel über Open Food Facts oder von Hand, Mahlzeiten, Tagesübersicht)?
-2. Liegt die Datei vor: vollständig lesen, Tests prüfen, kurzen Plan zeigen und Leos Bestätigung abwarten. Erst dann bauen und v2 in `CLAUDE.md` auf „aktuell“ setzen.
-3. Nach jedem Paket: Tests, Build, `npm run e2e`, Commit. Ein Push auf main veröffentlicht automatisch. Die Freigabe dafür galt für v1.1, für v2 neu mit Leo klären.
+1. Leo um Freigabe für die Veröffentlichung von v2 bitten (Push auf main veröffentlicht automatisch). Ohne Ja nicht pushen.
+2. Leo testet mit `docs/testliste-iphone-v2.md`. Befunde beheben, zuerst mit Test.
+3. Danach v2 in `CLAUDE.md` als abgeschlossen markieren. v3 erst, wenn Leo es sagt.
 
-## Vorabprüfung v2 (16.12.2026)
-- Tests vor v2 grün (126). Kurzplan und Frage nach `docs/v2.md` sind an Leo gestellt, Antwort steht aus. Noch nichts gebaut.
-- Open Food Facts: Die alte Suche (`world.openfoodfacts.org/cgi/search.pl`) antwortete ohne Konto mit 503. Die neue Suche (`search.openfoodfacts.org/search?q=…`) lieferte Nährwerte und erlaubt Aufrufe aus dem Browser (CORS). Ihr Abfragelimit ist nicht belegt, für die alte Suche werden 10 Anfragen pro Minute genannt. Deshalb erst auf Knopfdruck suchen, nicht bei jedem Buchstaben.
+## v2 (Vorgaben: `docs/v2.md`)
+- Bedarf: `src/domain/bedarf.ts`. Produktprüfung und Warnungen: `src/domain/naehrwerte.ts`. Speicherung: `src/db/ernaehrung.ts`. Open Food Facts: `src/db/off.ts`. Bildschirme: `src/seiten/Ernaehrung.tsx`, `ErnaehrungAngaben.tsx`.
+- Datenbank-Version 3 mit sechs neuen Tabellen. Alte Backups (v1, v1.1) bleiben importierbar.
+- Open Food Facts: Die alte Suche (`cgi/search.pl`) antwortete ohne Konto mit 503. Genutzt wird `search.openfoodfacts.org` (nur Produkte mit Verkaufsland Deutschland), Einzelheiten kommen aus `api/v2/product`. Am 16.12.2026 echt getestet. Limit der neuen Suche ist nicht belegt, die App hält 10 Suchen pro Minute ein.
+- User-Agent `Gym-App/2.0 (private PWA)`: ohne Kontaktadresse, weil sie öffentlich im Code stünde. Manche Browser senden ihn nicht.
+- „Häufige Mahlzeiten“ entstehen aus früheren Einträgen. Rezepte kommen erst in v3.
+- Lücke: Unverpackte Lebensmittel (Obst, Fleisch, Reis gekocht) sind bei Open Food Facts ungenau. Dafür eigene Lebensmittel anlegen.
 
 ## Stand
 - Online: https://leomeck.github.io/gym-app/ (Repository https://github.com/LeoMeck/gym-app, öffentlich, von Leo freigegeben).
-- 126 Tests und der automatische Durchlauf sind grün.
-- Zuletzt gebaut: Korrekturen für Leiste, Hochrutschen und Unschärfe auf dem iPhone, Häufigkeit statt Wochensätze, Rückfrage vor einem zweiten Training am selben Tag.
+- 164 Tests und der automatische Durchlauf sind grün (lokaler Stand v2).
+- Zuletzt veröffentlicht: Korrekturen für Leiste, Hochrutschen und Unschärfe auf dem iPhone, Häufigkeit statt Wochensätze, Rückfrage vor einem zweiten Training am selben Tag.
 - Schlägt auf GitHub nur der Schritt „deploy-pages“ fehl, war es am 16.12.2026 eine Störung dort. Ein neuer Push hat geholfen.
 
 ## Fehlt noch / Einschränkungen
@@ -38,6 +42,7 @@
 - Beobachten: Der Schritt Pausentimer im Durchlauf schlug vor dieser Korrektur einmal fehl, danach in 10 Läufen nicht mehr. Wahrscheinlich dieselbe Ursache, nicht bewiesen.
 
 ## Technik-Notizen
+- `useLiveQuery` immer aus `src/db/live.ts` nehmen, nie direkt aus `dexie-react-hooks`. Sonst bleibt die Anzeige nach dem Speichern auf dem alten Stand (Fehler in v2 gefunden, Test vorhanden).
 - Node.js und Git liegen unter `C:\Program Files\nodejs` und `C:\Program Files\Git\cmd`.
 - Starten: `npm run dev`. Prüfen vor jedem Commit: `npm test`, `npm run build` (enthält `tsc --noEmit`).
 - `npm run e2e` braucht einen aktuellen Build und keinen parallel laufenden `npm run preview`.

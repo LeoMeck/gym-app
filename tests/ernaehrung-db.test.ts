@@ -1,8 +1,9 @@
-import Dexie from 'dexie'
+import Dexie, { liveQuery } from 'dexie'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { erstelleBackup, importiere, pruefeBackup, vorschau } from '../src/db/backup'
 import { db, GymDb, letzteSicherung, MIGRATIONEN, oeffneDb, schreibeKatalog } from '../src/db/db'
 import * as ern from '../src/db/ernaehrung'
+import { beobachtbar } from '../src/db/live'
 import { leseProdukt } from '../src/db/off'
 import * as repo from '../src/db/repo'
 import type { ErnaehrungDaten, LebensmittelDaten } from '../src/domain/ernaehrung'
@@ -41,6 +42,15 @@ describe('Ernährung speichern', () => {
     t = (await ern.ladeTag(HEUTE, HEUTE))!
     expect(t.summe.kcal).toBe(0)
     expect(await db.meals.count()).toBe(0)
+  })
+  it('Anzeige zieht nach dem Eintragen nach', async () => {
+    const id = await ern.speichereEigenes(REIS), werte: number[] = []
+    const s = liveQuery(beobachtbar(() => ern.ladeTag(HEUTE, HEUTE))).subscribe((t) => werte.push(t!.summe.kcal))
+    await new Promise((r) => setTimeout(r, 60))
+    await ern.trageEin(HEUTE, 'mittag', id, 200)
+    await new Promise((r) => setTimeout(r, 120))
+    s.unsubscribe()
+    expect([werte[0], werte.at(-1)]).toEqual([0, 260])
   })
   it('alte Einträge ändern sich nicht, wenn das Lebensmittel geändert oder gelöscht wird', async () => {
     const id = await ern.speichereEigenes(REIS)

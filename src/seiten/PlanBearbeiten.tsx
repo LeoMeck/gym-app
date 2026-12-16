@@ -1,4 +1,4 @@
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useLiveQuery } from '../db/live'
 import { useEffect, useState } from 'react'
 import { aktiverPlan, ladeProfil, planEingabe, speicherePlan } from '../db/repo'
 import { pruefePlan, wochenZiel, type EntwurfTag } from '../domain/planer'

@@ -1,14 +1,17 @@
-import { useLiveQuery } from 'dexie-react-hooks'
-import { Dumbbell, House, RefreshCw, UserRound } from 'lucide-react'
+import { useLiveQuery } from './db/live'
+import { Apple, Dumbbell, House, RefreshCw, UserRound } from 'lucide-react'
 import { Component, useEffect, useState, type ReactNode } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { db, NeuereDatenError, oeffneDb, rohKopie, schreibeKatalog } from './db/db'
+import { aktualisiereHeute, ladeZiele } from './db/ernaehrung'
 import { ladeEinstellungen } from './db/repo'
 import { setzeFarben } from './ui/farben'
 import { Rahmen } from './ui/rahmen'
 import { cx, gehe, Karte, Knopf, Laedt, melde, Meldungen, tue, useRoute } from './ui/kit'
 import { dateiName, teileDatei } from './seiten/Backup'
 import Dashboard from './seiten/Dashboard'
+import Ernaehrung from './seiten/Ernaehrung'
+import { ErnaehrungAngaben, ErnaehrungZiele } from './seiten/ErnaehrungAngaben'
 import Live from './seiten/Live'
 import Onboarding from './seiten/Onboarding'
 import PlanBearbeiten from './seiten/PlanBearbeiten'
@@ -20,6 +23,7 @@ import Training, { TrainingDetail } from './seiten/Training'
 const BEREICHE = [
   { id: 'dashboard', name: 'Dashboard', icon: House, unter: [] as string[] },
   { id: 'training', name: 'Training', icon: Dumbbell, unter: ['verlauf'] },
+  { id: 'ernaehrung', name: 'Ernährung', icon: Apple, unter: ['ernaehrung-ziele'] },
   { id: 'profil', name: 'Profil', icon: UserRound, unter: ['einstellungen', 'quellen', 'datenschutz'] },
 ]
 
@@ -57,6 +61,9 @@ function Inhalt({ route }: { route: string }) {
     case 'plan': return <PlanBearbeiten />
     case 'plan-wahl': return <PlanWahl />
     case 'live': return <Live />
+    case 'ernaehrung': return <Ernaehrung />
+    case 'ernaehrung-ziele': return <ErnaehrungZiele />
+    case 'ernaehrung-angaben': return <ErnaehrungAngaben />
     case 'profil': return b ? <ProfilAbschnitt key={b} id={b} /> : <Profil />
     case 'einstellungen': return <EinstellungenSeite />
     case 'quellen': return <QuellenSeite />
@@ -79,8 +86,16 @@ function Farben() {
   return null
 }
 
+/** Ändern sich Profil, Plan oder Angaben, gilt das neue Ziel auch für den schon begonnenen Tag. */
+function ZielWaechter() {
+  const z = useLiveQuery(ladeZiele)
+  useEffect(() => { if (z) void aktualisiereHeute(z.ziele).catch(console.error) }, [z])
+  return null
+}
+
 function Haupt() {
   const route = useRoute()
+  const ohneErnaehrung = useLiveQuery(async () => (await db.nutrition_goals.count()) === 0)
   const profil = useLiveQuery(async () => (await db.profile.count()) > 0)
   if (profil === undefined) return <Laedt />
   if (!profil) return <Onboarding />
@@ -88,7 +103,7 @@ function Haupt() {
   const bereich = BEREICHE.find((x) => x.id === a || x.unter.includes(a))
   return <>
     <Grenze key={route}><main><Inhalt route={route} /></main></Grenze>
-    {bereich && !(a === 'profil' && b) && (
+    {bereich && !(a === 'profil' && b) && !(bereich.id === 'ernaehrung' && ohneErnaehrung !== false) && (
       <nav aria-label="Hauptnavigation" className="fixed inset-x-0 bottom-0 z-10 border-t border-rand bg-grund/95 pb-[var(--unten)] backdrop-blur">
         <div className="mx-auto flex max-w-xl">{BEREICHE.map(({ id, name, icon: I }) => { const an = bereich.id === id; return <button key={id} aria-current={an ? 'page' : undefined} onClick={() => gehe(id)} className={cx('flex min-h-16 flex-1 flex-col items-center justify-center gap-0.5 text-[0.85rem]', an ? 'font-semibold text-akzent' : 'text-grau')}><I size={24} strokeWidth={an ? 2.3 : 1.8} aria-hidden />{name}</button> })}</div>
       </nav>
@@ -113,7 +128,7 @@ export default function App() {
     <Grenze ganz>
       <Meldungen />
       <Rahmen route={route}>
-      {stand === 'bereit' && <><Farben /><Update /><Haupt /></>}
+      {stand === 'bereit' && <><Farben /><ZielWaechter /><Update /><Haupt /></>}
       {stand === 'laedt' && <Laedt />}
       {stand === 'neuer' && <FehlerSeite titel="App ist veraltet" text="Deine Daten stammen aus einer neueren Version der App. Lade die App neu, damit sie sich aktualisiert. Deine Daten wurden nicht verändert." />}
       {stand === 'fehler' && <FehlerSeite titel="Speicher nicht erreichbar" text="Die App kann deine gespeicherten Daten gerade nicht öffnen. Schließe sie ganz und öffne sie neu. Prüfe auch, ob auf dem Gerät noch Speicher frei ist und ob du nicht im privaten Modus bist. Deine Daten wurden nicht verändert." />}

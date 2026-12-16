@@ -29,7 +29,7 @@ function Koerper({ e, set }: P) {
       <ZahlFeld label="Gewicht" einheit="kg" min={35} max={300} wert={e.gewichtKg} onChange={(gewichtKg) => set({ gewichtKg })} />
       <ZahlFeld label="Körperfett" einheit="%" optional min={3} max={65} wert={e.koerperfett} onChange={(koerperfett) => set({ koerperfett })} />
     </div>
-    <Feld label="Geschlecht" hinweis="Wird nur gespeichert und in v1 für keine Berechnung genutzt."><Segment label="Geschlecht" wert={e.geschlecht} optionen={[['maennlich', 'Männlich'], ['weiblich', 'Weiblich'], ['divers', 'Divers']]} onChange={(geschlecht) => set({ geschlecht })} /></Feld>
+    <Feld label="Geschlecht" hinweis="Wird nur für deinen Kalorienbedarf genutzt."><Segment label="Geschlecht" wert={e.geschlecht} optionen={[['maennlich', 'Männlich'], ['weiblich', 'Weiblich'], ['divers', 'Divers']]} onChange={(geschlecht) => set({ geschlecht })} /></Feld>
     <p className="text-grau">Ungefähre Angaben reichen. Körperfett ist deine eigene Schätzung.</p>
   </>
 }
@@ -62,7 +62,7 @@ function Ziele({ e, set }: P) {
   return <>
     <Feld label="Trainingsziele" hinweis="Mehrere möglich." fehler={e.ziele.length ? null : 'Wähle mindestens ein Ziel.'}><div className="flex flex-wrap gap-2">{ZIELE.map((z) => <Chip key={z} an={e.ziele.includes(z)} onClick={() => set({ ziele: wechsle(e.ziele, z) })}>{ZIEL_NAME[z]}</Chip>)}</div></Feld>
     {e.ziele.includes('maximalkraft') && <p className="text-grau">Maximalkraft: Langhantel-Grundübungen kommen zuerst und mit 3–6 Wiederholungen in den Plan.</p>}
-    {e.ziele.includes('fettabbau') && <p className="text-grau">Fettabbau: Das Krafttraining erhält dabei deine Muskeln. Kalorien kommen mit der nächsten Stufe der App.</p>}
+    {e.ziele.includes('fettabbau') && <p className="text-grau">Fettabbau: Das Krafttraining erhält dabei deine Muskeln. Dein Kalorienziel findest du unter Ernährung.</p>}
   </>
 }
 function Zeit({ e, set }: P) {

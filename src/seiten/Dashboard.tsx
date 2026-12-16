@@ -1,12 +1,14 @@
-import { useLiveQuery } from 'dexie-react-hooks'
-import { CalendarClock, Check, ChevronRight, CircleCheck, Clock, Database, Dumbbell, Layers, Play, Target, TrendingUp, type LucideIcon } from 'lucide-react'
+import { useLiveQuery } from '../db/live'
+import { Apple, CalendarClock, Check, ChevronRight, CircleCheck, Clock, Database, Dumbbell, Layers, Play, Target, TrendingUp, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { backupStatus } from '../db/backup'
+import { ladeTag } from '../db/ernaehrung'
 import { aktiverPlan, fertigeSessions, ladeBlock, ladeProfil, laufendeSession, naechsterTagIndex, passeDeloadAn, werteAus } from '../db/repo'
 import { ausTag, datumKurz, gruss, montag, naechsterTermin, plusTage, tagAnzeige, tagStr, vorTagen, WOCHENTAGE, wochentag } from '../domain/datum'
 import type { BlockInfo } from '../domain/deload'
 import { tagMinuten } from '../domain/planer'
 import { MUSKEL_NAME, ZIEL_NAME, type Plan } from '../domain/types'
+import { Tagesstand } from '../ui/ernaehrung'
 import { cx, gehe, Karte, IconKreis, Knopf, Laedt, melde, Ring, Sheet, tue, ZeilenKarte } from '../ui/kit'
 import { useTrainingStart } from '../ui/start'
 import { HantelMotiv, Landschaft } from '../ui/motive'
@@ -38,9 +40,9 @@ function Hinweis({ icon: I, titel, text, onClick }: { icon: LucideIcon; titel: s
 
 export default function Dashboard() {
   const d = useLiveQuery(async () => {
-    const [profil, plan, laufend, fertig, backup] = await Promise.all([ladeProfil(), aktiverPlan(), laufendeSession(), fertigeSessions(), backupStatus()])
+    const [profil, plan, laufend, fertig, backup, essen] = await Promise.all([ladeProfil(), aktiverPlan(), laufendeSession(), fertigeSessions(), backupStatus(), ladeTag(tagStr(new Date()))])
     return {
-      profil, plan, laufend, fertig, backup,
+      profil, plan, laufend, fertig, backup, essen,
       block: plan ? await ladeBlock(plan.plan) : null,
       index: plan ? await naechsterTagIndex(plan) : 0,
       letztes: fertig[0] ? await werteAus(fertig[0].id) : null,
@@ -84,6 +86,9 @@ export default function Dashboard() {
             <Knopf icon={Play} onClick={() => starte(plan, d.index)}>Training starten</Knopf>
           </Karte>
         ) : <Karte><p className="mb-3 text-xl font-bold">Noch kein Plan</p><Knopf onClick={() => gehe('plan-wahl')}>Plan auswählen</Knopf></Karte>}
+
+        {d.essen ? <Karte className="!py-3" onClick={() => gehe('ernaehrung')}><Tagesstand klein summe={d.essen.summe} ziele={d.essen.ziele} ober="Ernährung heute" /></Karte>
+          : <ZeilenKarte icon={Apple} titel="Ernährung einrichten" text="Kalorien und Makros berechnen lassen" onClick={() => gehe('ernaehrung')} />}
 
         <Karte className="!py-3">
           <div className="flex items-center gap-3">

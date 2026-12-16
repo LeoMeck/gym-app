@@ -1,10 +1,12 @@
-import { useLiveQuery } from 'dexie-react-hooks'
-import { BookOpen, CalendarDays, Check, ChevronRight, GraduationCap, HeartPulse, Scale, Settings, ShieldCheck, SlidersHorizontal, Star, Target, Trash2, type LucideIcon } from 'lucide-react'
+import { useLiveQuery } from '../db/live'
+import { Apple, BookOpen, CalendarDays, Check, ChevronRight, GraduationCap, HeartPulse, Scale, Settings, ShieldCheck, SlidersHorizontal, Star, Target, Trash2, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { PRAXISREGELN, QUELLEN } from '../data/quellen'
 import { UEBUNG } from '../data/uebungen'
 import { db } from '../db/db'
+import { ladeZiele } from '../db/ernaehrung'
 import { aendereEinstellungen, aktiverPlan, ladeEinstellungen, ladeProfil, loescheAlles, setzeStufe, speichereProfil } from '../db/repo'
+import { ERNAEHRUNGSZIEL_NAME } from '../domain/bedarf'
 import { WOCHENTAGE } from '../domain/datum'
 import { AKZENTE, AKZENT_IDS } from '../domain/farben'
 import { kg } from '../domain/progression'
@@ -16,6 +18,7 @@ import { BackupBereich, ExportKnopf } from './Backup'
 
 export default function Profil() {
   const p = useLiveQuery(ladeProfil)
+  const essen = useLiveQuery(ladeZiele)
   const [loeschen, setLoeschen] = useState(false)
   if (!p) return <Laedt />
   const { profil: x, ziele } = p
@@ -33,7 +36,7 @@ export default function Profil() {
   const zeile = (I: LucideIcon, titel: string, t: string, ziel: string) => <button key={ziel} onClick={() => gehe(ziel)} className="flex min-h-16 w-full items-center gap-3 border-t border-rand py-2 text-left first:border-0"><IconKreis icon={I} /><span className="min-w-0 flex-1"><span className="block font-semibold">{titel}</span><span className="block truncate text-[0.95rem] text-grau">{t}</span></span><ChevronRight size={20} className="text-grau" aria-hidden /></button>
   return (
     <Seite titel={x.name || 'Profil'} ober="Profil">
-      <Karte className="!py-1">{ABSCHNITTE.map((a) => zeile(text[a.id][0], a.titel, text[a.id][1], `profil/${a.id}`))}</Karte>
+      <Karte className="!py-1">{ABSCHNITTE.map((a) => zeile(text[a.id][0], a.titel, text[a.id][1], `profil/${a.id}`))}{zeile(Apple, 'Ernährung', essen ? `${ERNAEHRUNGSZIEL_NAME[essen.angaben.ziel]} · ${essen.ziele.kcal.toLocaleString('de-DE')} kcal` : 'Noch nicht eingerichtet', 'ernaehrung-ziele')}</Karte>
       <BackupBereich />
       <Karte className="!py-1">{zeile(Settings, 'Einstellungen', 'Farben, Pausentimer, Gewichtsstufen', 'einstellungen')}{zeile(BookOpen, 'Quellen und Praxisregeln', `${QUELLEN.length} Studien`, 'quellen')}{zeile(ShieldCheck, 'Datenschutz', 'Was das Gerät verlässt', 'datenschutz')}</Karte>
       <Knopf art="gefahr" icon={Trash2} onClick={() => setLoeschen(true)}>Alle Daten löschen</Knopf>
@@ -48,7 +51,7 @@ function AllesLoeschen({ onClose }: { onClose: () => void }) {
   return (
     <Sheet titel={zwei ? 'Letzte Bestätigung' : 'Alle Daten löschen?'} onClose={onClose}>
       {!zwei ? <>
-        <p className="text-grau">Profil, Pläne, Trainings und Rekorde werden von diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen. Erstelle vorher ein Backup.</p>
+        <p className="text-grau">Profil, Pläne, Trainings, Rekorde und Ernährung werden von diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen. Erstelle vorher ein Backup.</p>
         <ExportKnopf /><Knopf art="gefahr" onClick={() => setZwei(true)}>Weiter zum Löschen</Knopf>
       </> : <>
         <p className="text-grau">Tippe LÖSCHEN ein, um alles endgültig zu entfernen.</p>
@@ -125,6 +128,8 @@ export function QuellenSeite() {
     <Seite titel="Quellen" zurueck="profil">
       <p className="text-grau">Titel, Autoren, Jahr und DOI sind geprüft. Ausgewertet wurden die Zusammenfassungen, nicht die vollständigen Texte.</p>
       {QUELLEN.map((q) => <Karte key={q.id}><p className="font-semibold">{q.aussage}</p><p className="mt-2 text-[0.95rem] text-grau">{q.autoren} ({q.jahr}). {q.titel}. {q.journal}.</p><a className="mt-1 inline-flex min-h-11 items-center break-all text-akzent underline underline-offset-2" href={`https://doi.org/${q.doi}`} target="_blank" rel="noreferrer">doi.org/{q.doi}</a></Karte>)}
+      <h2 className="mt-2 text-2xl font-bold">Lebensmitteldaten</h2>
+      <Karte><p>Die Produktdaten stammen von Open Food Facts, einer freien Datenbank, die Freiwillige pflegen. Sie steht unter der Open Database License (ODbL).</p>{[['openfoodfacts.org', 'https://world.openfoodfacts.org/'], ['Lizenz ODbL 1.0', 'https://opendatacommons.org/licenses/odbl/1-0/']].map(([t, u]) => <a key={u} className="mr-5 inline-flex min-h-11 items-center text-akzent underline underline-offset-2" href={u} target="_blank" rel="noreferrer">{t}</a>)}</Karte>
       <h2 className="mt-2 text-2xl font-bold">Praxisregeln</h2>
       <p className="-mt-2 text-grau">Sinnvolle Werte ohne direkten Studienbeleg.</p>
       {PRAXISREGELN.map((r) => <Karte key={r.titel}><p className="font-semibold">{r.titel}</p><p className="mt-1 text-grau">{r.text}</p></Karte>)}
@@ -136,8 +141,8 @@ export function Datenschutz() {
   const n = useLiveQuery(() => navigator.storage?.persisted?.().catch(() => false) ?? Promise.resolve(false))
   return (
     <Seite titel="Datenschutz" zurueck="profil">
-      <Karte><h2 className="text-lg font-semibold">Deine Daten</h2><p className="mt-1 text-grau">Alles liegt nur auf diesem Gerät. Es gibt kein Konto, keine Cloud, keine Werbung und keine Auswertung deines Verhaltens. Daten verlassen das Gerät nur, wenn du selbst ein Backup teilst.</p></Karte>
-      <Karte><h2 className="text-lg font-semibold">Externe Verbindungen</h2><p className="mt-1 text-grau">Die App lädt ihre eigenen Dateien von der Adresse, unter der du sie installiert hast, und prüft dort auf Updates. Links zu Studien öffnen doi.org, aber nur wenn du sie antippst. Sonst gibt es keine.</p></Karte>
+      <Karte><h2 className="text-lg font-semibold">Deine Daten</h2><p className="mt-1 text-grau">Alles liegt nur auf diesem Gerät. Es gibt kein Konto, keine Cloud, keine Werbung und keine Auswertung deines Verhaltens. Daten verlassen das Gerät nur, wenn du selbst ein Backup teilst oder nach Lebensmitteln suchst.</p></Karte>
+      <Karte><h2 className="text-lg font-semibold">Externe Verbindungen</h2><p className="mt-1 text-grau">Die App lädt ihre eigenen Dateien von der Adresse, unter der du sie installiert hast, und prüft dort auf Updates. Links zu Studien öffnen doi.org, aber nur wenn du sie antippst.</p><p className="mt-2 text-grau">Für Lebensmittel fragt sie Open Food Facts (search.openfoodfacts.org und world.openfoodfacts.org), aber nur wenn du auf „Suchen“ tippst oder einen Treffer öffnest. Übertragen werden der Suchbegriff oder die Produktnummer und, wie bei jeder Internetverbindung, deine IP-Adresse. Dein Profil und deine Mahlzeiten werden nicht übertragen. Weitere Verbindungen gibt es nicht.</p></Karte>
       <Karte><h2 className="text-lg font-semibold">Speicherschutz</h2><p className="mt-1 text-grau">{n === undefined ? 'Wird geprüft …' : n ? 'Das Gerät hat zugesagt, die Daten nicht automatisch zu löschen.' : 'Das Gerät hat keinen festen Speicher zugesagt. Erstelle regelmäßig ein Backup.'}</p></Karte>
     </Seite>
   )

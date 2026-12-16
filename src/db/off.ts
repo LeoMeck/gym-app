@@ -45,7 +45,8 @@ export function leseProdukt(roh: unknown): Fund | null {
   const einheit = ml ? 'ml' as const : 'g' as const
   const portionen: LebensmittelDaten['portionen'] = []
   const portion = (bez: string, m: number | null) => { if (m !== null && m >= 1 && m <= 5000 && !portionen.some((p) => p.menge === m)) portionen.push({ name: bez, menge: runde(m, 1)! }) }
-  portion('1 Portion', zahl(r.serving_quantity))
+  // Oft ist die ganze Packung als Portion eingetragen, dann gilt sie nicht als Vorschlag
+  if (zahl(r.serving_quantity) !== zahl(r.product_quantity)) portion('1 Portion', zahl(r.serving_quantity))
   portion('Ganze Packung', zahl(r.product_quantity))
   const zutaten = text(r.ingredients_text_de, 5000) || text(r.ingredients_text, 5000)
   const allergene = kennungen(r.allergens_tags ?? r.allergens), spuren = kennungen(r.traces_tags)

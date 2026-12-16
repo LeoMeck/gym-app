@@ -1,4 +1,4 @@
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useLiveQuery } from '../db/live'
 import { Check, ChevronLeft, Flag, Info, Pause, Play, Plus, Replace, SkipForward, StickyNote, Timer, Trash2, TrendingDown, TrendingUp, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { UEBUNG } from '../data/uebungen'

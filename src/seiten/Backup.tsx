@@ -1,4 +1,4 @@
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useLiveQuery } from '../db/live'
 import { Download, Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { backupStatus, erstelleBackup, importiere, pruefeBackup, vorschau, type Backup, type Vorschau } from '../db/backup'
