@@ -100,12 +100,12 @@ export function EinstellungenSeite() {
   return (
     <Seite titel="Einstellungen" zurueck="profil">
       <Karte className="flex flex-col gap-4">
-        <Feld label="Aussehen"><Segment label="Aussehen" wert={e.thema} optionen={[['dunkel', 'Dunkel'], ['hell', 'Hell']]} onChange={(thema) => s({ thema })} /></Feld>
-        <Feld label="Akzentfarbe">
+        <Feld label="Aussehen"><Segment label="Aussehen" wert={e.thema} optionen={[['dunkel', 'Dunkel'], ['hell', 'Hell'], ['bunt', 'Bunt']]} onChange={(thema) => s({ thema })} /></Feld>
+        {e.thema === 'bunt' ? <p className="text-grau">Jeder Bereich hat seine eigene Farbe. Eine Akzentfarbe wählst du in „Dunkel“ und „Hell“.</p> : <Feld label="Akzentfarbe">
           <div role="radiogroup" aria-label="Akzentfarbe" className="grid grid-cols-5">
-            {AKZENT_IDS.map((a) => <button key={a} role="radio" aria-checked={e.akzent === a} onClick={() => s({ akzent: a })} className={cx('flex min-h-16 flex-col items-center gap-1.5 text-[0.85rem]', e.akzent === a ? 'font-semibold' : 'text-grau')}><span className={cx('grid size-11 place-items-center rounded-full border-2', e.akzent === a ? 'border-text' : 'border-transparent')}><span className="grid size-8 place-items-center rounded-full text-auf-akzent" style={{ background: AKZENTE[a][e.thema] }}>{e.akzent === a && <Check size={18} strokeWidth={3} aria-hidden />}</span></span>{AKZENTE[a].name}</button>)}
+            {AKZENT_IDS.map((a) => <button key={a} role="radio" aria-checked={e.akzent === a} onClick={() => s({ akzent: a })} className={cx('flex min-h-16 flex-col items-center gap-1.5 text-[0.85rem]', e.akzent === a ? 'font-semibold' : 'text-grau')}><span className={cx('grid size-11 place-items-center rounded-full border-2', e.akzent === a ? 'border-text' : 'border-transparent')}><span className="grid size-8 place-items-center rounded-full text-auf-akzent" style={{ background: AKZENTE[a][e.thema === 'hell' ? 'hell' : 'dunkel'] }}>{e.akzent === a && <Check size={18} strokeWidth={3} aria-hidden />}</span></span>{AKZENTE[a].name}</button>)}
           </div>
-        </Feld>
+        </Feld>}
       </Karte>
       <Karte className="flex flex-col gap-2">
         <Schalter titel="Pausentimer" text="Zeigt im Training die verbleibende Pause." an={e.pausentimer} onChange={(pausentimer) => s({ pausentimer })} />

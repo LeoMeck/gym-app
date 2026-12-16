@@ -19,3 +19,4 @@ Vorher: Profil › Daten exportieren. Danach die App öffnen und „Jetzt aktual
 15. **Dashboard:** Karte „Ernährung heute“ stimmt mit dem Tab überein, auch im hellen Modus lesbar.
 16. **Dashboard bearbeiten:** Ganz unten „Dashboard bearbeiten“ antippen. Eine Karte entfernen, wieder hinzufügen, am Griff und durch kurzes Halten verschieben. Nach einem Neustart ist alles noch so.
 17. **Kalender:** Im Tab „Ernährung“ oben rechts den Kalender öffnen, auf einen Tag vor zwei Wochen springen und zurück.
+18. **Farben:** Profil › Einstellungen › Aussehen: „Dunkel“ und „Bunt“ ansehen. Ist oben an der Uhrzeit und unten am Home-Balken kein Farbsprung zu sehen?

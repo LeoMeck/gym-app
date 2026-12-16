@@ -1,12 +1,13 @@
 import { ChevronLeft, Info, TriangleAlert } from 'lucide-react'
 import type { Makros } from '../domain/bedarf'
+import type { Ton } from '../domain/farben'
 import { ganzzahl, type Warnung } from '../domain/naehrwerte'
 import { cx, Ring } from './kit'
 
-function Balken({ name, ist, ziel }: { name: string; ist: number; ziel: number }) {
+function Balken({ name, ist, ziel, farbe }: { name: string; ist: number; ziel: number; farbe: Ton }) {
   const anteil = ziel > 0 ? Math.min(1, ist / ziel) : 0
   return (
-    <div className="min-w-0 flex-1">
+    <div data-ton={farbe} className="min-w-0 flex-1">
       <p className="truncate text-[0.9rem] text-grau">{name}</p>
       <p className="whitespace-nowrap font-semibold tabular-nums">{ganzzahl(ist)}<span className="text-[0.85rem] font-normal text-grau"> / {ganzzahl(ziel)} g</span></p>
       <div role="progressbar" aria-label={name} aria-valuemin={0} aria-valuemax={ziel} aria-valuenow={Math.round(ist)} className="mt-1.5 h-2 overflow-hidden rounded-full bg-karte2"><div className="h-full rounded-full bg-akzent transition-[width] duration-500" style={{ width: `${anteil * 100}%` }} /></div>
@@ -28,7 +29,7 @@ export function Tagesstand({ summe, ziele, ober, klein }: { summe: Makros; ziele
         </div>
         <Ring anteil={anteil} text={`${Math.round(anteil * 100)} %`} label={`${Math.round(anteil * 100)} Prozent des Kalorienziels`} groesse={klein ? 60 : 92} />
       </div>
-      <div className="flex gap-4"><Balken name="Protein" ist={summe.protein} ziel={ziele.protein} /><Balken name="Kohlenh." ist={summe.kh} ziel={ziele.kh} /><Balken name="Fett" ist={summe.fett} ziel={ziele.fett} /></div>
+      <div className="flex gap-4"><Balken farbe="blau" name="Protein" ist={summe.protein} ziel={ziele.protein} /><Balken farbe="gelb" name="Kohlenh." ist={summe.kh} ziel={ziele.kh} /><Balken farbe="pink" name="Fett" ist={summe.fett} ziel={ziele.fett} /></div>
     </div>
   )
 }

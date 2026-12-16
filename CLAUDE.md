@@ -52,7 +52,7 @@ Architektur und Datenmodell von Anfang an so anlegen, dass diese Stufen ohne Umb
 
 ## Design und Bedienung (gilt für alle Stufen)
 
-- Dark Mode als Standard, heller Modus und Akzentfarbe in den Einstellungen wählbar (Standard Lavendel), modern, minimalistisch, hochwertig.
+- Dark Mode als Standard (sehr dunkles Grau statt Schwarz, Wunsch vom 16.12.2026), heller und bunter Modus in den Einstellungen wählbar, Akzentfarbe für Dunkel und Hell (Standard Lavendel). Im bunten Modus hat jeder Bereich einen eigenen Farbton, neue Bildschirme und Karten bekommen einen über `data-ton`, modern, minimalistisch, hochwertig.
 - Hochwertige Typografie, moderne Diagramme, dezente Animationen, klare Informationshierarchie.
 - Große, gut bedienbare Elemente; wenige Klicks für häufige Aktionen; im Gym einhändig bedienbar: häufige Aktionen (Satz abhaken, Gewicht/Wiederholungen ändern, nächste Übung) im unteren, mit dem Daumen erreichbaren Bildschirmbereich.
 - Touch-Flächen mindestens 44 × 44 pt mit ausreichend Abstand, damit man sich nicht vertippt. Zahlen im Live-Training über große Plus/Minus-Knöpfe oder Zahlentastatur (`inputmode="decimal"`) eingebbar.
@@ -62,7 +62,7 @@ Architektur und Datenmodell von Anfang an so anlegen, dass diese Stufen ohne Umb
 
 ### Optische Referenz (nur Look, nicht Inhalt)
 Im Projektordner liegt `design-referenz.png` (ein Dashboard-Entwurf, den Leo gut findet). Daran orientiert sich der **Look** der ganzen App. **Aufbau, Inhalte und Funktionen** des Bildes sind NICHT verbindlich: Was wo angezeigt wird, entscheidet diese Datei (z. B. hat v1 nur Dashboard, Training, Profil). Merkmale des Looks:
-- Fast schwarzer Hintergrund, Karten in sehr dunklem Grau mit feinem, hellem Rand und großen Eckenradien (ca. 20–24 px), viel Abstand zwischen den Karten.
+- Sehr dunkelgrauer Hintergrund, Karten in etwas hellerem Grau mit feinem, hellem Rand und großen Eckenradien (ca. 20–24 px), viel Abstand zwischen den Karten.
 - Eine Akzentfarbe: helles Lavendel/Violett (etwa `#9D8CFF`) für Hauptknopf, Fortschrittsringe, Häkchen und aktiven Tab. Grün nur für positive Veränderungen, warmes Orange/Bernstein für Hinweise (z. B. Deload), mit leicht getöntem Kartenhintergrund.
 - Große, fette Überschriften (z. B. Name, Trainingsname), kleinere graue Beschriftungen darüber oder darunter. Geometrische, runde Sans-Serif-Schrift (Auswahl begründen; kostenlos, z. B. Google Fonts, lokal mitliefern für Offline).
 - Linien-Icons in einem runden, etwas helleren Kreis links in der Karte; kleine Pfeile rechts bei antippbaren Karten.

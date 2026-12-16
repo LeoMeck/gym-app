@@ -48,7 +48,7 @@ export function Wischzeile({ name, onLoeschen, className, children }: { name: st
   return (
     <div ref={ref} className={cx('relative overflow-hidden', className)}>
       {x < 0 && <button aria-label={`${name} löschen`} onClick={loesche} style={{ width: Math.max(BREITE, -x) - 8 }} className={cx('absolute inset-y-1 right-0 grid place-items-center rounded-xl transition-colors', x < -breite() / 2 ? 'bg-[#c9252d] text-white' : 'bg-rot/15 text-rot')}><Trash2 size={22} /></button>}
-      <div className={cx('relative touch-pan-y bg-karte', !zieht && 'transition-transform duration-200')} style={{ transform: x ? `translateX(${x}px)` : undefined }}
+      <div className={cx('relative touch-pan-y', x < 0 && 'bg-karte', !zieht && 'transition-transform duration-200')} style={{ transform: x ? `translateX(${x}px)` : undefined }}
         onPointerDown={(e) => { klickSperre.current = false; if (e.isPrimary && e.button === 0) zug.current = { x: e.clientX, y: e.clientY, von: x, an: false } }}
         onPointerMove={bewege} onPointerUp={ende} onPointerCancel={ende}
         onClickCapture={(e) => { if (klickSperre.current || x < 0) { e.stopPropagation(); e.preventDefault(); if (!klickSperre.current) setX(0); klickSperre.current = false } }}>

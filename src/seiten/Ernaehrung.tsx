@@ -7,6 +7,7 @@ import {
 import { ladeProdukt, suche, type Fund } from '../db/off'
 import type { Makros } from '../domain/bedarf'
 import { ausTag, plusTage, tagAnzeige, tagStr } from '../domain/datum'
+import type { Ton } from '../domain/farben'
 import type { LebensmittelDaten, MahlzeitEintrag, Zutat } from '../domain/ernaehrung'
 import { fuerEintrag, ganzzahl, istVollstaendig, MAHLZEIT_NAME, mengeText, pruefeNaehrwerte, summe, warnungen, type Einheit, type EintragEinheit, type MahlzeitArt, type Pruefling, type Unvollstaendig, type Vorlieben } from '../domain/naehrwerte'
 import { kg } from '../domain/progression'
@@ -264,6 +265,8 @@ function GruppeSheet({ es, onEintrag, onClose }: { es: MahlzeitEintrag[]; onEint
 }
 
 // ---------- Tagesübersicht ----------
+/** Farbton je Mahlzeit im bunten Modus */
+const MAHLZEIT_TON: Record<MahlzeitArt, Ton> = { fruehstueck: 'gelb', mittag: 'orange', abend: 'lila', snack: 'pink' }
 const TagZeile = ({ name, text, kcal, onClick, loesche }: { name: string; text: string; kcal: number; onClick: () => void; loesche: () => Promise<unknown> }) => <Wischzeile name={name} className="border-t border-rand first:border-0" onLoeschen={() => tue(async () => { await loesche(); melde(`${name} gelöscht.`) })}><button onClick={onClick} className="flex min-h-13 w-full touch-pan-y items-center gap-3 py-1.5 text-left"><span className="min-w-0 flex-1"><span className="block truncate">{name}</span><span className="block truncate text-[0.95rem] text-grau">{text}</span></span><span className="shrink-0 tabular-nums">{ganzzahl(kcal)} kcal</span></button></Wischzeile>
 const EintragZeile = ({ e, onClick }: { e: MahlzeitEintrag; onClick: () => void }) => <TagZeile name={e.name} text={`${mengeText(e.menge, e.einheit)}${e.marke && ` · ${e.marke}`}`} kcal={werteVon(e).kcal} onClick={onClick} loesche={() => loescheEintrag(e.id)} />
 /** Einträge einer eigenen Mahlzeit stehen zusammen in einer Zeile. */
@@ -303,13 +306,13 @@ export default function Ernaehrung() {
       <div className="flex flex-col gap-3">
         <Karte><Tagesstand summe={t.summe} ziele={t.ziele} ober={tag === heute ? 'Kalorien heute' : 'Kalorien an diesem Tag'} /></Karte>
         {t.mahlzeiten.map((m) => (
-          <Karte key={m.art} className="!py-2">
+          <div key={m.art} data-ton={MAHLZEIT_TON[m.art]}><Karte className="!py-2">
             <div className="flex items-center gap-3">
               <div className="min-w-0 flex-1"><h2 className="text-lg font-semibold">{MAHLZEIT_NAME[m.art]}</h2><p className="text-[0.95rem] text-grau">{m.eintraege.length ? `${ganzzahl(m.summe.kcal)} kcal · ${ganzzahl(m.summe.protein)} g Protein` : 'Noch nichts eingetragen'}</p></div>
               <button aria-label={`${MAHLZEIT_NAME[m.art]} hinzufügen`} onClick={() => setNeu(m.art)} className="grid size-12 shrink-0 place-items-center rounded-full bg-akzent/15 text-akzent"><Plus size={24} /></button>
             </div>
             {m.eintraege.length > 0 && <Eintraege es={m.eintraege} onEintrag={setEintrag} onGruppe={setGruppe} />}
-          </Karte>
+          </Karte></div>
         ))}
         <Knopf art="neben" icon={SlidersHorizontal} onClick={() => gehe('ernaehrung-ziele')}>Ziele und Berechnung</Knopf>
       </div>

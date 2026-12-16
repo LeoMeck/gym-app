@@ -608,7 +608,15 @@ try {
     await starteTraining(); await p.waitForTimeout(400); await bild('hell-live')
     await klick('Tauschen'); await p.waitForTimeout(400); await bild('hell-tauschen'); await klick('Schließen')
     await p.goto(`${URL_}#/einstellungen`)
+    await p.getByRole('radio', { name: 'Bunt', exact: true }).click(); await p.waitForTimeout(200); await p.reload()
+    await p.getByRole('radio', { name: 'Bunt', exact: true }).waitFor(); await p.waitForTimeout(200)
+    assert.deepEqual(await farben(), ['bunt', '#6fc6ff', 'dark'])
+    assert.equal(await p.getByRole('radiogroup', { name: 'Akzentfarbe' }).count(), 0)
+    for (const r of ['einstellungen', 'dashboard', 'training', 'ernaehrung', 'profil', 'live', 'plan', 'ernaehrung-ziele']) { await p.goto(`${URL_}#/${r}`); await p.waitForTimeout(400); await bild(`bunt-${r}`) }
+    await p.goto(`${URL_}#/einstellungen`)
     await p.getByRole('radio', { name: 'Dunkel' }).click()
+    await p.waitForTimeout(200); assert.deepEqual(await farben(), ['dunkel', '#9d8cff', 'dark'])
+    for (const r of ['dashboard', 'training', 'ernaehrung', 'profil']) { await p.goto(`${URL_}#/${r}`); await p.waitForTimeout(400); await bild(`grau-${r}`) }
   })
   await schritt('Alle Profilbereiche öffnen', async () => {
     for (const r of ['koerper', 'erfahrung', 'ziele', 'zeit', 'prioritaeten', 'einschraenkungen', 'vorlieben']) { await p.goto(`${URL_}#/profil/${r}`); await p.getByRole('button', { name: 'Speichern' }).waitFor() }

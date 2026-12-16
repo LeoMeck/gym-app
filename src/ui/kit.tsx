@@ -59,7 +59,7 @@ export function Karte({ children, onClick, ton, className, label }: { children: 
   return onClick ? <button className={c} onClick={onClick} aria-label={label}>{children}</button> : <section className={c}>{children}</section>
 }
 export function IconKreis({ icon: I, ton }: { icon: LucideIcon; ton?: 'bernstein' | 'akzent' }) {
-  return <span className={cx('grid size-12 shrink-0 place-items-center rounded-full', ton === 'bernstein' ? 'bg-bernstein/12 text-bernstein' : ton === 'akzent' ? 'bg-akzent/15 text-akzent' : 'bg-karte2')}><I size={22} strokeWidth={1.8} aria-hidden /></span>
+  return <span className={cx('grid size-12 shrink-0 place-items-center rounded-full', ton === 'bernstein' ? 'bg-bernstein/12 text-bernstein' : ton === 'akzent' ? 'bg-akzent/15 text-akzent' : 'iconkreis bg-karte2')}><I size={22} strokeWidth={1.8} aria-hidden /></span>
 }
 export function ZeilenKarte({ icon, titel, text, ober, onClick, ton, rechts }: { icon: LucideIcon; titel: string; ober?: string; text?: ReactNode; onClick?: () => void; ton?: 'bernstein' | 'akzent'; rechts?: ReactNode }) {
   return (

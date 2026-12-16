@@ -2,17 +2,17 @@
 
 @theme {
   --font-sans: 'Figtree Variable', system-ui, sans-serif;
-  --color-grund: #07070b;
-  --color-karte: #111117;
-  --color-karte2: #1c1c25;
-  --color-rand: #2a2a35;
+  --color-grund: #16161b;
+  --color-karte: #202027;
+  --color-karte2: #2c2c35;
+  --color-rand: #3b3b46;
   --color-text: #f5f5f8;
-  --color-grau: #a6a6b4;
+  --color-grau: #b2b2bf;
   --color-akzent: #9d8cff;
   --color-auf-akzent: #0b0b10;
-  --color-blatt: #0d0d12;
-  --color-bernsteinkarte: #1d160f;
-  --color-rotkarte: #2b1518;
+  --color-blatt: #1b1b21;
+  --color-bernsteinkarte: #2c2419;
+  --color-rotkarte: #3a2023;
   --color-akzentkarte: color-mix(in srgb, var(--color-akzent) 10%, var(--color-karte));
   --color-gruen: #5fdd86;
   --color-bernstein: #ffb057;
@@ -46,11 +46,41 @@ html[data-thema='hell'] {
   color-scheme: light;
 }
 
+/* Bunter Modus: dunkles Violett als Grund, jeder Bereich und jede Dashboard-Karte mit eigenem Farbton (data-ton). */
+html[data-thema='bunt'] {
+  --color-grund: #15112b;
+  --color-karte: #211b3d;
+  --color-karte2: #322a56;
+  --color-rand: #453b70;
+  --color-text: #f7f5ff;
+  --color-grau: #c0b9da;
+  --color-blatt: #1b1635;
+  --color-bernsteinkarte: #37291c;
+  --color-rotkarte: #451f35;
+  --color-rot: #ff8c94;
+  --koerper-hell: #453c6c;
+  --koerper-dunkel: #30284f;
+  --koerper-neben: #554a80;
+}
+html[data-thema='bunt'], html[data-thema='bunt'][data-ton='lila'], html[data-thema='bunt'] [data-ton='lila'] { --color-akzent: #b79bff; --color-akzent2: #ff9ae0; --color-karte: #261e47; }
+html[data-thema='bunt'][data-ton='orange'], html[data-thema='bunt'] [data-ton='orange'] { --color-akzent: #ffa06b; --color-akzent2: #ffd166; --color-karte: #33213a; }
+html[data-thema='bunt'][data-ton='gruen'], html[data-thema='bunt'] [data-ton='gruen'] { --color-akzent: #5fe3a3; --color-akzent2: #6fdcff; --color-karte: #1a2d40; }
+html[data-thema='bunt'][data-ton='blau'], html[data-thema='bunt'] [data-ton='blau'] { --color-akzent: #6fc6ff; --color-akzent2: #b79bff; --color-karte: #1c284d; }
+html[data-thema='bunt'][data-ton='gelb'], html[data-thema='bunt'] [data-ton='gelb'] { --color-akzent: #ffd45e; --color-akzent2: #ffa06b; --color-karte: #302739; }
+html[data-thema='bunt'][data-ton='pink'], html[data-thema='bunt'] [data-ton='pink'] { --color-akzent: #ff92c8; --color-akzent2: #b79bff; --color-karte: #351f46; }
+html[data-thema='bunt'], html[data-thema='bunt'] [data-ton] { --color-akzentkarte: color-mix(in srgb, var(--color-akzent) 10%, var(--color-karte)); }
+
+@layer components {
+  html[data-thema='bunt']:not([data-schlicht]) #root { background: radial-gradient(130% 45% at 100% 0%, color-mix(in srgb, var(--color-akzent) 20%, transparent), transparent 70%), var(--color-grund); }
+  html[data-thema='bunt'] :is(section, button).bg-karte { background-image: linear-gradient(150deg, color-mix(in srgb, var(--color-akzent) 13%, transparent), transparent 65%); border-color: color-mix(in srgb, var(--color-akzent) 28%, var(--color-karte)); }
+  html[data-thema='bunt'] .bg-akzent { background-image: linear-gradient(100deg, var(--color-akzent), var(--color-akzent2)); }
+}
+
 @layer base {
 /* --app-h: sichtbare Höhe, in der installierten App gemessen (src/ui/rahmen.tsx).
    --oben: iOS 27 zeichnet unter der Statusleiste noch rund 35 pt weit unscharf (WebKit-Fehler 332418), Inhalte beginnen erst darunter.
    --unten: Platz für den Home-Balken. Ist die App zu kurz, liegt unter ihr schon ein leerer Streifen, dann entfällt er. */
-:root { --app-h: 100dvh; --oben: calc(env(safe-area-inset-top) + max(1.25rem, min(env(safe-area-inset-top), 36px))); --unten: env(safe-area-inset-bottom); --koerper-hell: #30303c; --koerper-dunkel: #1d1d26; --koerper-neben: #3a3a48; }
+:root { --app-h: 100dvh; --oben: calc(env(safe-area-inset-top) + max(1.25rem, min(env(safe-area-inset-top), 36px))); --unten: env(safe-area-inset-bottom); --koerper-hell: #40404c; --koerper-dunkel: #2c2c36; --koerper-neben: #4a4a58; }
 :root[data-kurz] { --unten: max(0px, env(safe-area-inset-bottom) - env(safe-area-inset-top)); }
 html { color-scheme: dark; background: var(--color-grund); color: var(--color-text); -webkit-text-size-adjust: 100%; height: 100%; overflow: hidden; }
 body { font-family: var(--font-sans); margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; line-height: 1.4; }
@@ -78,5 +108,6 @@ body { overflow: clip; }
 .auf { animation: auf 0.22s ease-out; }
 .hoch { animation: hoch 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
-/* Außerhalb der Ebenen, damit es die Tailwind-Klasse am Rollbereich schlägt */
+/* Außerhalb der Ebenen, damit es die Tailwind-Klassen schlägt */
+html[data-thema='bunt'] .iconkreis { color: var(--color-akzent); background-color: color-mix(in srgb, var(--color-akzent) 18%, transparent); }
 html[data-dialog] #rollbereich { overflow-y: hidden; }

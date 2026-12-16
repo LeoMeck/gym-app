@@ -8,7 +8,7 @@ import { ausTag, datumKurz, gruss, montag, naechsterTermin, plusTage, tagAnzeige
 import type { BlockInfo } from '../domain/deload'
 import { tagMinuten } from '../domain/planer'
 import { MUSKEL_NAME, ZIEL_NAME, type Plan } from '../domain/types'
-import type { Widget } from '../domain/widgets'
+import { WIDGET_TON, type Widget } from '../domain/widgets'
 import { Tagesstand } from '../ui/ernaehrung'
 import { cx, gehe, Karte, IconKreis, Knopf, Laedt, melde, Ring, Sheet, tue, ZeilenKarte } from '../ui/kit'
 import { WidgetEditor } from '../ui/widgets'
@@ -97,6 +97,7 @@ export default function Dashboard() {
         </Karte>,
     letztes: letztes ? <ZeilenKarte icon={CircleCheck} ober="Letztes Training" titel={letztes.session.tagName} text={<>{datumKurz(letztes.session.startedAt)} · {letztes.dauerMin} min · {letztes.saetze} {letztes.saetze === 1 ? 'Satz' : 'Sätze'}{letztes.besser > 0 && <span className="flex items-center gap-1 text-gruen"><TrendingUp size={16} aria-hidden />{letztes.besser} von {letztes.bewertet} Übungen besser</span>}</>} onClick={() => gehe(`verlauf/${letztes.session.id}`)} /> : entwurf && <ZeilenKarte icon={CircleCheck} ober="Letztes Training" titel="Noch keins" text="Erscheint nach deinem ersten Training" />,
   }
+  const mitTon = (w: Widget) => karten[w] && <div data-ton={WIDGET_TON[w]}>{karten[w]}</div>
   return (
     <div className="auf mx-auto max-w-xl pb-28">
       <header className="relative overflow-hidden px-5 pb-4 pt-(--oben)">
@@ -105,9 +106,9 @@ export default function Dashboard() {
         <h1 className="relative text-4xl font-bold leading-tight">{profil.name || 'Sportler'}</h1>
       </header>
       <div className="flex flex-col gap-3 px-4">
-        {entwurf ? <WidgetEditor liste={entwurf} inhalt={(w) => karten[w]} onFertig={() => setEntwurf(null)} onChange={(l) => { setEntwurf(l); void tue(() => aendereEinstellungen({ dashboard: l })) }} /> : <>
-        {laufend && !d.sichtbar.includes('training') && karten.training}
-        {d.sichtbar.map((w) => <Fragment key={w}>{karten[w]}</Fragment>)}
+        {entwurf ? <WidgetEditor liste={entwurf} inhalt={mitTon} onFertig={() => setEntwurf(null)} onChange={(l) => { setEntwurf(l); void tue(() => aendereEinstellungen({ dashboard: l })) }} /> : <>
+        {laufend && !d.sichtbar.includes('training') && mitTon('training')}
+        {d.sichtbar.map((w) => <Fragment key={w}>{mitTon(w)}</Fragment>)}
         {block && (block.phase === 'deload' || block.wochenBisDeload === 1) && <Hinweis icon={CalendarClock} titel={block.phase === 'deload' ? 'Deload-Woche' : 'Deload steht an'} text={block.phase === 'deload' ? 'Diese Woche leichter trainieren.' : `Ab Montag, ${tagAnzeige(block.deloadMontag)}`} onClick={() => setDeload(true)} />}
         {d.backup.faellig && <Hinweis icon={Database} titel="Backup fällig" text={d.backup.letzter ? `zuletzt ${vorTagen(d.backup.letzter)}` : 'noch nie gesichert'} onClick={() => setBackup(true)} />}
         <Knopf klein art="text" icon={LayoutDashboard} onClick={() => { setEntwurf(d.sichtbar) }}>Dashboard bearbeiten</Knopf>

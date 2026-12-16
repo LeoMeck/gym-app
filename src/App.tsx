@@ -1,6 +1,6 @@
 import { useLiveQuery } from './db/live'
 import { Apple, Dumbbell, House, RefreshCw, UserRound } from 'lucide-react'
-import { Component, useEffect, useState, type ReactNode } from 'react'
+import { Component, useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { db, NeuereDatenError, oeffneDb, rohKopie, schreibeKatalog } from './db/db'
 import { aktualisiereHeute, ladeZiele } from './db/ernaehrung'
@@ -21,10 +21,10 @@ import Training, { TrainingDetail } from './seiten/Training'
 
 /** Hauptbereiche. Spätere Stufen ergänzen hier ihren Eintrag. */
 const BEREICHE = [
-  { id: 'dashboard', name: 'Dashboard', icon: House, unter: [] as string[] },
-  { id: 'training', name: 'Training', icon: Dumbbell, unter: ['verlauf'] },
-  { id: 'ernaehrung', name: 'Ernährung', icon: Apple, unter: ['ernaehrung-ziele'] },
-  { id: 'profil', name: 'Profil', icon: UserRound, unter: ['einstellungen', 'quellen', 'datenschutz'] },
+  { id: 'dashboard', name: 'Dashboard', icon: House, ton: 'lila', unter: [] as string[] },
+  { id: 'training', name: 'Training', icon: Dumbbell, ton: 'orange', unter: ['verlauf'] },
+  { id: 'ernaehrung', name: 'Ernährung', icon: Apple, ton: 'gruen', unter: ['ernaehrung-ziele'] },
+  { id: 'profil', name: 'Profil', icon: UserRound, ton: 'blau', unter: ['einstellungen', 'quellen', 'datenschutz'] },
 ]
 
 async function rohExport() {
@@ -82,6 +82,12 @@ function Update() {
 /** Überträgt die gespeicherten Farben auf die App, auch nach Import oder Löschen. */
 function Farben() {
   const e = useLiveQuery(ladeEinstellungen)
+  const a = useRoute().split('/')[0]
+  useLayoutEffect(() => {
+    // Dashboard und Live-Training haben einen eigenen Kopf, dort stört der Farbschein im Hintergrund
+    document.documentElement.toggleAttribute('data-schlicht', a === 'dashboard' || a === 'live')
+    document.documentElement.dataset.ton = BEREICHE.find((x) => x.id === a || x.unter.includes(a))?.ton ?? (a.startsWith('ernaehrung') ? 'gruen' : 'orange')
+  }, [a])
   useEffect(() => { if (e) setzeFarben(e.thema, e.akzent) }, [e])
   return null
 }
