@@ -25,7 +25,7 @@ try {
   let p = await neueSeite()
   const start = new Date(); start.setHours(10, 0, 0, 0)
   await p.clock.install({ time: start })
-  const rollbar = async () => { await p.waitForTimeout(100); assert.equal(await p.evaluate(() => getComputedStyle(document.getElementById('rollbereich')).overflowY), 'auto', 'Seite lässt sich nicht mehr scrollen') }
+  const rollbar = async (soll = 'auto') => { await p.waitForTimeout(100); assert.equal(await p.evaluate(() => getComputedStyle(document.getElementById('rollbereich')).overflowY), soll, soll === 'auto' ? 'Seite lässt sich nicht mehr scrollen' : 'Seite scrollt hinter dem Dialog') }
   const klick = (name, exact = true) => p.getByRole('button', { name, exact }).first().click()
   const bild = async (n) => { if (process.env.E2E_BILDER) { await p.waitForTimeout(400); await p.screenshot({ path: path.join(process.env.E2E_BILDER, `${n}.png`) }) } }
   const schritt = async (name, f) => { try { await f() } catch (e) { console.log(`FEHLER bei: ${name}\n${p.url()}\n${await p.evaluate(() => document.body.innerText).catch(() => '(Seite nicht lesbar)')}\nMeldungen: ${fehler.join(' | ')}`); await bild('fehler'); throw e } if (!(await p.getByRole('dialog').count()) && await p.locator('#rollbereich').count()) await rollbar(); console.log(`ok  ${name}`); const quer = await p.evaluate(() => Math.max(document.documentElement.scrollWidth - innerWidth, ...[...document.querySelectorAll('#rollbereich')].map((r) => r.scrollWidth - r.clientWidth))); assert.ok(quer <= 0, `${name}: Seite ist ${quer}px zu breit`) }
@@ -264,7 +264,7 @@ try {
     await klick('Skyr-Bowl bearbeiten'); await d.getByLabel('Magerquark', { exact: true }).fill('200'); await klick('Speichern und eintragen'); await d.waitFor({ state: 'detached' })
     await p.getByText('292 kcal · ', { exact: false }).waitFor() // 112 + 180
     // Zwei Fenster schließen gleichzeitig: Danach muss die Seite wieder scrollen (Fehler vom 16.12.2026)
-    await klick('Snacks hinzufügen'); await klick('Eigene Mahlzeit anlegen'); await d.getByLabel('Name der Mahlzeit').fill('Test')
+    await klick('Snacks hinzufügen'); await klick('Eigene Mahlzeit anlegen'); await d.getByLabel('Name der Mahlzeit').fill('Test'); await rollbar('hidden')
     await d.getByRole('button', { name: 'Schließen' }).click(); await klick('Verwerfen'); await d.waitFor({ state: 'detached' })
     await rollbar()
     await klick('Snacks hinzufügen'); await klick('Von Hand eintragen')
