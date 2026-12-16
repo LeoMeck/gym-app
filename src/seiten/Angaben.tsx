@@ -91,7 +91,7 @@ function Prioritaeten({ e, set }: P) {
   return <>
     <p className="-mb-2 text-grau">Tippe einen Muskel an und wähle, wie wichtig er dir ist.</p>
     <KoerperBild gewaehlt={m} onWahl={setM} aussehen={(x) => PRIO_VON[e.prioritaeten[x]].aussehen} sagt={(x) => PRIO_VON[e.prioritaeten[x]].kurz} />
-    <Karte className="sticky bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] z-5 !p-3 shadow-2xl">
+    <Karte className="sticky bottom-[calc(var(--unten)+5.5rem)] z-5 !p-3 shadow-2xl">
       <p className="mb-2 text-lg font-semibold" aria-live="polite">{MUSKEL_NAME[m]}</p>
       <Segment label={MUSKEL_NAME[m]} wert={e.prioritaeten[m]} optionen={PRIO.map((x) => [x.id, x.kurz])} onChange={(x) => set({ prioritaeten: { ...e.prioritaeten, [m]: x } })} />
       <p className="mt-2 text-[0.95rem] text-grau">{p.text}</p>

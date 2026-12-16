@@ -44,7 +44,7 @@ class Grenze extends Component<{ children: ReactNode; ganz?: boolean }, { fehler
   render() {
     if (!this.state.fehler) return this.props.children
     if (this.props.ganz) return <FehlerSeite titel="Da ist etwas schiefgelaufen" text="Deine gespeicherten Daten sind noch da. Lade die App neu." />
-    return <div className="mx-auto max-w-xl px-4 pt-[calc(env(safe-area-inset-top)+2rem)]"><Karte ton="bernstein"><h1 className="text-xl font-bold">Dieser Bereich lässt sich gerade nicht anzeigen</h1><p className="my-3 text-grau">Deine Daten sind gespeichert. Versuch es noch einmal oder nutze einen anderen Bereich.</p><Knopf onClick={() => this.setState({ fehler: false })}>Noch einmal versuchen</Knopf></Karte></div>
+    return <div className="mx-auto max-w-xl px-4 pt-(--oben)"><Karte ton="bernstein"><h1 className="text-xl font-bold">Dieser Bereich lässt sich gerade nicht anzeigen</h1><p className="my-3 text-grau">Deine Daten sind gespeichert. Versuch es noch einmal oder nutze einen anderen Bereich.</p><Knopf onClick={() => this.setState({ fehler: false })}>Noch einmal versuchen</Knopf></Karte></div>
   }
 }
 
@@ -69,7 +69,7 @@ function Update() {
   const { needRefresh: [neu], updateServiceWorker } = useRegisterSW({ onRegisteredSW: (_, r) => { if (r) document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && navigator.onLine) void r.update().catch(() => {}) }) } })
   const route = useRoute()
   if (!neu || route === 'live') return null
-  return <div className="mx-auto max-w-xl px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)]"><Karte ton="akzent"><p className="mb-3 font-semibold">Eine neue Version der App ist bereit.</p><Knopf klein onClick={() => void updateServiceWorker(true)}>Jetzt aktualisieren</Knopf></Karte></div>
+  return <div className="mx-auto max-w-xl px-4 pt-(--oben)"><Karte ton="akzent"><p className="mb-3 font-semibold">Eine neue Version der App ist bereit.</p><Knopf klein onClick={() => void updateServiceWorker(true)}>Jetzt aktualisieren</Knopf></Karte></div>
 }
 
 /** Überträgt die gespeicherten Farben auf die App, auch nach Import oder Löschen. */
@@ -89,7 +89,7 @@ function Haupt() {
   return <>
     <Grenze key={route}><main><Inhalt route={route} /></main></Grenze>
     {bereich && !(a === 'profil' && b) && (
-      <nav aria-label="Hauptnavigation" className="fixed inset-x-0 bottom-0 z-10 border-t border-rand bg-grund/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
+      <nav aria-label="Hauptnavigation" className="fixed inset-x-0 bottom-0 z-10 border-t border-rand bg-grund/95 pb-[var(--unten)] backdrop-blur">
         <div className="mx-auto flex max-w-xl">{BEREICHE.map(({ id, name, icon: I }) => { const an = bereich.id === id; return <button key={id} aria-current={an ? 'page' : undefined} onClick={() => gehe(id)} className={cx('flex min-h-16 flex-1 flex-col items-center justify-center gap-0.5 text-[0.85rem]', an ? 'font-semibold text-akzent' : 'text-grau')}><I size={24} strokeWidth={an ? 2.3 : 1.8} aria-hidden />{name}</button> })}</div>
       </nav>
     )}

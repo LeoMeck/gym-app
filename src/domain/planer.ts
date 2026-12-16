@@ -315,12 +315,11 @@ export function pruefePlan(tage: EntwurfTag[], ziel: Bereiche, e: PlanEingabe): 
   const h: Hinweis[] = []
   const vol = wochenVolumen(tage)
   const freq = frequenz(tage)
-  const zahl = (n: number) => String(Math.round(n * 2) / 2).replace('.', ',')
   const zuWenig = MUSKELN.filter((m) => bewerte(vol[m], ziel[m]) === 'unter' && vol[m] > 0)
   if (zuWenig.length) {
     const voll = tage.some((t) => tagMinuten(t.uebungen) > e.minuten - 8)
-    const text = zuWenig.map((m) => `${MUSKEL_NAME[m]} ${zahl(vol[m])} statt mindestens ${ziel[m].min}`).join(', ')
-    h.push({ typ: 'warnung', text: `${voll ? `${e.minuten} Minuten reichen nicht für jeden Muskel` : 'Zu wenig Sätze in dieser Aufteilung'}: ${text}. ${voll ? 'Mehr Zeit, ein weiterer Tag oder weniger Prioritäten helfen.' : 'Eine andere Aufteilung oder eine zusätzliche Übung hilft.'}` })
+    const text = zuWenig.map((m) => MUSKEL_NAME[m]).join(', ')
+    h.push({ typ: 'warnung', text: `${voll ? `${e.minuten} Minuten reichen nicht für jeden Muskel. Zu kurz kommt` : 'Kommt in dieser Aufteilung zu kurz'}: ${text}. ${voll ? 'Mehr Zeit, ein weiterer Tag oder weniger Prioritäten helfen.' : 'Eine andere Aufteilung oder eine zusätzliche Übung hilft.'}` })
   }
   const f = zeitFaktor(e, tage.length)
   if (f < 0.77) h.push({ typ: 'info', text: `An deine Zeit angepasst: In ${tage.length} × ${e.minuten} Minuten passen etwa ${Math.round(f * 20) * 5} % der Sätze, die für dein Level üblich sind. Der Plan verteilt sie auf alle Muskeln. Mehr Sätze bringen meist etwas mehr, der Zusatznutzen nimmt aber ab.` })

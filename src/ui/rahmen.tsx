@@ -14,24 +14,45 @@ export function sperreRollen(): () => void {
   return () => { r.style.overflowY = alt }
 }
 
+const tippt = () => { const a = document.activeElement; return a instanceof HTMLInputElement || a instanceof HTMLTextAreaElement }
+/**
+ * Hält die App am Bildschirm fest: passt die Höhe an den sichtbaren Teil an und nimmt Verschiebungen zurück,
+ * die iOS nach Tastatur oder Rückkehr in die App stehen lässt. Solange getippt wird, bleibt alles unverändert.
+ */
+function haltefest(): () => void {
+  const h = document.documentElement
+  const installiert = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || (navigator as { standalone?: boolean }).standalone === true
+  const richten = () => {
+    if (tippt()) return
+    if (installiert) {
+      h.style.setProperty('--app-h', `${innerHeight}px`)
+      h.toggleAttribute('data-kurz', innerHeight > innerWidth && screen.height - innerHeight > 20)
+    }
+    if (scrollX || scrollY || visualViewport?.offsetTop) scrollTo(0, 0)
+    for (const e of [h, document.body, document.getElementById('root')]) if (e?.scrollTop) e.scrollTop = 0
+  }
+  let uhren: ReturnType<typeof setTimeout>[] = []
+  const spaeter = () => { uhren.forEach(clearTimeout); richten(); uhren = [120, 500, 1200].map((ms) => setTimeout(richten, ms)) }
+  const sichtbar = () => { if (document.visibilityState === 'visible') spaeter() }
+  const fenster = ['pageshow', 'focusout', 'resize', 'orientationchange'] as const
+  fenster.forEach((x) => addEventListener(x, spaeter))
+  addEventListener('scroll', richten)
+  visualViewport?.addEventListener('resize', spaeter)
+  document.addEventListener('visibilitychange', sichtbar)
+  spaeter()
+  return () => {
+    uhren.forEach(clearTimeout)
+    fenster.forEach((x) => removeEventListener(x, spaeter))
+    removeEventListener('scroll', richten)
+    visualViewport?.removeEventListener('resize', spaeter)
+    document.removeEventListener('visibilitychange', sichtbar)
+  }
+}
+
 export function Rahmen({ route, children }: { route: string; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => { ref.current?.scrollTo(0, 0) }, [route])
-  useEffect(() => {
-    // iOS schiebt das Fenster für die Tastatur hoch und setzt es danach nicht immer zurück
-    const richten = () => {
-      const a = document.activeElement
-      if (a instanceof HTMLInputElement || a instanceof HTMLTextAreaElement) return
-      if (scrollX || scrollY) scrollTo(0, 0)
-    }
-    const spaeter = () => { richten(); setTimeout(richten, 120); setTimeout(richten, 500) }
-    const sichtbar = () => { if (document.visibilityState === 'visible') spaeter() }
-    addEventListener('pageshow', spaeter)
-    addEventListener('focusout', spaeter)
-    addEventListener('resize', spaeter)
-    document.addEventListener('visibilitychange', sichtbar)
-    return () => { removeEventListener('pageshow', spaeter); removeEventListener('focusout', spaeter); removeEventListener('resize', spaeter); document.removeEventListener('visibilitychange', sichtbar) }
-  }, [])
+  useEffect(haltefest, [])
   return (
     <>
       <div id={ID} ref={ref} className="h-full overflow-x-hidden overflow-y-auto overscroll-y-contain">{children}</div>

@@ -12,7 +12,7 @@ import type { SessionSatz } from '../domain/types'
 import { Bestaetigung, cx, gehe, Karte, Knopf, Laedt, melde, Seite, Sheet, Stepper, tue, ZeilenKarte } from '../ui/kit'
 import { bereich, satzText, UebungInfo } from '../ui/uebung'
 import { DeloadSheet, starte } from './Dashboard'
-import { VolumenTabelle } from './PlanWahl'
+import { Haeufigkeit } from './PlanWahl'
 
 export default function Training() {
   const d = useLiveQuery(async () => {
@@ -44,7 +44,7 @@ export default function Training() {
           ))}
         </div>
         <div className="grid grid-cols-2 gap-3"><Knopf art="neben" icon={Pencil} className="!px-2 !text-base" onClick={() => gehe('plan')}>Bearbeiten</Knopf><Knopf art="neben" icon={Repeat} className="!px-2 !text-base" onClick={() => gehe('plan-wahl')}>Wechseln</Knopf></div>
-        {e && <Karte><h2 className="mb-3 text-lg font-semibold">Wochensätze</h2><VolumenTabelle tage={plan.tage} ziel={wochenZiel(e, plan.tage.length)} /></Karte>}
+        {e && <Haeufigkeit tage={plan.tage} ziel={wochenZiel(e, plan.tage.length)} />}
       </>}
       <h2 className="mt-2 text-xl font-bold">Verlauf</h2>
       {!d.fertig.length && <p className="text-grau">Hier erscheinen deine beendeten Trainings.</p>}

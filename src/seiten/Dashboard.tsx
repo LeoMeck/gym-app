@@ -62,7 +62,7 @@ export default function Dashboard() {
   const wann = termin && (termin === plusTage(heute, 1) ? 'morgen' : WOCHENTAGE[wochentag(ausTag(termin))])
   return (
     <div className="auf mx-auto max-w-xl pb-28">
-      <header className="relative overflow-hidden px-5 pb-4 pt-[calc(env(safe-area-inset-top)+1rem)]">
+      <header className="relative overflow-hidden px-5 pb-4 pt-(--oben)">
         <Landschaft />
         <p className="relative text-lg">{gruss()}</p>
         <h1 className="relative text-4xl font-bold leading-tight">{profil.name || 'Sportler'}</h1>

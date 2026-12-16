@@ -79,7 +79,7 @@ export function ProfilAbschnitt({ id }: { id: string }) {
   return (
     <div className="pb-20">
       <Seite titel={a.titel}><a.C e={e} set={(x) => setAend((y) => ({ ...y, ...x }))} /></Seite>
-      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-rand bg-grund/95 px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-3 backdrop-blur"><div className="mx-auto flex max-w-xl gap-3"><Knopf art="neben" className="!w-auto" onClick={() => gehe('profil', true)}>Abbrechen</Knopf><Knopf disabled={!a.ok(e) || !Object.keys(aend).length} onClick={speichern}>Speichern</Knopf></div></div>
+      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-rand bg-grund/95 px-4 pb-[calc(var(--unten)+0.75rem)] pt-3 backdrop-blur"><div className="mx-auto flex max-w-xl gap-3"><Knopf art="neben" className="!w-auto" onClick={() => gehe('profil', true)}>Abbrechen</Knopf><Knopf disabled={!a.ok(e) || !Object.keys(aend).length} onClick={speichern}>Speichern</Knopf></div></div>
       {fertig && <Sheet titel="Gespeichert" onClose={() => gehe('profil', true)}><p className="text-grau">Dein aktueller Plan bleibt, wie er ist. Soll die App mit den neuen Angaben neue Pläne vorschlagen?</p><Knopf onClick={() => gehe('plan-wahl', true)}>Neue Pläne ansehen</Knopf><Knopf art="neben" onClick={() => gehe('profil', true)}>Plan behalten</Knopf></Sheet>}
     </div>
   )

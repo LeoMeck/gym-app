@@ -232,6 +232,47 @@ try {
     await p.getByText('Letztes Training').waitFor()
     assert.deepEqual(await rand(), { unten: 0, fenster: 0, roll: 0 })
   })
+  // Leos iPhone am 16.12.2026: Fenster um die Statusleiste (62 pt) zu kurz, Dialog nach dem Tippen aus dem Bild geschoben
+  await schritt('Zu kurzes iPhone-Fenster, nichts rutscht hoch', async () => {
+    const q = await ctx.newPage()
+    await (await ctx.newCDPSession(q)).send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59, topMax: 59, bottom: 34, bottomMax: 34 } })
+    await q.addInitScript(() => {
+      Object.defineProperty(navigator, 'standalone', { value: true })
+      Object.defineProperty(screen, 'height', { value: innerHeight + 62 })
+    })
+    const foto = async (n) => { if (process.env.E2E_BILDER) await q.screenshot({ path: `${process.env.E2E_BILDER}/${n}.png` }) }
+    const hoehe = q.viewportSize().height
+    const kasten = (l) => l.boundingBox()
+    await q.goto(`${URL_}#/dashboard`)
+    const nav = q.getByRole('navigation', { name: 'Hauptnavigation' })
+    await nav.waitFor()
+    const n = await kasten(nav)
+    assert.equal(Math.round(n.y + n.height), hoehe, 'Leiste endet am sichtbaren Rand')
+    assert.ok(n.height < 70, `Leiste ohne doppelten Abstand, ist ${n.height}`)
+    assert.ok((await kasten(q.getByText(/^Guten /))).y >= 59 + 34, 'Begrüßung liegt unter dem unscharfen Bereich')
+    await foto('kurz-dash')
+    await q.goto(`${URL_}#/plan`)
+    await q.getByRole('button', { name: /×/ }).first().click()
+    const schiebe = () => q.evaluate(async () => {
+      for (const e of [document.documentElement, document.body, document.getElementById('root')]) e.scrollTop = 700
+      scrollTo(0, 62)
+      await new Promise((r) => setTimeout(r, 60))
+      return [scrollY, document.body.scrollTop, document.getElementById('root').scrollTop]
+    })
+    assert.deepEqual(await schiebe(), [0, 0, 0], 'Rahmen lässt sich verschieben')
+    await q.getByRole('textbox', { name: 'Sätze' }).click()
+    await q.keyboard.press('Enter')
+    assert.deepEqual(await schiebe(), [0, 0, 0])
+    const d = await kasten(q.getByRole('dialog'))
+    assert.ok(d.y > 59 && Math.round(d.y + d.height) <= hoehe + 1, `Dialog im Bild: ${JSON.stringify(d)}`)
+    await q.getByRole('dialog').getByRole('button', { name: 'Tauschen' }).click()
+    await q.getByPlaceholder(/Kabel/).click()
+    await q.waitForTimeout(350)
+    assert.deepEqual(await schiebe(), [0, 0, 0])
+    assert.ok((await kasten(q.getByPlaceholder(/Kabel/))).y < hoehe * 0.4, 'Suchfeld über der Tastatur')
+    await foto('kurz-tauschen')
+    await q.close()
+  })
   await schritt('Übung tauschen mit Suche', async () => {
     await klick('Training starten')
     await p.getByRole('navigation', { name: 'Übungen' }).waitFor()
@@ -330,10 +371,10 @@ try {
     await klick('Speichern')
     await klick('Neue Pläne ansehen')
     await klick(/Empfehlung/, false)
-    await p.getByText('Wochensätze', { exact: true }).waitFor()
+    await p.getByText('Wie oft pro Woche', { exact: true }).waitFor()
     const brust = (await namen()).filter((n) => /bankdrücken|Brustpresse|Butterfly|Fliegende/i.test(n) && !/Reverse/i.test(n))
     assert.deepEqual(brust, [], 'Brust ist ausgeschlossen')
-    await p.getByText('Wochensätze', { exact: true }).evaluate((z) => z.scrollIntoView())
+    await p.getByText('Wie oft pro Woche', { exact: true }).evaluate((z) => z.scrollIntoView())
     await bild('wochensaetze')
   })
   await schritt('Heller Modus und Akzentfarbe', async () => {

@@ -16,18 +16,17 @@
 - Stand 16.12.2026: Alle 126 Tests und der automatische Durchlauf waren beim letzten Code-Stand grün.
 - Leos Test am 16.12.2026: Flugmodus, Weitermachen nach Wegwischen, Export und Import funktionieren auf dem iPhone.
 - Reihenfolge ab hier:
-  1. Leo hat den Plan und das Veröffentlichen nach jedem Paket am 16.12.2026 freigegeben. Pakete aus `docs/v1.1.md` nacheinander bauen. Alle 7 Pakete sind gebaut und veröffentlicht. Als Nächstes: Leo testet v1.1 (`docs/testliste-iphone-v1.1.md`) und meldet Fehler.
+  1. Leo hat den Plan und das Veröffentlichen nach jedem Paket am 16.12.2026 freigegeben. Pakete aus `docs/v1.1.md` nacheinander bauen. Alle 7 Pakete sind gebaut und veröffentlicht. Als Nächstes: Leo prüft die Korrekturen vom 16.12.2026 zu Leiste, Hochrutschen und Unschärfe (`docs/testliste-iphone-v1.1.md`) und meldet Fehler.
   2. Nach jedem Paket: Tests, Build, Durchlauf, Commit. Vor dem Push Leo sagen, was veröffentlicht wird.
   3. Wenn v1.1 passt, legt Leo `docs/v2.md` ab und sagt „Starte v2“. Vorher nichts von v2 bauen.
 - Lokale Commits, die nur Notizen ändern, können noch ungepusht sein. Sie gehen mit der nächsten Korrektur mit.
 
 ## Fehlt noch / Einschränkungen
 - Statt Fotos gibt es selbst gezeichnete Motive (`src/ui/motive.tsx`, `src/ui/koerper.tsx`), dadurch keine Lizenzfrage. Leo kann eigene Fotos liefern.
-- Heller Modus: iOS zeigt Uhrzeit und Akku immer weiß, deshalb liegt dort oben ein dunkler Verlauf. Auf dem iPhone noch nicht geprüft.
 - Das neue App-Icon erscheint auf dem iPhone erst nach neuem Hinzufügen zum Home-Bildschirm. Löschen der App löscht die Daten, vorher Backup.
 - Übungen aus der Erweiterung auf 196 beruhen auf üblichem Trainingswissen, nicht auf einer einzelnen Quelle.
 - Pausentimer gibt nur Ton, solange die App offen ist. Vibration bietet Safari auf dem iPhone nicht an.
-- Paket 1 (Navigationsleiste, Unschärfe oben) ist nur am Rechner geprüft. Leo muss auf dem iPhone bestätigen, dass die Leiste nach erneutem Öffnen unten bleibt. Umsetzung: `src/ui/rahmen.tsx`, `--app-h` in `src/index.css`.
+- iOS-Fehler bei installierten Apps (Leos iPhone, 874 pt Bildschirm, 812 pt Fenster): Die App startet um die Statusleiste zu kurz, darunter lässt sich nichts zeichnen (WebKit 301994, 313800). Die App richtet sich deshalb nach `innerHeight` (`src/ui/rahmen.tsx`); `100vh` an html/body soll iOS zum Wachsen bringen. Die Unschärfe oben zeichnet iOS 27 selbst (WebKit 332418), Inhalte beginnen darunter (`--oben`). Letzter Ausweg, falls der Streifen unten bleibt: Statusleiste auf `default` stellen, dafür muss Leo die App neu installieren (vorher Backup).
 
 ## Bekannte Fehler
 - keine offenen. Behoben am 15.12.2026: Bei sehr schnellem Feldwechsel landete eine Zahl im falschen Feld (Test im Durchlauf).

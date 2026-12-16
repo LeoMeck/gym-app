@@ -47,9 +47,11 @@ html[data-thema='hell'] {
 }
 
 @layer base {
-/* Installiert gibt es keine Browserleisten: 100vh ist dort die volle Höhe und ändert sich nicht. Im Browser zählt der sichtbare Teil. */
-:root { --app-h: 100dvh; --koerper-hell: #30303c; --koerper-dunkel: #1d1d26; --koerper-neben: #3a3a48; }
-@media (display-mode: standalone) { :root { --app-h: 100vh; } }
+/* --app-h: sichtbare Höhe, in der installierten App gemessen (src/ui/rahmen.tsx).
+   --oben: iOS 27 zeichnet unter der Statusleiste noch rund 35 pt weit unscharf (WebKit-Fehler 332418), Inhalte beginnen erst darunter.
+   --unten: Platz für den Home-Balken. Ist die App zu kurz, liegt unter ihr schon ein leerer Streifen, dann entfällt er. */
+:root { --app-h: 100dvh; --oben: calc(env(safe-area-inset-top) + max(1.25rem, min(env(safe-area-inset-top), 36px))); --unten: env(safe-area-inset-bottom); --koerper-hell: #30303c; --koerper-dunkel: #1d1d26; --koerper-neben: #3a3a48; }
+:root[data-kurz] { --unten: max(0px, env(safe-area-inset-bottom) - env(safe-area-inset-top)); }
 html { color-scheme: dark; background: var(--color-grund); color: var(--color-text); -webkit-text-size-adjust: 100%; height: 100%; overflow: hidden; }
 body { font-family: var(--font-sans); margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; line-height: 1.4; }
 button { touch-action: manipulation; user-select: none; -webkit-user-select: none; }
@@ -57,19 +59,19 @@ input, textarea, select { font-size: max(1rem, 16px); }
 input[type='number']::-webkit-inner-spin-button { appearance: none; }
 :focus-visible { outline: 2px solid var(--color-akzent); outline-offset: 2px; }
 h1, h2, h3 { text-wrap: balance; }
-#root { position: relative; height: var(--app-h); overflow: hidden; transform: translateZ(0); }
+/* clip statt hidden: Der Rahmen lässt sich dann auch durch Fokus oder Tastatur nicht verschieben. */
+#root { position: relative; height: var(--app-h); overflow: hidden; overflow: clip; transform: translateZ(0); }
+body { overflow: clip; }
+/* iOS startet installierte Apps um die Statusleiste zu kurz. Mit 100vh an der Wurzel wächst das Fenster auf die volle Höhe
+   (gemessen in github.com/LivingSparks10/ios-pwa-status-bar-gap). Klappt das nicht, bleibt --app-h beim sichtbaren Teil. */
+@media (display-mode: standalone), (display-mode: fullscreen) { html, body { height: 100vh; } }
 }
 
-/* Weicher Übergang hinter Uhrzeit und Akku. Endet mit dem Statusbereich, damit Überschriften scharf bleiben. */
+/* Weicher Übergang hinter Uhrzeit und Akku, ohne eigene Unschärfe. iOS passt die Schriftfarbe dort selbst an. */
 .statusschleier {
   position: absolute; inset: 0 0 auto; z-index: 5; pointer-events: none; height: env(safe-area-inset-top);
   background: linear-gradient(to bottom, var(--color-grund) 35%, transparent);
-  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
-  -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent); mask-image: linear-gradient(to bottom, #000 45%, transparent);
 }
-
-/* iOS zeigt Uhrzeit und Akku in dieser Einbindung immer weiß, deshalb braucht der helle Modus dort einen dunklen Verlauf. */
-[data-thema='hell'] .statusschleier { z-index: 30; background: linear-gradient(to bottom, rgb(20 20 30 / 0.72) 60%, rgb(20 20 30 / 0)); -webkit-mask-image: none; mask-image: none; }
 
 @keyframes auf { from { opacity: 0; transform: translateY(8px); } }
 @keyframes hoch { from { transform: translateY(100%); } }

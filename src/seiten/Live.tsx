@@ -75,7 +75,7 @@ export default function Live() {
   })
 
   if (s.pausiertSeit) return (
-    <div className="mx-auto flex min-h-(--app-h) max-w-xl flex-col justify-end gap-4 px-5 pb-[calc(env(safe-area-inset-bottom)+2rem)]">
+    <div className="mx-auto flex min-h-(--app-h) max-w-xl flex-col justify-end gap-4 px-5 pb-[calc(var(--unten)+2rem)]">
       <div className="mb-auto mt-[28dvh] text-center"><p className="text-grau">{s.tagName}</p><h1 className="text-4xl font-bold">Pausiert</h1><p className="mt-2 text-2xl text-grau"><Dauer s={s} /></p></div>
       <Knopf icon={Play} onClick={() => void tue(() => repo.setzeFort(s.id))}>Weiter trainieren</Knopf>
       <Knopf art="neben" onClick={() => gehe('dashboard')}>Zum Dashboard</Knopf>
@@ -91,7 +91,7 @@ export default function Live() {
   const kopfKnopf = 'grid size-11 shrink-0 place-items-center rounded-full bg-karte2'
   return (
     <div className="mx-auto max-w-xl px-4 pb-[21rem]">
-      <header className="sticky top-0 z-10 -mx-4 bg-grund/95 px-4 pb-2 pt-[calc(env(safe-area-inset-top)+0.5rem)] backdrop-blur">
+      <header className="sticky top-0 z-10 -mx-4 bg-grund/95 px-4 pb-2 pt-(--oben) backdrop-blur">
         <div className="flex items-center gap-2">
           <button className={kopfKnopf} aria-label="Zum Dashboard, Training läuft weiter" onClick={() => gehe('dashboard')}><ChevronLeft size={22} /></button>
           <div className="min-w-0 flex-1 text-center"><p className="truncate font-semibold leading-tight">{s.tagName}{s.deload && <span className="text-bernstein"> · Deload</span>}</p><p className="text-grau"><Dauer s={s} /></p></div>
@@ -140,7 +140,7 @@ export default function Live() {
         </div>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-rand bg-blatt px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-2">
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-rand bg-blatt px-4 pb-[calc(var(--unten)+0.75rem)] pt-2">
         <div className="mx-auto flex max-w-xl flex-col gap-2">
           {einst.pausentimer && timerGross && timer.rest !== null && (
             <div className="flex items-center gap-1 rounded-2xl bg-karte2 px-1">

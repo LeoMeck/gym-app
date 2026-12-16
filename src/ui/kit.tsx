@@ -35,7 +35,7 @@ export async function tue(f: () => Promise<unknown> | void): Promise<boolean> {
 export function Meldungen() {
   const m = useSyncExternalStore((f) => { hoerer.add(f); return () => hoerer.delete(f) }, () => meldungen)
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-0 z-50 flex flex-col items-center gap-2 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)]" role="status" aria-live="polite">
+    <div className="pointer-events-none fixed inset-x-0 top-0 z-50 flex flex-col items-center gap-2 px-4 pt-(--oben)" role="status" aria-live="polite">
       {m.map((x) => <div key={x.id} className={cx('auf max-w-md rounded-2xl border px-4 py-3 shadow-xl', x.art === 'fehler' ? 'border-rot/50 bg-rotkarte' : 'border-rand bg-karte2')}>{x.text}</div>)}
     </div>
   )
@@ -44,7 +44,7 @@ export function Meldungen() {
 // ---------- Bausteine ----------
 export function Seite({ titel, ober, rechts, children, zurueck }: { titel: string; ober?: string; rechts?: ReactNode; children: ReactNode; zurueck?: string }) {
   return (
-    <div className="auf mx-auto max-w-xl px-4 pb-32 pt-[calc(env(safe-area-inset-top)+1.25rem)]">
+    <div className="auf mx-auto max-w-xl px-4 pb-32 pt-(--oben)">
       {zurueck && <button onClick={() => gehe(zurueck)} className="-ml-2 flex min-h-11 items-center gap-1 pr-4 text-akzent"><ChevronRight className="rotate-180" size={22} />Zurück</button>}
       <header className="mb-5 flex items-end justify-between gap-3">
         <div className="min-w-0">{ober && <p className="text-grau">{ober}</p>}<h1 className="text-3xl font-bold leading-tight">{titel}</h1></div>
@@ -160,18 +160,18 @@ export function Sheet({ titel, onClose, children, hoch }: { titel: string; onClo
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const vorher = document.activeElement as HTMLElement | null
-    ref.current?.focus()
+    ref.current?.focus({ preventScroll: true })
     const loese = sperreRollen()
     const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     addEventListener('keydown', k)
-    return () => { loese(); removeEventListener('keydown', k); vorher?.focus?.() }
+    return () => { loese(); removeEventListener('keydown', k); vorher?.focus?.({ preventScroll: true }) }
     // eslint-disable-next-line
   }, [])
   return (
     <div className="fixed inset-0 z-40 flex flex-col justify-end bg-black/65" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={ref} tabIndex={-1} role="dialog" aria-modal aria-labelledby={id} className={cx('hoch mx-auto flex w-full max-w-xl flex-col rounded-t-[1.75rem] border border-b-0 border-rand bg-blatt outline-none', hoch ? 'h-[88dvh]' : 'max-h-[88dvh]')}>
+      <div ref={ref} tabIndex={-1} role="dialog" aria-modal aria-labelledby={id} className={cx('hoch mx-auto flex w-full max-w-xl flex-col rounded-t-[1.75rem] border border-b-0 border-rand bg-blatt outline-none', hoch ? 'h-[86%]' : 'max-h-[86%]')}>
         <div className="flex items-center justify-between gap-3 px-5 pb-2 pt-4"><h2 id={id} className="text-xl font-bold">{titel}</h2><button aria-label="Schließen" onClick={onClose} className="grid size-11 shrink-0 place-items-center rounded-full bg-karte2"><X size={20} /></button></div>
-        <div className="flex flex-col gap-4 overflow-y-auto overscroll-contain px-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] pt-2">{children}</div>
+        <div className="flex flex-col gap-4 overflow-y-auto overscroll-contain px-5 pb-[calc(var(--unten)+1.25rem)] pt-2">{children}</div>
       </div>
     </div>
   )
