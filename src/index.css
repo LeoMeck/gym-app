@@ -62,6 +62,7 @@ h1, h2, h3 { text-wrap: balance; }
 /* clip statt hidden: Der Rahmen lässt sich dann auch durch Fokus oder Tastatur nicht verschieben. */
 #root { position: relative; height: var(--app-h); overflow: hidden; overflow: clip; transform: translateZ(0); }
 body { overflow: clip; }
+html[data-dialog] #rollbereich { overflow-y: hidden; }
 /* iOS startet installierte Apps um die Statusleiste zu kurz. Mit 100vh an der Wurzel wächst das Fenster auf die volle Höhe
    (gemessen in github.com/LivingSparks10/ios-pwa-status-bar-gap). Klappt das nicht, bleibt --app-h beim sichtbaren Teil. */
 @media (display-mode: standalone), (display-mode: fullscreen) { html, body { height: 100vh; } }

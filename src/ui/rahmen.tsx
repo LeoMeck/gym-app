@@ -5,13 +5,16 @@ import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 
 const ID = 'rollbereich'
 export const nachOben = () => document.getElementById(ID)?.scrollTo(0, 0)
-/** Hält den Inhalt fest, solange ein Dialog offen ist. Gibt die Funktion zum Lösen zurück. */
+let offen = 0
+/**
+ * Hält den Inhalt fest, solange mindestens ein Dialog offen ist. Gibt die Funktion zum Lösen zurück.
+ * Gezählt statt gemerkt, weil mehrere Dialoge in beliebiger Reihenfolge schließen können.
+ */
 export function sperreRollen(): () => void {
-  const r = document.getElementById(ID)
-  if (!r) return () => {}
-  const alt = r.style.overflowY
-  r.style.overflowY = 'hidden'
-  return () => { r.style.overflowY = alt }
+  const setze = () => document.documentElement.toggleAttribute('data-dialog', offen > 0)
+  let aktiv = true
+  offen++; setze()
+  return () => { if (aktiv) { aktiv = false; offen--; setze() } }
 }
 
 const tippt = () => { const a = document.activeElement; return a instanceof HTMLInputElement || a instanceof HTMLTextAreaElement }

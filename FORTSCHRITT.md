@@ -43,6 +43,7 @@
 - Beobachten: Der Schritt Pausentimer im Durchlauf schlug vor dieser Korrektur einmal fehl, danach in 10 Läufen nicht mehr. Wahrscheinlich dieselbe Ursache, nicht bewiesen.
 
 ## Technik-Notizen
+- Scroll-Sperre hinter Dialogen wird gezählt (`sperreRollen` in `src/ui/rahmen.tsx`). Vorher blieb die Seite gesperrt, wenn zwei Dialoge gleichzeitig schlossen (von Leo am 16.12.2026 gemeldet). Der Durchlauf prüft nach jedem Schritt, ob die Seite scrollt.
 - `useLiveQuery` immer aus `src/db/live.ts` nehmen, nie direkt aus `dexie-react-hooks`. Sonst bleibt die Anzeige nach dem Speichern auf dem alten Stand (Fehler in v2 gefunden, Test vorhanden).
 - Node.js und Git liegen unter `C:\Program Files\nodejs` und `C:\Program Files\Git\cmd`.
 - Starten: `npm run dev`. Prüfen vor jedem Commit: `npm test`, `npm run build` (enthält `tsc --noEmit`).
