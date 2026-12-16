@@ -13,7 +13,12 @@
 
 ## Nächster Schritt
 - Online seit 15.12.2026: https://leomeck.github.io/gym-app/ (Repository https://github.com/LeoMeck/gym-app, öffentlich, von Leo freigegeben). Jeder Push auf main prüft und veröffentlicht automatisch.
-- Leo testet jetzt mit `docs/testliste-iphone-v1.md`.
+- Stand 16.12.2026: Alle 77 Tests und der automatische Durchlauf waren beim letzten Code-Stand grün.
+- Reihenfolge ab hier:
+  1. Leo testet auf dem iPhone mit `docs/testliste-iphone-v1.md` und meldet Fehler und Wünsche (noch keine Rückmeldung da).
+  2. Claude behebt sie: zuerst ein Test, der den Fehler zeigt, dann die Korrektur. Vor dem Push Leo sagen, was veröffentlicht wird.
+  3. Wenn v1 passt, legt Leo `docs/v2.md` ab und sagt „Starte v2“. Vorher nichts von v2 bauen.
+- Lokale Commits, die nur Notizen ändern, können noch ungepusht sein. Sie gehen mit der nächsten Korrektur mit.
 
 ## Fehlt noch / Einschränkungen
 - Stimmungsbilder aus der Design-Referenz sind durch Verläufe ersetzt.
