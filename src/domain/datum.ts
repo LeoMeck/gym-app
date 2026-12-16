@@ -14,4 +14,12 @@ export const vorTagen = (iso: string, jetzt = new Date()): string => {
 }
 
 /** Begrüßung nach der Uhrzeit des Geräts. */
+export const WOCHENTAGE = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'] as const
+/** 0 = Montag bis 6 = Sonntag */
+export const wochentag = (d: Date): number => (d.getDay() + 6) % 7
+/** Nächster fester Trainingstag als JJJJ-MM-TT, ohne feste Tage null. Ist heute schon trainiert, zählt erst morgen. */
+export const naechsterTermin = (tage: number[], heute: Date, heuteErledigt: boolean): string | null => {
+  for (let i = heuteErledigt ? 1 : 0; i <= 7; i++) { const t = plusTage(tagStr(heute), i); if (tage.includes(wochentag(ausTag(t)))) return t }
+  return null
+}
 export const gruss = (d = new Date()): string => { const h = d.getHours(); return h >= 5 && h < 12 ? 'Guten Morgen' : h >= 12 && h < 18 ? 'Guten Tag' : 'Guten Abend' }

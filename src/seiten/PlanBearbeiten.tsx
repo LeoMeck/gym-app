@@ -24,7 +24,7 @@ export default function PlanBearbeiten() {
   const plan = d.plan.plan
   const setze = (f: (x: EntwurfTag[]) => void) => { setTage((alt) => { const n = structuredClone(alt!); f(n); return n }); setGeaendert(true) }
   const aendere = (t: number, u: number, x: Partial<EntwurfUebung>) => setze((n) => { Object.assign(n[t].uebungen[u], x) })
-  const ziel = wochenZiel(e)
+  const ziel = wochenZiel(e, tage.length)
   const speichern = () => void tue(async () => { await speicherePlan({ name: plan.name, splitId: plan.splitId, tage, level: e.level }, plan); melde('Plan gespeichert.'); gehe('training', true) })
   const u = edit && tage[edit[0]].uebungen[edit[1]]
   return (

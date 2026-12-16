@@ -24,7 +24,8 @@ export const QUELLE: Record<string, Quelle> = Object.fromEntries(QUELLEN.map((q)
 
 export const PRAXISREGELN: { titel: string; text: string }[] = [
   { titel: 'Auswahl der Aufteilungen', text: 'Welche Aufteilungen je Tageszahl angeboten werden, ist aus den Studien zu Volumen und Frequenz abgeleitet, aber nicht direkt getestet.' },
-  { titel: 'Wochensätze je Level', text: 'Anfänger 8, Fortgeschrittene 12, Erfahrene 16 Sätze pro Muskel (mit Priorität 11/16/20, „weniger“ 4/5/6). Bauch, Waden und Gesäß haben ohne Priorität kleinere Ziele. Nur für Fitness oder Gewicht halten: ein Viertel weniger.' },
+  { titel: 'Wochensätze je Level', text: 'Angestrebt sind 8 (Anfänger), 12 (Fortgeschritten) oder 16 (Erfahren) Sätze pro Muskel, bei hoher Priorität 11/16/20, zur Erhaltung 4/5/6. Der Zielbereich reicht von zwei Dritteln bis zum Anderthalbfachen davon, höchstens 24. Bauch, Waden und Gesäß haben ohne Priorität kleinere Ziele. Nur für Fitness oder Gewicht halten: ein Viertel weniger. Die Studien stützen die Richtung und den Bereich um 10 bis 20 Sätze, nicht die genauen Grenzen.' },
+  { titel: 'Wochensätze bei wenig Zeit', text: 'Passt das übliche Volumen nicht in deine Zeit, sinkt die Untergrenze mit, höchstens auf die Hälfte. Grundlage sind 3,7 Minuten pro Satz. Mehr Sätze bringen meist mehr Aufbau, aber mit abnehmendem Zusatznutzen (Pelland 2026).' },
   { titel: 'Höchstens 10 direkte Sätze pro Muskel und Einheit', text: 'Verteilt das Volumen und hält die Satzqualität hoch.' },
   { titel: 'Wiederholungsbereiche', text: 'Grundübungen 6–10 oder 8–12, Isolation 10–15, Maximalkraft 3–6, Kraftausdauer 12–20 und 15–25. Die Richtung ist belegt, die genauen Grenzen sind gesetzt.' },
   { titel: 'Pausen über 90 Sekunden', text: 'Grundübungen 150 s, schwere Kraftsätze 180 s.' },

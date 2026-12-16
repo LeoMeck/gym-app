@@ -1,5 +1,4 @@
 // Alle Lese- und Schreibvorgänge der App. Jede Änderung wird sofort gespeichert.
-import { STANDARD_GERAETE } from '../data/geraete'
 import { UEBUNG } from '../data/uebungen'
 import { montag } from '../domain/datum'
 import { blockInfo, deloadVorgabe, type BlockInfo } from '../domain/deload'
@@ -20,10 +19,10 @@ export class AppFehler extends Error {}
 export const PROFIL_ID = 'profil'
 export const STANDARD_EINSTELLUNGEN = { pausentimer: false, timerAutostart: true, timerTon: true, timerVibration: true }
 
-export async function speichereProfil(daten: ProfilDaten, ziele: Ziel[], geraete: string[]): Promise<void> {
+export async function speichereProfil(daten: ProfilDaten, ziele: Ziel[]): Promise<void> {
   const ok = profilDaten.safeParse(daten)
   if (!ok.success) throw new AppFehler(`Bitte prüfe deine Angaben: ${ok.error.issues[0].path.join(' ')}`)
-  await db.transaction('rw', db.profile, db.goals, db.user_equipment, async () => {
+  await db.transaction('rw', db.profile, db.goals, async () => {
     const alt = await db.profile.get(PROFIL_ID)
     await db.profile.put({ ...(ok.data as ProfilDaten), ...basis(PROFIL_ID), ...(alt ? { createdAt: alt.createdAt } : {}) })
     const alteZiele = await db.goals.toArray()
@@ -32,28 +31,20 @@ export async function speichereProfil(daten: ProfilDaten, ziele: Ziel[], geraete
       const aktiv = ziele.includes(z)
       if (!a || a.aktiv !== aktiv) await db.goals.put({ ...basis(`ziel-${z}`), ...(a ? { createdAt: a.createdAt } : {}), ziel: z, aktiv })
     }
-    const alteG = await db.user_equipment.toArray()
-    for (const g of new Set([...alteG.map((x) => x.geraetId), ...geraete])) {
-      const a = alteG.find((x) => x.geraetId === g)
-      const vorhanden = geraete.includes(g)
-      if (!a || a.vorhanden !== vorhanden) await db.user_equipment.put({ ...basis(`geraet-${g}`), ...(a ? { createdAt: a.createdAt } : {}), geraetId: g, vorhanden })
-    }
   })
 }
 
-export interface ProfilVoll { profil: Profil; ziele: Ziel[]; geraete: string[] }
+export interface ProfilVoll { profil: Profil; ziele: Ziel[] }
 export async function ladeProfil(): Promise<ProfilVoll | null> {
   const profil = await db.profile.get(PROFIL_ID)
   if (!profil) return null
-  const g = await db.user_equipment.toArray()
   return {
     profil,
     ziele: (await db.goals.toArray()).filter((z) => z.aktiv).map((z) => z.ziel).sort((a, b) => ZIELE.indexOf(a) - ZIELE.indexOf(b)),
-    geraete: g.length ? g.filter((x) => x.vorhanden).map((x) => x.geraetId) : STANDARD_GERAETE,
   }
 }
-export const planEingabe = ({ profil: p, ziele, geraete }: { profil: ProfilDaten; ziele: Ziel[]; geraete: string[] }): PlanEingabe => ({
-  level: p.level, ziele, minuten: p.minutenProEinheit, geraete, prioritaeten: p.prioritaeten, verletzungen: p.verletzungen,
+export const planEingabe = ({ profil: p, ziele }: { profil: ProfilDaten; ziele: Ziel[] }): PlanEingabe => ({
+  level: p.level, ziele, minuten: p.minutenProEinheit, prioritaeten: p.prioritaeten, verletzungen: p.verletzungen,
   gemieden: p.gemieden, bevorzugt: p.bevorzugt, erfahrungMaschinen: p.erfahrungMaschinen, erfahrungFrei: p.erfahrungFrei,
 })
 
@@ -128,7 +119,9 @@ export async function passeDeloadAn(planId: string, deloadMontag: string, art: D
 export async function fertigeSessions(): Promise<Session[]> {
   return (await db.sessions.where('status').equals('fertig').toArray()).sort((a, b) => b.startedAt.localeCompare(a.startedAt))
 }
-export async function ladeBlock(plan: Plan, heute = new Date()): Promise<BlockInfo> {
+/** null, wenn keine Deload-Wochen gewünscht sind */
+export async function ladeBlock(plan: Plan, heute = new Date()): Promise<BlockInfo | null> {
+  if ((await db.profile.get(PROFIL_ID))?.deload === false) return null
   return blockInfo(plan, (await fertigeSessions()).map((s) => new Date(s.startedAt)), heute)
 }
 /** Der Tag nach dem zuletzt beendeten Training dieses Plans. */
@@ -180,7 +173,7 @@ export async function starteTraining(p: PlanVoll, tagIndex: number, heute = new 
   const tag = p.tage[tagIndex]
   if (!tag) throw new AppFehler('Dieser Trainingstag existiert nicht mehr.')
   const block = await ladeBlock(p.plan, heute)
-  const deload = block.phase === 'deload'
+  const deload = block?.phase === 'deload'
   return db.transaction('rw', [db.sessions, db.session_exercises, db.session_sets, db.exercise_settings], async () => {
     if (await laufendeSession()) throw new AppFehler('Es läuft schon ein Training. Beende es zuerst.')
     const s: Session = {
@@ -190,7 +183,7 @@ export async function starteTraining(p: PlanVoll, tagIndex: number, heute = new 
     await db.sessions.add(s)
     for (const [i, u] of tag.uebungen.entries()) {
       const v: Vorgabe = { saetze: u.saetze, wdhMin: u.wdhMin, wdhMax: u.wdhMax, rir: u.rir, pauseSek: u.pauseSek }
-      const x = await baueUebung(s.id, i, u.uebungId, deload ? deloadVorgabe(v) : v, { deload, deloadNaechsteWoche: block.wochenBisDeload === 1 })
+      const x = await baueUebung(s.id, i, u.uebungId, deload ? deloadVorgabe(v) : v, { deload, deloadNaechsteWoche: block?.wochenBisDeload === 1 })
       await db.session_exercises.add(x.uebung)
       await db.session_sets.bulkAdd(x.saetze)
     }

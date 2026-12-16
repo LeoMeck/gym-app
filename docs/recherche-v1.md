@@ -28,3 +28,10 @@ Stand: 15.12.2026. Titel, Autoren, Jahr und DOI aller Quellen stehen in `src/dat
 | Deload nach | 8 Wochen | 6 Wochen | 5 Wochen |
 
 Aufteilungen: `src/data/splits.ts`. Weitere Praxisregeln: `PRAXISREGELN` in `src/data/quellen.ts`.
+
+## Nachtrag v1.1 (16.12.2026)
+
+- **Wochensätze als Bereich statt fester Zahl:** angestrebt 8/12/16 Sätze (Anfänger/Fortgeschritten/Erfahren), Bereich von zwei Dritteln bis zum Anderthalbfachen, höchstens 24. Richtung gestützt durch ACSM 2026 (ab etwa 10), Baz-Valle 2022 (12–20) und Pelland 2026 (abnehmender Zusatznutzen). Die genauen Grenzen sind Praxisregel.
+- **Wenig Zeit:** Untergrenze sinkt mit der verfügbaren Zeit, höchstens auf die Hälfte. Eine belegte Mindestzahl wurde in der Recherche nicht gefunden, deshalb Praxisregel.
+- **Wirkung** (Muskelaufbau, alle Muskeln normal, je 14 Pläne), Pläne mit Warnung vorher → nachher, Anfänger / Fortgeschritten / Erfahren: 45 min 9/14/14 → 4/7/7, 60 min 7/9/14 → 0/3/3, 75 min 2/7/9 → 0/2/2, 90 min 2/7/7 → 0/0/2.
+- **Geschätztes 10RM:** Gewicht × (30 + Wiederholungen) / 40 (Epley, umgerechnet auf 10). Nuzzo 2024 zeigt: Die Beziehung hängt kaum von Alter, Geschlecht oder Trainingsstand ab, aber von der Übung, und sie schwankt zwischen Personen. Deshalb immer als Schätzung gekennzeichnet.

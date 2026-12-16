@@ -3,7 +3,7 @@ import { CalendarClock, Check, CircleCheck, Clock, Database, Dumbbell, Layers, P
 import { useState } from 'react'
 import { backupStatus } from '../db/backup'
 import { aktiverPlan, fertigeSessions, ladeBlock, ladeProfil, laufendeSession, naechsterTagIndex, passeDeloadAn, starteTraining, werteAus } from '../db/repo'
-import { datumKurz, gruss, montag, plusTage, tagAnzeige, tagStr, vorTagen } from '../domain/datum'
+import { ausTag, datumKurz, gruss, montag, naechsterTermin, plusTage, tagAnzeige, tagStr, vorTagen, WOCHENTAGE, wochentag } from '../domain/datum'
 import type { BlockInfo } from '../domain/deload'
 import { tagMinuten } from '../domain/planer'
 import { MUSKEL_NAME, ZIEL_NAME, type Plan } from '../domain/types'
@@ -52,6 +52,8 @@ export default function Dashboard() {
   const soll = plan?.tage.length ?? profil.tageProWoche
   const heute = tagStr(new Date())
   const tag = plan?.tage[d.index]
+  const termin = naechsterTermin(profil.wochentage, new Date(), tage.has(heute))
+  const wann = termin && (termin === plusTage(heute, 1) ? 'morgen' : WOCHENTAGE[wochentag(ausTag(termin))])
   return (
     <div className="auf mx-auto max-w-xl pb-28">
       <header className="relative overflow-hidden bg-[linear-gradient(180deg,#191a33_0%,#1a1522_55%,var(--color-grund)_100%)] px-5 pb-4 pt-[calc(env(safe-area-inset-top)+1.25rem)]">
@@ -66,7 +68,7 @@ export default function Dashboard() {
             <Ring anteil={erledigt / soll} text={`${erledigt}/${soll}`} label={`${erledigt} von ${soll} Trainings diese Woche`} groesse={76} />
           </div>
           <div className="mt-4 grid grid-cols-7 text-center" aria-label="Trainingstage dieser Woche">
-            {woche.map((t, i) => <div key={t} className="flex flex-col items-center gap-1"><span className={cx('text-[0.85rem]', t === heute ? 'font-bold text-text' : 'text-grau')}>{['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'][i]}</span><span className={cx('grid size-7 place-items-center rounded-full', tage.has(t) ? 'bg-akzent text-black' : cx('border-2', t === heute ? 'border-akzent' : 'border-rand'))}>{tage.has(t) && <Check size={16} strokeWidth={3} aria-label="trainiert" />}</span></div>)}
+            {woche.map((t, i) => <div key={t} className="flex flex-col items-center gap-1"><span className={cx('text-[0.85rem]', t === heute ? 'font-bold text-text' : 'text-grau')}>{['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'][i]}</span><span className={cx('grid size-7 place-items-center rounded-full', tage.has(t) ? 'bg-akzent text-black' : cx('border-2', t === heute ? 'border-akzent' : 'border-rand'))}>{tage.has(t) && <Check size={16} strokeWidth={3} aria-label="trainiert" />}{!tage.has(t) && profil.wochentage.includes(i) && <span className="size-2 rounded-full bg-akzent" role="img" aria-label="geplant" />}</span></div>)}
           </div>
         </Karte>
 
@@ -79,7 +81,7 @@ export default function Dashboard() {
           <Karte className="bg-[radial-gradient(ellipse_at_100%_0%,#25203f_0%,var(--color-karte)_60%)]">
             <div className="flex gap-3">
               <IconKreis icon={Dumbbell} />
-              <div className="min-w-0"><p className="text-[0.95rem] text-grau">{tage.has(heute) ? 'Heute erledigt. Als Nächstes' : 'Heute auf dem Plan'}</p><p className="text-2xl font-bold leading-tight">{tag.name}</p>{tag.muskeln.length <= 5 && <p className="text-[0.95rem] text-grau">{tag.muskeln.map((m) => MUSKEL_NAME[m]).join(' · ')}</p>}</div>
+              <div className="min-w-0"><p className="text-[0.95rem] text-grau">{tage.has(heute) ? `Heute erledigt. Als Nächstes${wann ? `, ${wann}` : ''}` : !termin || termin === heute ? 'Heute auf dem Plan' : `Nächstes Training, ${wann}`}</p><p className="text-2xl font-bold leading-tight">{tag.name}</p>{tag.muskeln.length <= 5 && <p className="text-[0.95rem] text-grau">{tag.muskeln.map((m) => MUSKEL_NAME[m]).join(' · ')}</p>}</div>
             </div>
             <p className="my-3 flex flex-wrap gap-x-5"><span className="flex items-center gap-1.5"><Clock size={17} aria-hidden />ca. {tagMinuten(tag.uebungen)} min</span><span className="flex items-center gap-1.5"><Layers size={17} aria-hidden />{tag.uebungen.reduce((n, u) => n + u.saetze, 0)} Sätze</span>{block?.phase === 'deload' && <span className="text-bernstein">Deload: etwa halb so viel</span>}</p>
             <Knopf icon={Play} onClick={() => starte(() => starteTraining(plan, d.index))}>Training starten</Knopf>

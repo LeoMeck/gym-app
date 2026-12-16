@@ -1,21 +1,21 @@
 // Formularabschnitte, die Onboarding und Profil gemeinsam nutzen.
 import { useState } from 'react'
-import { GERAETE, STANDARD_GERAETE } from '../data/geraete'
 import { UEBUNG } from '../data/uebungen'
 import { planEingabe } from '../db/repo'
+import { WOCHENTAGE } from '../domain/datum'
 import { LEVEL_TEXT, levelVorschlag } from '../domain/level'
 import { LEVEL_NAME, MUSKEL_NAME, MUSKELN, REGION_NAME, REGIONEN, ZIEL_NAME, ZIELE, type Erfahrung, type Level, type Prioritaet, type ProfilDaten, type Ziel } from '../domain/types'
 import { Chip, cx, eingabeStil, Feld, Karte, Knopf, Segment, ZahlFeld } from '../ui/kit'
 import { QuellenLinks, UebungWaehlen } from '../ui/uebung'
 
 /** Während der Eingabe dürfen Zahlen fehlen. */
-export type Entwurf = { [K in keyof ProfilDaten]: ProfilDaten[K] extends number ? number | null : ProfilDaten[K] } & { ziele: Ziel[]; geraete: string[] }
+export type Entwurf = { [K in keyof ProfilDaten]: ProfilDaten[K] extends number ? number | null : ProfilDaten[K] } & { ziele: Ziel[] }
 export const LEER: Entwurf = {
   name: 'Leo', alter: null, geschlecht: 'maennlich', groesseCm: null, gewichtKg: null, koerperfett: null, trainingsMonate: null, regelmaessigkeit: 'meist', pauseMonate: 0,
-  level: 'anfaenger', erfahrungMaschinen: 'etwas', erfahrungFrei: 'etwas', tageProWoche: 3, minutenProEinheit: 60,
-  prioritaeten: Object.fromEntries(MUSKELN.map((m) => [m, 'normal'])) as Entwurf['prioritaeten'], verletzungen: [], verletzungText: '', gemieden: [], bevorzugt: [], ziele: ['muskelaufbau'], geraete: STANDARD_GERAETE,
+  level: 'anfaenger', erfahrungMaschinen: 'etwas', erfahrungFrei: 'etwas', tageProWoche: 3, minutenProEinheit: 60, wochentage: [], deload: true,
+  prioritaeten: Object.fromEntries(MUSKELN.map((m) => [m, 'normal'])) as Entwurf['prioritaeten'], verletzungen: [], verletzungText: '', gemieden: [], bevorzugt: [], ziele: ['muskelaufbau'],
 }
-export const alsDaten = (e: Entwurf) => { const { ziele, geraete, ...p } = e; return { daten: p as ProfilDaten, ziele, geraete } }
+export const alsDaten = (e: Entwurf) => { const { ziele, ...p } = e; return { daten: p as ProfilDaten, ziele } }
 type P = { e: Entwurf; set: (x: Partial<Entwurf>) => void }
 const wechsle = <T,>(xs: T[], x: T) => (xs.includes(x) ? xs.filter((y) => y !== x) : [...xs, x])
 
@@ -68,19 +68,16 @@ function Zeit({ e, set }: P) {
   return <>
     <Feld label="Trainingstage pro Woche"><Segment label="Trainingstage pro Woche" wert={e.tageProWoche} optionen={[2, 3, 4, 5, 6].map((n) => [n, String(n)])} onChange={(tageProWoche) => set({ tageProWoche })} /></Feld>
     <Feld label="Zeit pro Einheit" hinweis="Mit Aufwärmen, ohne Umziehen."><div className="flex flex-wrap gap-2">{[30, 45, 60, 75, 90, 120].map((n) => <Chip key={n} an={e.minutenProEinheit === n} onClick={() => set({ minutenProEinheit: n })}>{n} min</Chip>)}</div></Feld>
-  </>
-}
-function Geraete({ e, set }: P) {
-  return <>
-    <p className="text-grau">Ein typisches deutsches Gym ist vorausgewählt. Wähle ab, was bei dir fehlt.</p>
-    <div className="flex gap-2"><Knopf klein art="neben" onClick={() => set({ geraete: STANDARD_GERAETE })}>Standard</Knopf><Knopf klein art="neben" onClick={() => set({ geraete: GERAETE.map((g) => g.id) })}>Alle</Knopf><Knopf klein art="neben" onClick={() => set({ geraete: [] })}>Keine</Knopf></div>
-    {[...new Set(GERAETE.map((g) => g.gruppe))].map((gr) => <Feld key={gr} label={gr}><div className="flex flex-wrap gap-2">{GERAETE.filter((g) => g.gruppe === gr).map((g) => <Chip key={g.id} an={e.geraete.includes(g.id)} onClick={() => set({ geraete: wechsle(e.geraete, g.id) })}>{g.name}</Chip>)}</div></Feld>)}
+    <Feld label="Feste Trainingstage (optional)" hinweis={e.wochentage.length && e.wochentage.length !== e.tageProWoche ? `Du trainierst ${e.tageProWoche}× pro Woche, hast aber ${e.wochentage.length} ${e.wochentage.length === 1 ? 'Tag' : 'Tage'} gewählt. Das geht, das Dashboard zeigt dann nur diese Tage an.` : 'Das Dashboard zeigt dir dann den nächsten Termin. Du kannst trotzdem jeden Tag trainieren.'}>
+      <div className="grid grid-cols-7 gap-1.5">{WOCHENTAGE.map((w, i) => <button key={w} aria-label={w} aria-pressed={e.wochentage.includes(i)} onClick={() => set({ wochentage: wechsle(e.wochentage, i).sort((a, b) => a - b) })} className={cx('min-h-12 rounded-2xl border', e.wochentage.includes(i) ? 'border-akzent bg-akzent/15 font-semibold' : 'border-rand bg-karte text-grau')}>{w.slice(0, 2)}</button>)}</div>
+    </Feld>
+    <Feld label="Deload-Wochen" hinweis="Alle 5 bis 8 Wochen eine leichtere Woche, je nach Level. Der Nutzen ist nicht klar belegt, viele planen sie zur Erholung ein. Du kannst jede einzeln verschieben oder überspringen."><Segment label="Deload-Wochen" wert={e.deload ? 'ja' : 'nein'} optionen={[['ja', 'Ja'], ['nein', 'Nein']]} onChange={(x) => set({ deload: x === 'ja' })} /></Feld>
   </>
 }
 function Prioritaeten({ e, set }: P) {
-  const opt: [Prioritaet, string][] = [['weniger', 'Weniger'], ['normal', 'Normal'], ['prioritaet', 'Priorität']]
+  const opt: [Prioritaet, string][] = [['aus', 'Aus'], ['weniger', 'Erhalt'], ['normal', 'Normal'], ['prioritaet', 'Hoch']]
   return <>
-    <p className="text-grau">Priorität bedeutet mehr Wochensätze und ein Platz weiter vorn. „Weniger“ hält den Muskel nur.</p>
+    <p className="text-grau">„Hoch“ bringt mehr Wochensätze und einen Platz weiter vorn. „Erhalt“ hält den Muskel mit wenigen Sätzen. „Aus“ heißt: keine gezielten Übungen. Nebenbei arbeitet der Muskel trotzdem mit.</p>
     {MUSKELN.map((m) => <Feld key={m} label={MUSKEL_NAME[m]}><Segment label={MUSKEL_NAME[m]} wert={e.prioritaeten[m]} optionen={opt} onChange={(p) => set({ prioritaeten: { ...e.prioritaeten, [m]: p } })} /></Feld>)}
   </>
 }
@@ -93,7 +90,7 @@ function Einschraenkungen({ e, set }: P) {
 }
 function Vorlieben({ e, set }: P) {
   const [offen, setOffen] = useState<'bevorzugt' | 'gemieden' | null>(null)
-  const k = { ...planEingabe({ profil: alsDaten(e).daten, ziele: e.ziele, geraete: e.geraete }), gemieden: [] }
+  const k = { ...planEingabe({ profil: alsDaten(e).daten, ziele: e.ziele }), gemieden: [] }
   const block = (f: 'bevorzugt' | 'gemieden', label: string, hinweis: string) => (
     <Feld label={label} hinweis={hinweis}>
       <div className="flex flex-wrap gap-2">{e[f].map((id) => <Chip key={id} an onClick={() => set({ [f]: e[f].filter((x) => x !== id) })}>{UEBUNG[id].name}</Chip>)}</div>
@@ -112,8 +109,7 @@ export const ABSCHNITTE: { id: string; titel: string; C: (p: P) => React.ReactNo
   { id: 'erfahrung', titel: 'Deine Erfahrung', C: Erfahrungen, ok: (e) => e.trainingsMonate !== null && e.pauseMonate !== null },
   { id: 'ziele', titel: 'Deine Ziele', C: Ziele, ok: (e) => e.ziele.length > 0 },
   { id: 'zeit', titel: 'Tage und Zeit', C: Zeit, ok: () => true },
-  { id: 'geraete', titel: 'Dein Gym', C: Geraete, ok: () => true },
-  { id: 'prioritaeten', titel: 'Muskeln gewichten', C: Prioritaeten, ok: () => true },
+  { id: 'prioritaeten', titel: 'Muskeln gewichten', C: Prioritaeten, ok: (e) => MUSKELN.some((m) => e.prioritaeten[m] !== 'aus') },
   { id: 'einschraenkungen', titel: 'Einschränkungen', C: Einschraenkungen, ok: () => true },
   { id: 'vorlieben', titel: 'Übungen', C: Vorlieben, ok: () => true },
 ]

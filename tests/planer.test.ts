@@ -3,12 +3,12 @@ import { GERAET_NAME, STANDARD_GERAETE } from '../src/data/geraete'
 import { ALLE_SPLITS, SPLITS } from '../src/data/splits'
 import { UEBUNG, UEBUNGEN } from '../src/data/uebungen'
 import { QUELLE } from '../src/data/quellen'
-import { alternativen, erstellePlan, frequenz, planVarianten, sperrgrund, tagMinuten, wochenVolumen, type PlanEingabe } from '../src/domain/planer'
+import { alternativen, bewerte, erstellePlan, frequenz, planVarianten, sperrgrund, tagMinuten, wochenVolumen, wochenZiel, type PlanEingabe } from '../src/domain/planer'
 import { MUSKELN, REGIONEN, type Level, type Muskel, type Prioritaet } from '../src/domain/types'
 
 const prio = (p: Partial<Record<Muskel, Prioritaet>> = {}) => ({ ...Object.fromEntries(MUSKELN.map((m) => [m, 'normal'])), ...p }) as Record<Muskel, Prioritaet>
 const eingabe = (x: Partial<PlanEingabe> = {}): PlanEingabe => ({
-  level: 'fortgeschritten', ziele: ['muskelaufbau'], minuten: 75, geraete: STANDARD_GERAETE, prioritaeten: prio(),
+  level: 'fortgeschritten', ziele: ['muskelaufbau'], minuten: 75, prioritaeten: prio(),
   verletzungen: [], gemieden: [], bevorzugt: [], erfahrungMaschinen: 'viel', erfahrungFrei: 'etwas', ...x,
 })
 const alleIds = (p: { tage: { uebungen: { uebungId: string }[] }[] }) => p.tage.flatMap((t) => t.uebungen.map((u) => u.uebungId))
@@ -53,7 +53,7 @@ describe('Plan-Erstellung', () => {
   it('erreicht bei 4 Tagen und 75 Minuten die Wochenziele der großen Muskeln', () => {
     const p = erstellePlan(SPLITS[4][0], eingabe())
     const v = wochenVolumen(p.tage)
-    for (const m of ['brust', 'ruecken', 'quadrizeps', 'beinbeuger'] as Muskel[]) expect(v[m], m).toBeGreaterThanOrEqual(p.ziel[m] * 0.8)
+    for (const m of ['brust', 'ruecken', 'quadrizeps', 'beinbeuger'] as Muskel[]) expect(v[m], m).toBeGreaterThanOrEqual(p.ziel[m].min)
     expect(frequenz(p.tage).brust).toBe(2)
   })
   it('Beispiel: Ganzkörper mit Priorität auf Arme und Schultern', () => {
@@ -63,9 +63,9 @@ describe('Plan-Erstellung', () => {
     const b = wochenVolumen(p.tage)
     for (const m of ['bizeps', 'trizeps', 'schultern'] as Muskel[]) {
       expect(b[m], m).toBeGreaterThan(a[m])
-      expect(b[m], m).toBeGreaterThanOrEqual(p.ziel[m] * 0.75)
+      expect(b[m], m).toBeGreaterThanOrEqual(p.ziel[m].min)
       // Bei knapper Zeit werden priorisierte Muskeln besser versorgt als alle übrigen
-      for (const n of ['brust', 'ruecken', 'quadrizeps', 'beinbeuger', 'waden'] as Muskel[]) expect(b[m] / p.ziel[m]).toBeGreaterThan(b[n] / p.ziel[n])
+      for (const n of ['brust', 'ruecken', 'quadrizeps', 'beinbeuger', 'waden'] as Muskel[]) expect(b[m] / p.ziel[m].ziel).toBeGreaterThan(b[n] / p.ziel[n].ziel)
     }
     // Priorisierte Übungen stehen in jeder Einheit in der vorderen Hälfte
     for (const t of p.tage) {
@@ -74,7 +74,7 @@ describe('Plan-Erstellung', () => {
       expect(i).toBeLessThanOrEqual(1)
     }
   })
-  it('„weniger“ senkt das direkte Volumen', () => {
+  it('Erhaltung senkt das direkte Volumen', () => {
     const direkt = (p: ReturnType<typeof erstellePlan>) => p.tage.flatMap((t) => t.uebungen).filter((x) => UEBUNG[x.uebungId].primaer.includes('quadrizeps')).reduce((n, x) => n + x.saetze, 0)
     expect(direkt(erstellePlan(SPLITS[4][0], eingabe({ prioritaeten: prio({ quadrizeps: 'weniger' }) })))).toBeLessThan(direkt(erstellePlan(SPLITS[4][0], eingabe())))
   })
@@ -88,15 +88,57 @@ describe('Plan-Erstellung', () => {
     expect(e?.nach).toBe('brustpresse')
     expect(e?.grund).toContain('Schulter')
   })
-  it('Zeitlimit: warnt, wenn die Zeit nicht reicht', () => {
+  it('Zeitlimit: sagt, wenn die Zeit nicht für das übliche Volumen reicht', () => {
     const p = erstellePlan(SPLITS[2][0], eingabe({ level: 'erfahren', minuten: 30 }))
-    expect(p.hinweise.some((h) => h.typ === 'warnung' && h.text.includes('30 Minuten'))).toBe(true)
+    expect(p.hinweise.some((h) => h.text.includes('30 Minuten'))).toBe(true)
   })
-  it('nutzt nur vorhandene Geräte, auch ganz ohne', () => {
-    for (const geraete of [['kurzhanteln', 'bank'], ['kabelzug', 'latzug'], []]) {
-      const p = erstellePlan(SPLITS[3][0], eingabe({ geraete }))
-      alleIds(p).forEach((id) => UEBUNG[id].geraete.forEach((g) => expect(geraete).toContain(g)))
-      expect(alleIds(p).length).toBeGreaterThan(0)
+  it('Vorschläge nutzen Geräte, die in den meisten Gyms stehen', () => {
+    for (const s of ALLE_SPLITS) alleIds(erstellePlan(s, eingabe())).forEach((id) => UEBUNG[id].geraete.forEach((g) => expect(STANDARD_GERAETE, id).toContain(g)))
+  })
+  it('ausgeschlossene Muskeln bekommen keine gezielten Übungen', () => {
+    for (const m of MUSKELN) for (const s of ALLE_SPLITS) {
+      const p = erstellePlan(s, eingabe({ prioritaeten: prio({ [m]: 'aus' }) }))
+      p.tage.forEach((t) => expect(t.uebungen.length, `${s.id} ohne ${m}`).toBeGreaterThan(0))
+      // Übungen, die nur diesen Muskel treffen, kommen nie vor
+      alleIds(p).forEach((id) => expect(UEBUNG[id].primaer.every((x) => x === m), `${id} trotz ausgeschlossen: ${m}`).toBe(false))
+      expect(p.ziel[m]).toMatchObject({ min: 0, ziel: 0 })
+      expect(p.hinweise.some((h) => h.text.startsWith('Ohne Training'))).toBe(false)
+    }
+  })
+  it('entfällt ein Tag durch Ausschlüsse, bleibt kein leerer Tag übrig', () => {
+    const beine = prio({ quadrizeps: 'aus', beinbeuger: 'aus', gesaess: 'aus', waden: 'aus', bauch: 'aus' })
+    for (const n of [2, 3, 4, 5, 6]) {
+      const v = planVarianten(n, eingabe({ prioritaeten: beine }))
+      expect(v.length).toBeGreaterThan(0)
+      v.forEach((p) => p.tage.forEach((t) => expect(t.uebungen.length, `${p.splitId} ${t.name}`).toBeGreaterThan(0)))
+    }
+    expect(planVarianten(3, eingabe({ prioritaeten: Object.fromEntries(MUSKELN.map((m) => [m, 'aus'])) as Record<Muskel, Prioritaet> }))).toEqual([])
+  })
+  it('Zielbereiche richten sich nach Level, Priorität, Ziel und Zeit', () => {
+    const z = (x: Partial<PlanEingabe>, tage = 4) => wochenZiel(eingabe({ minuten: 120, ...x }), tage).brust
+    expect(z({})).toEqual({ min: 8, ziel: 12, max: 18, prio: 'normal' })
+    expect(z({ level: 'anfaenger' }).ziel).toBeLessThan(z({}).ziel)
+    expect(z({ level: 'erfahren' }).ziel).toBeGreaterThan(z({}).ziel)
+    expect(z({ prioritaeten: prio({ brust: 'prioritaet' }) }).min).toBeGreaterThan(z({}).min)
+    expect(z({ prioritaeten: prio({ brust: 'weniger' }) }).max).toBeLessThan(z({}).ziel)
+    expect(z({ ziele: ['fitness'] }).ziel).toBe(9)
+    expect(z({ minuten: 45 }, 3)).toMatchObject({ min: 4, ziel: 12, max: 18 })
+  })
+  it('bewertet Wochensätze nach dem Bereich', () => {
+    const b = { min: 8, ziel: 12, max: 16, prio: 'normal' as const }
+    expect([7.5, 8, 16, 16.5].map((n) => bewerte(n, b))).toEqual(['unter', 'im', 'im', 'ueber'])
+    expect(bewerte(20, { ...b, prio: 'weniger' })).toBe('neutral')
+    expect(bewerte(3, { min: 0, ziel: 0, max: 0, prio: 'aus' })).toBe('neutral')
+  })
+  it('warnt weiter, wenn die Zeit für ein sinnvolles Minimum fehlt', () => {
+    expect(planVarianten(2, eingabe({ level: 'erfahren', minuten: 45 })).every((p) => p.hinweise.some((h) => h.typ === 'warnung'))).toBe(true)
+  })
+  it('ein üblicher Plan kommt ohne Warnung aus', () => {
+    for (const level of ['anfaenger', 'fortgeschritten', 'erfahren'] as Level[]) for (const minuten of [45, 60, 75, 90]) for (const tage of [2, 3, 4, 5, 6]) {
+      if (tage * minuten < 150) continue // Dann reicht die Zeit wirklich nicht, siehe nächster Test
+      const v = planVarianten(tage, eingabe({ level, minuten }))
+      v.forEach((p) => { const vol = wochenVolumen(p.tage); MUSKELN.forEach((m) => expect(bewerte(vol[m], p.ziel[m]), `${p.splitId} ${m} ${vol[m]}`).not.toBe('ueber')) })
+      expect(v.some((p) => !p.hinweise.some((h) => h.typ === 'warnung')), `${level} ${tage}×${minuten}: ${v.map((p) => p.hinweise.map((h) => h.text).join(' ')).join(' | ')}`).toBe(true)
     }
   })
   it('gemiedene Übungen fehlen, bevorzugte kommen vor', () => {
@@ -114,7 +156,7 @@ describe('Plan-Erstellung', () => {
     for (const s of ALLE_SPLITS) alleIds(erstellePlan(s, eingabe({ level: 'anfaenger', erfahrungFrei: 'keine' }))).forEach((id) => expect(UEBUNG[id].schwierigkeit, id).toBeLessThan(3))
   })
   it('Alternativen: gleiches Muster zuerst, gesperrte fehlen', () => {
-    const k = { geraete: STANDARD_GERAETE, verletzungen: ['schulter' as const], gemieden: [] }
+    const k = { verletzungen: ['schulter' as const], gemieden: [] }
     const a = alternativen('bankdruecken', k)
     expect(a[0].id).toBe('brustpresse')
     a.forEach((u) => expect(sperrgrund(u, k)).toBeNull())

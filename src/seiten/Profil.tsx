@@ -1,10 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { BookOpen, CalendarDays, ChevronRight, Dumbbell, GraduationCap, HeartPulse, Scale, Settings, ShieldCheck, SlidersHorizontal, Star, Target, Trash2, type LucideIcon } from 'lucide-react'
+import { BookOpen, CalendarDays, ChevronRight, GraduationCap, HeartPulse, Scale, Settings, ShieldCheck, SlidersHorizontal, Star, Target, Trash2, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { PRAXISREGELN, QUELLEN } from '../data/quellen'
 import { UEBUNG } from '../data/uebungen'
 import { db } from '../db/db'
 import { aendereEinstellungen, aktiverPlan, ladeEinstellungen, ladeProfil, loescheAlles, setzeStufe, speichereProfil } from '../db/repo'
+import { WOCHENTAGE } from '../domain/datum'
 import { kg } from '../domain/progression'
 import { LEVEL_NAME, MUSKELN, REGION_NAME, ZIEL_NAME } from '../domain/types'
 import { eingabeStil, gehe, IconKreis, Karte, Knopf, Laedt, melde, Schalter, Seite, Sheet, Stepper, tue } from '../ui/kit'
@@ -16,15 +17,15 @@ export default function Profil() {
   const p = useLiveQuery(ladeProfil)
   const [loeschen, setLoeschen] = useState(false)
   if (!p) return <Laedt />
-  const { profil: x, ziele, geraete } = p
-  const prio = MUSKELN.filter((m) => x.prioritaeten[m] === 'prioritaet').length
+  const { profil: x, ziele } = p
+  const zahl = (p: typeof x.prioritaeten.brust) => MUSKELN.filter((m) => x.prioritaeten[m] === p).length
+  const gewichtung = [[zahl('prioritaet'), 'hoch'], [zahl('weniger'), 'Erhalt'], [zahl('aus'), 'aus']].filter(([n]) => n).map(([n, t]) => `${n}× ${t}`).join(', ')
   const text: Record<string, [LucideIcon, string]> = {
     koerper: [Scale, `${x.alter} Jahre · ${kg(x.groesseCm)} cm · ${kg(x.gewichtKg)} kg`],
     erfahrung: [GraduationCap, LEVEL_NAME[x.level]],
     ziele: [Target, ziele.map((z) => ZIEL_NAME[z]).join(', ')],
-    zeit: [CalendarDays, `${x.tageProWoche} Tage · ${x.minutenProEinheit} min`],
-    geraete: [Dumbbell, `${geraete.length} Geräte`],
-    prioritaeten: [SlidersHorizontal, prio ? `${prio} mit Priorität` : 'Alle gleich'],
+    zeit: [CalendarDays, `${x.tageProWoche} Tage · ${x.minutenProEinheit} min${x.wochentage.length ? ` · ${x.wochentage.map((t) => WOCHENTAGE[t].slice(0, 2)).join(', ')}` : ''}`],
+    prioritaeten: [SlidersHorizontal, gewichtung || 'Alle gleich'],
     einschraenkungen: [HeartPulse, x.verletzungen.map((r) => REGION_NAME[r]).join(', ') || 'Keine'],
     vorlieben: [Star, `${x.bevorzugt.length} Lieblingsübungen, ${x.gemieden.length} vermieden`],
   }
@@ -58,18 +59,20 @@ function AllesLoeschen({ onClose }: { onClose: () => void }) {
   )
 }
 
+/** Änderungen daran wirken sofort und brauchen keinen neuen Plan. */
+const OHNE_PLANFOLGE = ['wochentage', 'deload', 'verletzungText']
 /** Ein Abschnitt der Angaben. Gespeichert wird erst mit „Speichern“. */
 export function ProfilAbschnitt({ id }: { id: string }) {
   const a = ABSCHNITTE.find((x) => x.id === id)
-  const geladen = useLiveQuery(async () => { const p = await ladeProfil(); return p && { ...p.profil, ziele: p.ziele, geraete: p.geraete } })
+  const geladen = useLiveQuery(async () => { const p = await ladeProfil(); return p && { ...p.profil, ziele: p.ziele } })
   const [aend, setAend] = useState<Partial<Entwurf>>({})
   const [fertig, setFertig] = useState(false)
   if (!a || !geladen) return <Laedt />
   const e: Entwurf = { ...geladen, ...aend }
   const speichern = () => void tue(async () => {
     const d = alsDaten(e)
-    await speichereProfil(d.daten, d.ziele, d.geraete)
-    if (a.id !== 'koerper' && (await aktiverPlan())) setFertig(true)
+    await speichereProfil(d.daten, d.ziele)
+    if (a.id !== 'koerper' && Object.keys(aend).some((k) => !OHNE_PLANFOLGE.includes(k)) && (await aktiverPlan())) setFertig(true)
     else { melde('Gespeichert.'); gehe('profil', true) }
   })
   return (

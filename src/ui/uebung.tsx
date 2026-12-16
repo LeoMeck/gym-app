@@ -43,7 +43,7 @@ export function UebungInfo({ id, onClose, kontext }: { id: string; onClose: () =
       {kannRm10(id) && rm && <Karte><h3 className="mb-1 font-semibold">Geschätztes 10RM</h3>{rm.w ? <><p className="text-2xl font-bold">ca. {kg(rm.w.kg)} kg</p><p className="text-[0.95rem] text-grau">Damit schaffst du voraussichtlich 10 Wiederholungen. Berechnet aus {kg(rm.w.aus.gewicht)} kg × {rm.w.aus.wdh} am {datumKurz(rm.w.aus.datum)}, nicht gemessen.{rm.w.grund && ` Noch unsicher: ${rm.w.grund}.`}</p></> : <p className="text-[0.95rem] text-grau">Noch zu wenig Daten. Nach dem ersten Training mit 3 bis 20 Wiederholungen erscheint hier ein Wert.</p>}<QuellenLinks ids={['nuzzo2024']} /></Karte>}
       {beste.length > 0 && <Karte><h3 className="mb-2 font-semibold">Bestwerte</h3>{beste.map((r) => <p key={r.id} className="flex justify-between gap-3"><span className="text-grau">{REKORD_NAME[r.typ]}</span><span>{kg(r.wert)} {r.typ === 'wdh' ? (u.zeit ? 's' : 'Wdh.') : 'kg'}</span></p>)}</Karte>}
       {!!verlauf?.length && <Karte><h3 className="mb-2 font-semibold">Letzte Trainings</h3>{verlauf.slice(0, 6).map((v) => <div key={v.uebung.id} className="border-t border-rand py-2 first-of-type:border-0"><p className="text-[0.9rem] text-grau">{datumKurz(v.session.startedAt)}{v.session.deload && ' · Deload'}</p><p>{saetzeText(v.saetze, u.zeit)}</p>{v.uebung.notiz && <p className="text-[0.95rem] text-grau">„{v.uebung.notiz}“</p>}</div>)}</Karte>}
-      {kontext && <Karte><h3 className="mb-2 font-semibold">Alternativen</h3><p className="text-grau">{alternativen(id, kontext).slice(0, 5).map((a) => a.name).join(' · ') || 'Mit deinen Geräten und Angaben keine passende.'}</p></Karte>}
+      {kontext && <Karte><h3 className="mb-2 font-semibold">Alternativen</h3><p className="text-grau">{alternativen(id, kontext).slice(0, 5).map((a) => a.name).join(' · ') || 'Mit deinen Angaben keine passende.'}</p></Karte>}
     </Sheet>
   )
 }
@@ -57,7 +57,7 @@ export function UebungWaehlen({ titel, ersatzFuer, kontext, ohne, onWahl, onClos
   return (
     <Sheet titel={titel} onClose={onClose}>
       <label className={`${eingabeStil} flex items-center gap-2`}><Search size={18} className="text-grau" aria-hidden /><input aria-label="Übung suchen" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Alle Übungen durchsuchen" className="min-h-12 w-full bg-transparent outline-none" /></label>
-      {!such && ersatzFuer && <p className="text-grau">Passend zu Muskel, Bewegung und deinen Geräten:</p>}
+      {!such && ersatzFuer && <p className="text-grau">Passend zu Muskel und Bewegung:</p>}
       <div className="flex flex-col gap-2">
         {liste.map((u) => { const g = sperrgrund(u, kontext); return <Karte key={u.id} onClick={() => onWahl(u.id)} className="!p-3"><span className="block font-semibold">{u.name}</span><span className="block text-[0.95rem] text-grau">{muskelText(u.primaer)}</span>{g && <span className="block text-[0.95rem] text-bernstein">{g[0].toUpperCase() + g.slice(1)}</span>}</Karte> })}
         {!liste.length && <p className="text-grau">Keine Übung gefunden.</p>}

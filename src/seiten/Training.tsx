@@ -34,8 +34,8 @@ export default function Training() {
     <Seite titel="Training" ober={plan ? `${plan.plan.name} · Version ${plan.plan.version}` : undefined}>
       {laufend && <Karte ton="akzent"><p className="text-grau">Training läuft</p><p className="mb-3 text-xl font-bold">{laufend.tagName}</p><Knopf icon={Play} onClick={() => gehe('live')}>Fortsetzen</Knopf></Karte>}
       {!plan && <Knopf onClick={() => gehe('plan-wahl')}>Plan auswählen</Knopf>}
-      {plan && block && <>
-        <ZeilenKarte icon={CalendarClock} ton={block.phase === 'deload' ? 'bernstein' : undefined} titel={block.phase === 'deload' ? 'Deload-Woche' : `Aufbauwoche ${block.woche}${block.woche <= block.aufbauWochen ? ` von ${block.aufbauWochen}` : ''}`} text={block.phase === 'deload' ? 'Halbe Sätze, weniger Gewicht' : `Deload ab ${tagAnzeige(block.deloadMontag)}`} onClick={() => setDeload(true)} />
+      {plan && <>
+        {block && <ZeilenKarte icon={CalendarClock} ton={block.phase === 'deload' ? 'bernstein' : undefined} titel={block.phase === 'deload' ? 'Deload-Woche' : `Aufbauwoche ${block.woche}${block.woche <= block.aufbauWochen ? ` von ${block.aufbauWochen}` : ''}`} text={block.phase === 'deload' ? 'Halbe Sätze, weniger Gewicht' : `Deload ab ${tagAnzeige(block.deloadMontag)}`} onClick={() => setDeload(true)} />}
         <div className="flex flex-col gap-3">
           {plan.tage.map((t, i) => (
             <Karte key={t.id} onClick={() => setOffen(i)} ton={i === d.index ? 'akzent' : undefined}>
@@ -44,7 +44,7 @@ export default function Training() {
           ))}
         </div>
         <div className="grid grid-cols-2 gap-3"><Knopf art="neben" icon={Pencil} className="!px-2 !text-base" onClick={() => gehe('plan')}>Bearbeiten</Knopf><Knopf art="neben" icon={Repeat} className="!px-2 !text-base" onClick={() => gehe('plan-wahl')}>Wechseln</Knopf></div>
-        {e && <Karte><h2 className="mb-3 text-lg font-semibold">Wochensätze</h2><VolumenTabelle tage={plan.tage} ziel={wochenZiel(e)} /></Karte>}
+        {e && <Karte><h2 className="mb-3 text-lg font-semibold">Wochensätze</h2><VolumenTabelle tage={plan.tage} ziel={wochenZiel(e, plan.tage.length)} /></Karte>}
       </>}
       <h2 className="mt-2 text-xl font-bold">Verlauf</h2>
       {!d.fertig.length && <p className="text-grau">Hier erscheinen deine beendeten Trainings.</p>}

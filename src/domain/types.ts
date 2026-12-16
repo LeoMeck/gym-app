@@ -60,7 +60,8 @@ export interface Uebung {
 
 export type Level = 'anfaenger' | 'fortgeschritten' | 'erfahren'
 export const LEVEL_NAME: Record<Level, string> = { anfaenger: 'Anfänger', fortgeschritten: 'Fortgeschritten', erfahren: 'Erfahren' }
-export type Prioritaet = 'prioritaet' | 'normal' | 'weniger'
+/** weniger = Erhaltung, aus = keine gezielten Übungen */
+export type Prioritaet = 'prioritaet' | 'normal' | 'weniger' | 'aus'
 export const ZIELE = ['muskelaufbau', 'fettabbau', 'gewicht_halten', 'definition', 'maximalkraft', 'fitness', 'kraftausdauer'] as const
 export type Ziel = (typeof ZIELE)[number]
 export const ZIEL_NAME: Record<Ziel, string> = {
@@ -87,6 +88,10 @@ export interface ProfilDaten {
   erfahrungFrei: Erfahrung
   tageProWoche: number
   minutenProEinheit: number
+  /** feste Trainingstage, 0 = Montag bis 6 = Sonntag; leer = keine festen Tage */
+  wochentage: number[]
+  /** Deload-Wochen einplanen */
+  deload: boolean
   prioritaeten: Record<Muskel, Prioritaet>
   verletzungen: Region[]
   verletzungText: string

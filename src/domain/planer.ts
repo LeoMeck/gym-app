@@ -1,5 +1,5 @@
 // Regelbasierte Plan-Erstellung. Startwerte und Grenzen sind Praxisregeln (siehe docs/recherche-v1.md).
-import { GERAET_NAME, STANDARD_GERAETE } from '../data/geraete'
+import { STANDARD_GERAETE } from '../data/geraete'
 import { SPLITS, type Split } from '../data/splits'
 import { UEBUNG, UEBUNGEN } from '../data/uebungen'
 import {
@@ -11,7 +11,6 @@ export interface PlanEingabe {
   level: Level
   ziele: Ziel[]
   minuten: number
-  geraete: string[]
   prioritaeten: Record<Muskel, Prioritaet>
   verletzungen: Region[]
   gemieden: string[]
@@ -19,6 +18,9 @@ export interface PlanEingabe {
   erfahrungMaschinen: Erfahrung
   erfahrungFrei: Erfahrung
 }
+/** Wochensätze eines Muskels: sinnvoller Bereich und angestrebter Wert. ziel = 0: ausgeschlossen. */
+export interface Bereich { min: number; ziel: number; max: number; prio: Prioritaet }
+export type Bereiche = Record<Muskel, Bereich>
 export interface EntwurfUebung extends Vorgabe { uebungId: string }
 export interface EntwurfTag { name: string; muskeln: Muskel[]; uebungen: EntwurfUebung[] }
 export interface Hinweis { typ: 'warnung' | 'info'; text: string }
@@ -29,15 +31,15 @@ export interface PlanEntwurf {
   begruendung: string
   quellen: string[]
   tage: EntwurfTag[]
-  ziel: Record<Muskel, number>
+  ziel: Bereiche
   hinweise: Hinweis[]
   ersetzt: Ersatz[]
 }
 
 const BASIS_SAETZE: Record<Level, Record<Prioritaet, number>> = {
-  anfaenger: { weniger: 4, normal: 8, prioritaet: 11 },
-  fortgeschritten: { weniger: 5, normal: 12, prioritaet: 16 },
-  erfahren: { weniger: 6, normal: 16, prioritaet: 20 },
+  anfaenger: { aus: 0, weniger: 4, normal: 8, prioritaet: 11 },
+  fortgeschritten: { aus: 0, weniger: 5, normal: 12, prioritaet: 16 },
+  erfahren: { aus: 0, weniger: 6, normal: 16, prioritaet: 20 },
 }
 /** Kleinere Normalziele, weil Grundübungen diese Muskeln mittrainieren (Praxisregel). */
 const FAKTOR: Partial<Record<Muskel, number>> = { bauch: 0.5, waden: 0.6, gesaess: 0.75 }
@@ -60,17 +62,43 @@ const MUSTER_JE_MUSKEL: Record<Muskel, Muster[]> = {
 const SCHWER_MUSTER: Muster[] = ['h_druecken', 'schraeg_druecken', 'v_druecken', 'kniebeuge', 'hueftstreckung']
 const GROSSE: Muskel[] = ['quadrizeps', 'brust', 'ruecken', 'beinbeuger']
 
-export const wochenZiel = (e: Pick<PlanEingabe, 'level' | 'ziele' | 'prioritaeten'>): Record<Muskel, number> => {
+/** Angestrebte Wochensätze ohne Rücksicht auf die Zeit. */
+const vollesZiel = (e: Pick<PlanEingabe, 'level' | 'ziele' | 'prioritaeten'>, m: Muskel, p: Prioritaet): number => {
   const nurFitness = e.ziele.length > 0 && e.ziele.every((z) => z === 'fitness' || z === 'gewicht_halten')
-  return Object.fromEntries(MUSKELN.map((m) => {
-    const p = e.prioritaeten[m]
-    let n = BASIS_SAETZE[e.level][p]
-    if (p === 'normal') n *= FAKTOR[m] ?? 1
-    if (p === 'weniger') n = Math.min(n, BASIS_SAETZE[e.level].normal * (FAKTOR[m] ?? 1))
-    if (nurFitness && p === 'normal') n *= 0.75
-    return [m, Math.round(n)]
-  })) as Record<Muskel, number>
+  const normal = BASIS_SAETZE[e.level].normal * (FAKTOR[m] ?? 1)
+  if (p === 'normal') return normal * (nurFitness ? 0.75 : 1)
+  return p === 'weniger' ? Math.min(BASIS_SAETZE[e.level].weniger, normal) : BASIS_SAETZE[e.level][p]
 }
+
+type ZielEingabe = Pick<PlanEingabe, 'level' | 'ziele' | 'prioritaeten' | 'minuten'>
+/**
+ * Anteil der angestrebten Sätze, der in die Zeit passt (0,5 bis 1). Gerechnet mit 3,7 Minuten pro Satz samt Pause und
+ * Aufbau; etwa 30 % des Volumens entsteht nebenbei durch Grundübungen (Praxisregel).
+ */
+export function zeitFaktor(e: ZielEingabe, tage: number): number {
+  const bedarf = MUSKELN.reduce((n, m) => n + vollesZiel(e, m, e.prioritaeten[m]), 0) * 0.7 * 3.7
+  return bedarf ? Math.min(1, Math.max(0.5, (tage * (e.minuten - 5)) / bedarf)) : 1
+}
+
+/**
+ * Zielbereich je Muskel nach Level, Ziel, Priorität und verfügbarer Zeit (Praxisregel, angelehnt an ACSM 2026 und Baz-Valle 2022).
+ * Untergrenze: zwei Drittel des Ziels, bei knapper Zeit entsprechend weniger. Obergrenze: das Anderthalbfache, höchstens 24.
+ */
+export function wochenZiel(e: ZielEingabe, tage: number): Bereiche {
+  const f = zeitFaktor(e, tage)
+  return Object.fromEntries(MUSKELN.map((m) => {
+    const prio = e.prioritaeten[m]
+    const ziel = vollesZiel(e, m, prio)
+    // Kleinere Normalziele (Bauch, Waden, Gesäß) senken nur die Untergrenze, mehr ist dort nicht zu viel
+    const oben = prio === 'normal' ? ziel / (FAKTOR[m] ?? 1) : ziel
+    return [m, { min: ziel ? Math.max(2, Math.round((ziel * f * 2) / 3)) : 0, ziel: Math.round(ziel), max: Math.min(24, Math.ceil(oben * 1.5)), prio }]
+  })) as Bereiche
+}
+
+export type Bewertung = 'im' | 'unter' | 'ueber' | 'neutral'
+/** Lage im Zielbereich. Ausgeschlossene Muskeln und mehr als Erhaltung werden nicht bewertet. */
+export const bewerte = (saetze: number, b: Bereich): Bewertung =>
+  !b.ziel ? 'neutral' : saetze < b.min ? 'unter' : saetze <= b.max ? 'im' : b.prio === 'weniger' ? 'neutral' : 'ueber'
 
 /** Direkte Sätze zählen 1, indirekte 0,5 (Pelland 2026). */
 export function wochenVolumen(tage: { uebungen: { uebungId: string; saetze: number }[] }[]): Record<MuskelAlle, number> {
@@ -97,16 +125,17 @@ export function tagMinuten(uebungen: { uebungId: string; saetze: number; pauseSe
   return uebungen.length ? Math.round(5 + uebungen.reduce((s, x) => s + uebungMinuten(x), 0)) : 0
 }
 
-type Kontext = Pick<PlanEingabe, 'geraete' | 'verletzungen' | 'gemieden'>
+type Kontext = Pick<PlanEingabe, 'verletzungen' | 'gemieden'>
 /** Grund, warum eine Übung nicht in Frage kommt, oder null. */
 export function sperrgrund(u: Uebung, k: Kontext): string | null {
   const r = u.belastet.filter((x) => k.verletzungen.includes(x))
   if (r.length) return `belastet: ${r.map((x) => REGION_NAME[x]).join(', ')}`
   if (k.gemieden.includes(u.id)) return 'von dir ausgeschlossen'
-  const g = u.geraete.filter((x) => !k.geraete.includes(x))
-  if (g.length) return `Gerät fehlt: ${g.map((x) => GERAET_NAME[x] ?? x).join(', ')}`
   return null
 }
+
+/** Geräte, die in den meisten deutschen Gyms stehen, kommen bevorzugt in den Plan. */
+const ueblich = (u: Uebung) => u.geraete.every((g) => STANDARD_GERAETE.includes(g))
 
 /** Passende Alternativen: gleiches Bewegungsmuster zuerst, dann gleicher Hauptmuskel. */
 export function alternativen(uebungId: string, k: Kontext, ohne: string[] = []): Uebung[] {
@@ -114,7 +143,7 @@ export function alternativen(uebungId: string, k: Kontext, ohne: string[] = []):
   if (!u) return []
   const punkte = (a: Uebung) =>
     (a.muster === u.muster ? 10 : 0) + a.primaer.filter((m) => u.primaer.includes(m)).length * 4 +
-    a.sekundaer.filter((m) => u.sekundaer.includes(m)).length + (a.mehrgelenkig === u.mehrgelenkig ? 2 : 0)
+    a.sekundaer.filter((m) => u.sekundaer.includes(m)).length + (a.mehrgelenkig === u.mehrgelenkig ? 2 : 0) - (ueblich(a) ? 0 : 3)
   return UEBUNGEN
     .filter((a) => a.id !== u.id && !ohne.includes(a.id) && a.primaer.some((m) => u.primaer.includes(m)) && !sperrgrund(a, k))
     .sort((a, b) => punkte(b) - punkte(a))
@@ -137,8 +166,10 @@ export function vorgabeFuer(u: Uebung, e: Pick<PlanEingabe, 'level' | 'ziele'>, 
 const istFrei = (u: Uebung) => u.art === 'langhantel' || u.art === 'kurzhantel' || (u.art === 'koerper' && u.schwierigkeit > 1)
 
 export function erstellePlan(split: Split, e: PlanEingabe): PlanEntwurf {
-  const ziel = wochenZiel(e)
-  const tage: EntwurfTag[] = split.tage.map((t) => ({ name: t.name, muskeln: t.muskeln, uebungen: [] }))
+  // Ausgeschlossene Muskeln fallen weg; ein Tag, der nur daraus bestand, entfällt ganz
+  const tage: EntwurfTag[] = split.tage.map((t) => ({ name: t.name, muskeln: t.muskeln.filter((m) => e.prioritaeten[m] !== 'aus'), uebungen: [] })).filter((t) => t.muskeln.length)
+  const bereiche = wochenZiel(e, tage.length)
+  const zeit = zeitFaktor(e, tage.length)
   const ersetzt = new Map<string, Ersatz>()
   const maxKraft = e.ziele.includes('maximalkraft')
 
@@ -151,6 +182,8 @@ export function erstellePlan(split: Split, e: PlanEingabe): PlanEntwurf {
     let p = -index - genutzt(u.id) * (kraftUebung ? 1 : 6)
     if (e.bevorzugt.includes(u.id)) p += 50 - genutzt(u.id) * 20
     if (kraftUebung) p += 6
+    if (!ueblich(u)) p -= 12
+    if (u.primaer.some((m) => e.prioritaeten[m as Muskel] === 'aus')) p -= 25
     if (e.level === 'anfaenger') p += u.schwierigkeit === 1 ? 3 : u.schwierigkeit === 3 ? -30 : 0
     if (istFrei(u)) p += { keine: -5, etwas: 0, viel: 1 }[e.erfahrungFrei]
     else p += { keine: -1, etwas: 0, viel: 0.5 }[e.erfahrungMaschinen]
@@ -161,8 +194,7 @@ export function erstellePlan(split: Split, e: PlanEingabe): PlanEntwurf {
     const rang = UEBUNGEN.filter((u) => u.muster === muster && u.primaer.includes(m) && !tag.uebungen.some((x) => x.uebungId === u.id))
       .map((u, i) => ({ u, p: punkte(u, i) })).sort((a, b) => b.p - a.p)
     const wahl = rang.find((x) => !sperrgrund(x.u, e))?.u ?? null
-    // Seltene Geräte, die schon im Standardprofil fehlen, sind keine erwähnenswerte Änderung
-    const ideal = rang.find(({ u }) => u.geraete.every((g) => e.geraete.includes(g) || STANDARD_GERAETE.includes(g)))?.u
+    const ideal = rang[0]?.u
     if (ideal && ideal !== wahl && !ersetzt.has(ideal.id)) ersetzt.set(ideal.id, { von: ideal.id, nach: wahl?.id ?? null, grund: sperrgrund(ideal, e)! })
     return wahl
   }
@@ -204,39 +236,41 @@ export function erstellePlan(split: Split, e: PlanEingabe): PlanEntwurf {
     return erhoehe(MAX_SAETZE_PRO_UEBUNG)
   }
 
-  const fuelle = (muskeln: Muskel[], anteil: number) => {
+  const fuelle = (muskeln: Muskel[], anteilFuer: (m: Muskel) => number) => {
     const offen = new Set(muskeln.filter((m) => tage.some((t) => t.muskeln.includes(m))))
     while (offen.size) {
       const vol = wochenVolumen(tage)
       let wahl: Muskel | null = null
       let best = 0
       for (const m of offen) {
-        const soll = ziel[m] * anteil
+        const soll = bereiche[m].ziel * anteilFuer(m)
         if (soll - vol[m] < 0.75) { offen.delete(m); continue }
-        const gewicht = { prioritaet: 2.5, normal: 1, weniger: 0.7 }[e.prioritaeten[m]]
+        const gewicht = { prioritaet: 2.5, normal: 1, weniger: 0.7, aus: 0 }[e.prioritaeten[m]]
         const dringend = ((soll - vol[m]) / soll) * gewicht
         if (dringend > best) { best = dringend; wahl = m }
       }
       if (!wahl) break
       const m = wahl
       const kandidaten = tage.filter((t) => t.muskeln.includes(m)).sort((a, b) => direktAmTag(a, m) - direktAmTag(b, m) || tagMinuten(a.uebungen) - tagMinuten(b.uebungen))
-      const fehlt = ziel[m] * anteil - vol[m]
-      if (!kandidaten.some((t) => ergaenze(t, m, fehlt, ziel[m] / kandidaten.length))) offen.delete(m)
+      const fehlt = bereiche[m].ziel * anteilFuer(m) - vol[m]
+      if (!kandidaten.some((t) => ergaenze(t, m, fehlt, bereiche[m].ziel / kandidaten.length))) offen.delete(m)
     }
   }
   // Erst die Grundübungen der großen Muskeln, weil sie Arme, Schultern und Gesäß mittrainieren. Danach nach Priorität auffüllen.
   // Haben kleine Muskeln Priorität, ist der Sockel kleiner, damit Zeit für sie bleibt.
   const kleinePrio = MUSKELN.some((m) => !GROSSE.includes(m) && e.prioritaeten[m] === 'prioritaet')
-  fuelle(GROSSE, kleinePrio ? 0.4 : 0.6)
-  fuelle([...MUSKELN], 1)
+  // Bei knapper Zeit zuerst alle Muskeln auf den erreichbaren Anteil bringen, erst danach weiter auffüllen.
+  fuelle(GROSSE, () => (kleinePrio ? 0.4 : 0.6) * zeit)
+  fuelle([...MUSKELN], (m) => (e.prioritaeten[m] === 'prioritaet' ? 1 : zeit))
+  fuelle([...MUSKELN], () => 1)
 
   tage.forEach((t) => sortiere(t.uebungen, e.prioritaeten))
 
   const entwurf: PlanEntwurf = {
-    splitId: split.id, name: split.name, begruendung: split.begruendung, quellen: split.quellen, tage, ziel,
+    splitId: split.id, name: split.name, begruendung: split.begruendung, quellen: split.quellen, tage, ziel: bereiche,
     hinweise: [], ersetzt: [...ersetzt.values()],
   }
-  entwurf.hinweise = pruefePlan(tage, ziel, e)
+  entwurf.hinweise = pruefePlan(tage, bereiche, e)
   return entwurf
 }
 
@@ -262,29 +296,36 @@ export function sortiere(xs: EntwurfUebung[], prio: Record<Muskel, Prioritaet>):
   }
 }
 
-export function pruefePlan(tage: EntwurfTag[], ziel: Record<Muskel, number>, e: PlanEingabe): Hinweis[] {
+export function pruefePlan(tage: EntwurfTag[], ziel: Bereiche, e: PlanEingabe): Hinweis[] {
   const h: Hinweis[] = []
   const vol = wochenVolumen(tage)
   const freq = frequenz(tage)
   const zahl = (n: number) => String(Math.round(n * 2) / 2).replace('.', ',')
-  const zuWenig = MUSKELN.filter((m) => vol[m] < ziel[m] * 0.8)
+  const zuWenig = MUSKELN.filter((m) => bewerte(vol[m], ziel[m]) === 'unter' && vol[m] > 0)
   if (zuWenig.length) {
     const voll = tage.some((t) => tagMinuten(t.uebungen) > e.minuten - 8)
-    const text = zuWenig.map((m) => `${MUSKEL_NAME[m]} ${zahl(vol[m])} von ${ziel[m]}`).join(', ')
-    h.push({ typ: 'warnung', text: `${voll ? `${e.minuten} Minuten reichen nicht für alle Wochensätze` : 'Nicht alle Wochensätze passen in diese Aufteilung'}: ${text}. ${voll ? 'Mehr Zeit, ein weiterer Tag oder weniger Prioritäten helfen.' : 'Eine andere Aufteilung oder mehr Geräte helfen.'}` })
+    const text = zuWenig.map((m) => `${MUSKEL_NAME[m]} ${zahl(vol[m])} statt mindestens ${ziel[m].min}`).join(', ')
+    h.push({ typ: 'warnung', text: `${voll ? `${e.minuten} Minuten reichen nicht für jeden Muskel` : 'Zu wenig Sätze in dieser Aufteilung'}: ${text}. ${voll ? 'Mehr Zeit, ein weiterer Tag oder weniger Prioritäten helfen.' : 'Eine andere Aufteilung oder eine zusätzliche Übung hilft.'}` })
   }
-  const lang = tage.filter((t) => tagMinuten(t.uebungen) > e.minuten)
+  const f = zeitFaktor(e, tage.length)
+  if (f < 0.77) h.push({ typ: 'info', text: `An deine Zeit angepasst: In ${tage.length} × ${e.minuten} Minuten passen etwa ${Math.round(f * 20) * 5} % der Sätze, die für dein Level üblich sind. Der Plan verteilt sie auf alle Muskeln. Mehr Sätze bringen meist etwas mehr, der Zusatznutzen nimmt aber ab.` })
+  const lang = tage.filter((t) => tagMinuten(t.uebungen) > e.minuten + 5) // Die Dauer ist nur geschätzt
   if (lang.length) h.push({ typ: 'warnung', text: `Länger als ${e.minuten} Minuten: ${lang.map((t) => `${t.name} (ca. ${tagMinuten(t.uebungen)} min)`).join(', ')}.` })
   const prio = MUSKELN.filter((m) => e.prioritaeten[m] === 'prioritaet')
   if (prio.length > 5) h.push({ typ: 'warnung', text: 'Mehr als fünf Muskeln haben Priorität. Dann bekommt keiner davon wirklich mehr Platz.' })
   const einmal = prio.filter((m) => freq[m] === 1)
   if (einmal.length && tage.length > 1) h.push({ typ: 'info', text: `${einmal.map((m) => MUSKEL_NAME[m]).join(', ')}: Priorität, aber nur einmal pro Woche direkt trainiert.` })
   if (e.ziele.includes('maximalkraft') && GROSSE.some((m) => freq[m] < 2)) h.push({ typ: 'info', text: 'Für Maximalkraft sind mindestens zwei Einheiten pro Woche und Muskel besser (ACSM 2026).' })
-  const ohne = MUSKELN.filter((m) => vol[m] === 0)
+  const ohne = MUSKELN.filter((m) => vol[m] === 0 && ziel[m].ziel > 0)
   if (ohne.length) h.push({ typ: 'warnung', text: `Ohne Training: ${ohne.map((m) => MUSKEL_NAME[m]).join(', ')}. Es fehlt eine passende Übung oder ein Tag dafür.` })
   return h
 }
 
-export const planVarianten = (tage: number, e: PlanEingabe): PlanEntwurf[] => (SPLITS[tage] ?? []).map((s) => erstellePlan(s, e))
+/** Nur Pläne mit allen gewünschten Tagen; fallen durch Ausschlüsse überall Tage weg, kommen die gekürzten. */
+export const planVarianten = (tage: number, e: PlanEingabe): PlanEntwurf[] => {
+  const alle = (SPLITS[tage] ?? []).map((s) => erstellePlan(s, e)).filter((p) => p.tage.length)
+  const voll = alle.filter((p) => p.tage.length === tage)
+  return voll.length ? voll : alle
+}
 
 export const DELOAD_NACH_WOCHEN: Record<Level, number> = { anfaenger: 8, fortgeschritten: 6, erfahren: 5 }

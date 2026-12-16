@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react'
 import type { Split } from '../data/splits'
 import { UEBUNG } from '../data/uebungen'
 import { aktiverPlan, ladeProfil, planEingabe, speicherePlan } from '../db/repo'
-import { erstellePlan, frequenz, planVarianten, tagMinuten, wochenVolumen, type PlanEntwurf } from '../domain/planer'
+import { bewerte, erstellePlan, frequenz, planVarianten, tagMinuten, wochenVolumen, type Bereich, type Bereiche, type Bewertung, type PlanEntwurf } from '../domain/planer'
 import { kg } from '../domain/progression'
 import { MUSKEL_NAME, MUSKELN, type Muskel } from '../domain/types'
 import { Bestaetigung, Chip, cx, eingabeStil, gehe, Karte, Knopf, Laedt, melde, Segment, Seite, Sheet, tue } from '../ui/kit'
@@ -13,18 +13,32 @@ import { bereich, QuellenLinks, UebungInfo } from '../ui/uebung'
 
 const dauer = (p: PlanEntwurf) => { const m = p.tage.map((t) => tagMinuten(t.uebungen)); const a = Math.min(...m), b = Math.max(...m); return a === b ? `${a} min` : `${a}–${b} min` }
 
-/** Sätze pro Muskel: Balken bis zum Wochenziel. */
-export function VolumenTabelle({ tage, ziel }: { tage: PlanEntwurf['tage']; ziel: Record<Muskel, number> }) {
+const TEXT: Record<Bewertung, string> = { im: 'text-gruen', unter: 'text-rot', ueber: 'text-rot', neutral: 'text-grau' }
+const BALKEN: Record<Bewertung, string> = { im: 'bg-gruen/70', unter: 'bg-rot/70', ueber: 'bg-rot/70', neutral: 'bg-grau/60' }
+const SAGT: Record<Bewertung, string> = { im: 'im Zielbereich', unter: 'unter dem Zielbereich', ueber: 'über dem Zielbereich', neutral: 'ohne Bewertung' }
+const zielText = (b: Bereich) => (b.ziel ? `${b.min}–${b.max}` : 'aus')
+/** Sätze pro Muskel im Verhältnis zum Zielbereich (hellerer Abschnitt im Balken). */
+export function VolumenTabelle({ tage, ziel }: { tage: PlanEntwurf['tage']; ziel: Bereiche }) {
   const v = wochenVolumen(tage), f = frequenz(tage)
   return (
     <div className="flex flex-col gap-2.5">
       {MUSKELN.map((m) => (
-        <div key={m}>
-          <div className="flex justify-between gap-2 text-[0.95rem]"><span>{MUSKEL_NAME[m]} <span className="text-grau">{f[m]}×</span></span><span className={cx('tabular-nums', v[m] < ziel[m] * 0.8 && 'text-bernstein')}>{kg(v[m])} <span className="text-grau">/ {ziel[m]}</span></span></div>
-          <div className="mt-1 h-1.5 rounded-full bg-karte2"><div className={cx('h-full rounded-full', v[m] < ziel[m] * 0.8 ? 'bg-bernstein' : 'bg-akzent')} style={{ width: `${Math.min(100, (v[m] / ziel[m]) * 100)}%` }} /></div>
-        </div>
+        <Zeile key={m} name={MUSKEL_NAME[m]} wert={v[m]} freq={f[m]} b={ziel[m]} />
       ))}
-      <p className="text-[0.9rem] text-grau">Sätze pro Woche / Ziel. „2×“ heißt: zweimal pro Woche direkt trainiert. Mittrainierte Muskeln zählen halb.</p>
+      <p className="text-[0.9rem] text-grau">Sätze pro Woche, daneben der Zielbereich für dein Level, deine Ziele, Prioritäten und Zeit. Grün: im Bereich. Rot: außerhalb. „2×“ heißt: zweimal pro Woche direkt trainiert. Mittrainierte Muskeln zählen halb.</p>
+    </div>
+  )
+}
+
+function Zeile({ name, wert, freq, b }: { name: string; wert: number; freq: number; b: Bereich }) {
+  const w = bewerte(wert, b), skala = Math.max(b.max * 1.2, wert, 1), p = (n: number) => `${(n / skala) * 100}%`
+  return (
+    <div>
+      <div className="flex justify-between gap-2 text-[0.95rem]"><span>{name} <span className="text-grau">{freq}×</span></span><span className="tabular-nums"><span className={TEXT[w]}>{kg(wert)}</span><span className="sr-only"> {SAGT[w]}</span> <span className="text-grau">/ {zielText(b)}</span></span></div>
+      <div className="relative mt-1 h-1.5 overflow-hidden rounded-full bg-karte2">
+        {b.ziel > 0 && <div className="absolute inset-y-0 bg-rand" style={{ left: p(b.min), width: p(b.max - b.min) }} />}
+        <div className={cx('absolute inset-y-0 left-0 rounded-full', BALKEN[w])} style={{ width: p(wert) }} />
+      </div>
     </div>
   )
 }
@@ -38,7 +52,7 @@ function Vergleich({ plaene, onWahl }: { plaene: PlanEntwurf[]; onWahl: (p: Plan
         <thead><tr><th className="sticky left-0 bg-karte p-3" />{d.map(({ p }) => <th key={p.splitId} className="min-w-29 p-1 align-bottom"><button className="min-h-11 w-full rounded-xl p-2 text-left font-semibold leading-tight text-akzent" onClick={() => onWahl(p)}>{p.name}</button></th>)}</tr></thead>
         <tbody>
           <tr className="border-t border-rand"><th className="sticky left-0 bg-karte p-3 text-left font-normal text-grau">Dauer</th>{d.map(({ p }) => <td key={p.splitId} className="p-3">{dauer(p)}</td>)}</tr>
-          {MUSKELN.map((m) => <tr key={m} className="border-t border-rand"><th className="sticky left-0 bg-karte p-3 text-left font-normal text-grau">{MUSKEL_NAME[m]}</th>{d.map(({ p, v, f }) => <td key={p.splitId} className={cx('p-3 tabular-nums', v[m] < p.ziel[m] * 0.8 && 'text-bernstein')}>{kg(v[m])} <span className="text-grau">· {f[m]}×</span></td>)}</tr>)}
+          {MUSKELN.map((m) => <tr key={m} className="border-t border-rand"><th className="sticky left-0 bg-karte p-3 text-left font-normal text-grau">{MUSKEL_NAME[m]}</th>{d.map(({ p, v, f }) => <td key={p.splitId} className="p-3 tabular-nums"><span className={TEXT[bewerte(v[m], p.ziel[m])]}>{kg(v[m])}</span> <span className="text-grau">· {f[m]}×</span></td>)}</tr>)}
         </tbody>
       </table>
     </Karte>
@@ -112,11 +126,11 @@ export default function PlanWahl() {
           <span className="block text-xl font-bold leading-tight">{x.name}</span>
           <span className="mt-1 block text-grau">{x.begruendung}</span>
           <span className="mt-3 flex flex-wrap gap-x-5 gap-y-1"><span className="flex items-center gap-1.5"><Clock size={17} aria-hidden />{dauer(x)}</span><span className="flex items-center gap-1.5"><Repeat size={17} aria-hidden />Brust {frequenz(x.tage).brust}× pro Woche</span></span>
-          {x.hinweise.some((h) => h.typ === 'warnung') && <span className="mt-2 block text-[0.95rem] text-bernstein">Nicht alle Wochenziele passen in die Zeit. Details im Plan.</span>}
+          {x.hinweise.some((h) => h.typ === 'warnung') && <span className="mt-2 block text-[0.95rem] text-bernstein">{x.hinweise.find((h) => h.typ === 'warnung')!.text}</span>}
         </Karte>
       ))}
       <h2 className="mt-2 text-xl font-bold">Vergleich</h2>
-      <p className="-mt-3 text-grau">Sätze pro Muskel und Woche, dahinter wie oft er direkt drankommt.</p>
+      <p className="-mt-3 text-grau">Sätze pro Muskel und Woche, dahinter wie oft er direkt drankommt. Grün liegt im Zielbereich, Rot außerhalb.</p>
       <Vergleich plaene={plaene} onWahl={zeige} />
       <Knopf art="neben" icon={Plus} onClick={() => setEigene(true)}>Eigene Aufteilung</Knopf>
       {eigene && <Eigene tage={n} onClose={() => setEigene(false)} onFertig={(s) => { setEigene(false); zeige(erstellePlan(s, e)) }} />}

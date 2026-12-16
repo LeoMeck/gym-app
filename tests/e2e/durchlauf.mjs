@@ -44,7 +44,7 @@ try {
     await p.waitForTimeout(200)
     await p.reload()
     assert.equal(await p.getByLabel('Krafttraining seit').inputValue(), '14')
-    for (let i = 0; i < 6; i++) { await klick('Weiter'); await bild(`onboarding-${i + 3}`) }
+    for (let i = 0; i < 5; i++) { if (await p.getByText('Feste Trainingstage').count()) { await p.getByRole('button', { name: 'Montag', exact: true }).click(); await p.getByRole('button', { name: 'Freitag', exact: true }).click(); await bild('zeit') } await klick('Weiter'); await bild(`onboarding-${i + 3}`) }
     await klick('Pläne ansehen')
     await p.getByText('Wähle deinen Plan').waitFor()
     await bild('planwahl')
@@ -262,7 +262,7 @@ try {
     await p.getByRole('button', { name: /^Deload/ }).waitFor({ state: 'detached' })
   })
   await schritt('Alle Profilbereiche öffnen', async () => {
-    for (const r of ['koerper', 'erfahrung', 'ziele', 'zeit', 'geraete', 'prioritaeten', 'einschraenkungen', 'vorlieben']) { await p.goto(`${URL_}#/profil/${r}`); await p.getByRole('button', { name: 'Speichern' }).waitFor() }
+    for (const r of ['koerper', 'erfahrung', 'ziele', 'zeit', 'prioritaeten', 'einschraenkungen', 'vorlieben']) { await p.goto(`${URL_}#/profil/${r}`); await p.getByRole('button', { name: 'Speichern' }).waitFor() }
     for (const r of ['quellen', 'datenschutz', 'einstellungen', 'training', 'plan', 'plan-wahl']) { await p.goto(`${URL_}#/${r}`); await p.getByRole('heading', { level: 1 }).waitFor(); await bild(r) }
   })
   const klein = await p.evaluate(() => [...document.querySelectorAll('button')].filter((b) => { const r = b.getBoundingClientRect(); return r.width && (r.height < 43.5 || r.width < 43.5) }).map((b) => b.innerText || b.ariaLabel))

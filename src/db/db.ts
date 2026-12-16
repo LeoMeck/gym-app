@@ -8,6 +8,9 @@ import type {
 export const DB_NAME = 'gym-app'
 export interface Migration { stores: Record<string, string | null>; upgrade?: (tx: Transaction) => void | Promise<unknown> }
 
+/** Ergänzt die neuen Felder; alles andere bleibt. Gilt für die Datenbank und für alte Backups. */
+export const profilV2 = (p: Record<string, unknown>): void => { p.wochentage ??= []; p.deload ??= true }
+
 /** Jede Schema-Version genau ein Eintrag. Bestehende Einträge nie ändern, nur neue anhängen. */
 export const MIGRATIONEN: Migration[] = [
   {
@@ -18,6 +21,8 @@ export const MIGRATIONEN: Migration[] = [
       personal_records: 'id, uebungId, sessionId', meta: 'id',
     },
   },
+  // v1.1: feste Wochentage und Deload-Wahl im Profil
+  { stores: {}, upgrade: (tx) => tx.table('profile').toCollection().modify(profilV2) },
 ]
 export const SCHEMA_VERSION = MIGRATIONEN.length
 

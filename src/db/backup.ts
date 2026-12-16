@@ -1,5 +1,5 @@
 import { tageZwischen } from '../domain/datum'
-import { basis, db, jetzt, SCHEMA_VERSION } from './db'
+import { basis, db, jetzt, profilV2, SCHEMA_VERSION } from './db'
 import { AppFehler } from './repo'
 import { TABELLEN, TABELLEN_NAMEN, type TabellenName } from './schema'
 
@@ -14,8 +14,10 @@ export async function erstelleBackup(): Promise<Backup> {
   })
 }
 
-/** Umwandlungen älterer Backup-Formate: Index 0 hebt Version 1 auf 2 usw. Noch keine nötig. */
-const BACKUP_MIGRATIONEN: ((b: Backup) => Backup)[] = []
+/** Umwandlungen älterer Backup-Formate: Index 0 hebt Version 1 auf 2 usw. */
+const BACKUP_MIGRATIONEN: ((b: Backup) => Backup)[] = [
+  (b) => { if (Array.isArray(b.daten.profile)) b.daten.profile.forEach((p) => { if (p && typeof p === 'object') profilV2(p) }); return b },
+]
 
 /** Prüft eine Datei vollständig, ohne etwas zu schreiben. */
 export function pruefeBackup(text: string): Backup {

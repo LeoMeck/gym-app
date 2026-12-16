@@ -11,7 +11,7 @@ interface Stand { schritt: number; entwurf: Entwurf }
 export default function Onboarding() {
   const [stand, setStand] = useState<Stand | null | undefined>(undefined)
   const [importieren, setImportieren] = useState(false)
-  useEffect(() => { void tue(async () => setStand(((await db.meta.get('onboarding'))?.wert as Stand | undefined) ?? null)) }, [])
+  useEffect(() => { void tue(async () => { const s = (await db.meta.get('onboarding'))?.wert as Stand | undefined; setStand(s ? { schritt: Math.min(s.schritt, ABSCHNITTE.length - 1), entwurf: { ...LEER, ...s.entwurf } } : null) }) }, [])
   // Eingaben laufend sichern, damit nach dem Schließen nichts fehlt
   useEffect(() => { if (stand) void tue(() => setzeMeta('onboarding', stand)) }, [stand])
 
@@ -32,7 +32,7 @@ export default function Onboarding() {
   const weiter = async () => {
     if (!letzter) { setStand({ ...stand, schritt: schritt + 1 }); nachOben(); return }
     const d = alsDaten(entwurf)
-    if (await tue(() => speichereProfil(d.daten, d.ziele, d.geraete))) { await db.meta.delete('onboarding'); gehe('plan-wahl', true) }
+    if (await tue(() => speichereProfil(d.daten, d.ziele))) { await db.meta.delete('onboarding'); gehe('plan-wahl', true) }
   }
   return (
     <div className="mx-auto min-h-(--app-h) max-w-xl px-4 pb-36 pt-[calc(env(safe-area-inset-top)+1.25rem)]">

@@ -1,6 +1,5 @@
 import Dexie from 'dexie'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { STANDARD_GERAETE } from '../src/data/geraete'
 import { SPLITS } from '../src/data/splits'
 import { backupStatus, erstelleBackup, importiere, pruefeBackup, vorschau } from '../src/db/backup'
 import { db, GymDb, letzteSicherung, MIGRATIONEN, NeuereDatenError, oeffneDb, schreibeKatalog } from '../src/db/db'
@@ -10,11 +9,11 @@ import { MUSKELN, type ProfilDaten } from '../src/domain/types'
 
 export const PROFIL: ProfilDaten = {
   name: 'Leo', alter: 25, geschlecht: 'maennlich', groesseCm: 180, gewichtKg: 80, koerperfett: null, trainingsMonate: 12, regelmaessigkeit: 'meist', pauseMonate: 0,
-  level: 'fortgeschritten', erfahrungMaschinen: 'viel', erfahrungFrei: 'etwas', tageProWoche: 4, minutenProEinheit: 75,
+  level: 'fortgeschritten', erfahrungMaschinen: 'viel', erfahrungFrei: 'etwas', tageProWoche: 4, minutenProEinheit: 75, wochentage: [], deload: true,
   prioritaeten: Object.fromEntries(MUSKELN.map((m) => [m, 'normal'])) as ProfilDaten['prioritaeten'], verletzungen: [], verletzungText: '', gemieden: [], bevorzugt: [],
 }
 async function einrichten() {
-  await repo.speichereProfil(PROFIL, ['muskelaufbau'], STANDARD_GERAETE)
+  await repo.speichereProfil(PROFIL, ['muskelaufbau'])
   const e = erstellePlan(SPLITS[4][0], repo.planEingabe((await repo.ladeProfil())!))
   await repo.speicherePlan({ name: e.name, splitId: e.splitId, tage: e.tage, level: 'fortgeschritten' })
   return (await repo.aktiverPlan())!
@@ -70,14 +69,13 @@ describe('v1.1: ohne RIR, 10RM, vorzeitig beenden', () => {
 })
 
 describe('Speicherung', () => {
-  it('speichert Profil, Ziele und Geräte und lehnt unmögliche Werte ab', async () => {
-    await repo.speichereProfil(PROFIL, ['muskelaufbau', 'maximalkraft'], ['langhantel'])
-    await repo.speichereProfil({ ...PROFIL, alter: 26 }, ['fettabbau'], ['bank'])
+  it('speichert Profil und Ziele und lehnt unmögliche Werte ab', async () => {
+    await repo.speichereProfil(PROFIL, ['muskelaufbau', 'maximalkraft'])
+    await repo.speichereProfil({ ...PROFIL, alter: 26 }, ['fettabbau'])
     const p = (await repo.ladeProfil())!
     expect(p.profil.alter).toBe(26)
     expect(p.ziele).toEqual(['fettabbau'])
-    expect(p.geraete).toEqual(['bank'])
-    await expect(repo.speichereProfil({ ...PROFIL, gewichtKg: -5 }, [], [])).rejects.toThrow()
+    await expect(repo.speichereProfil({ ...PROFIL, gewichtKg: -5 }, [])).rejects.toThrow()
     expect((await repo.ladeProfil())!.profil.gewichtKg).toBe(80)
   })
   it('Pausentimer ist standardmäßig aus', async () => {
@@ -191,7 +189,11 @@ describe('Live-Training', () => {
     const start = new Date(p.plan.blockStart + 'T10:00:00')
     const tag = (n: number) => new Date(start.getTime() + n * 864e5)
     for (let w = 0; w < 6; w++) await trainiere(p, 0, 60, [8, 8, 8], tag(w * 7))
-    expect((await repo.ladeBlock(p.plan, tag(42))).phase).toBe('deload')
+    expect((await repo.ladeBlock(p.plan, tag(42)))?.phase).toBe('deload')
+    // Ohne Deload-Wochen bleibt es ein normales Training
+    await repo.speichereProfil({ ...PROFIL, deload: false }, ['muskelaufbau'])
+    expect(await repo.ladeBlock(p.plan, tag(42))).toBeNull()
+    await repo.speichereProfil(PROFIL, ['muskelaufbau'])
     const v = (await repo.ladeSession(await repo.starteTraining(p, 0, tag(42))))!
     expect(v.session.deload).toBe(true)
     expect(v.uebungen[0].saetze).toHaveLength(Math.ceil(p.tage[0].uebungen[0].saetze / 2))
@@ -217,11 +219,24 @@ describe('Backup', () => {
     }
     expect(await repo.laufendeSession()).not.toBeNull()
   })
+  it('liest Backups aus v1 ohne die neuen Felder und behält die Geräteliste', async () => {
+    const p = await einrichten()
+    await trainiere(p, 0, 60, [10], new Date())
+    const b = (await erstelleBackup()) as any
+    b.schemaVersion = 1
+    for (const x of b.daten.profile) { delete x.wochentage; delete x.deload }
+    b.daten.user_equipment = [{ id: 'geraet-bank', createdAt: b.exportedAt, updatedAt: b.exportedAt, geraetId: 'bank', vorhanden: false }]
+    await repo.loescheAlles()
+    await importiere(pruefeBackup(JSON.stringify(b)))
+    expect((await repo.ladeProfil())!.profil).toMatchObject({ wochentage: [], deload: true, gewichtKg: 80 })
+    expect(await repo.fertigeSessions()).toHaveLength(1)
+    expect((await erstelleBackup()).daten.user_equipment).toHaveLength(1)
+  })
   it('überschreibt neuere lokale Daten nicht', async () => {
     await einrichten()
     const g = pruefeBackup(JSON.stringify(await erstelleBackup()))
     await new Promise((r) => setTimeout(r, 5))
-    await repo.speichereProfil({ ...PROFIL, gewichtKg: 85 }, ['muskelaufbau'], STANDARD_GERAETE)
+    await repo.speichereProfil({ ...PROFIL, gewichtKg: 85 }, ['muskelaufbau'])
     await importiere(g)
     expect((await repo.ladeProfil())!.profil.gewichtKg).toBe(85)
   })
@@ -257,6 +272,23 @@ describe('Backup', () => {
 })
 
 describe('Migration', () => {
+  it('v1 → v2 ergänzt das Profil und lässt alles andere unverändert', async () => {
+    await Dexie.delete('mig-v2')
+    const a = new GymDb('mig-v2', MIGRATIONEN.slice(0, 1))
+    await oeffneDb(a, 1)
+    const { wochentage: _, deload: __, ...alt } = PROFIL
+    const b = { id: 'profil', createdAt: 'a', updatedAt: 'a' }
+    await a.profile.put({ ...alt, ...b } as never)
+    await a.session_sets.put({ id: 's', wdh: 9, rir: 2 } as never)
+    a.close()
+    const n = new GymDb('mig-v2')
+    await oeffneDb(n)
+    expect(await n.profile.toArray()).toEqual([{ ...alt, ...b, wochentage: [], deload: true }])
+    expect(await n.session_sets.toArray()).toEqual([{ id: 's', wdh: 9, rir: 2 }])
+    expect((await letzteSicherung('mig-v2'))?.version).toBe(1)
+    n.close()
+  })
+  const neu = MIGRATIONEN.length + 1
   const v2 = (upgrade: () => void) => [...MIGRATIONEN, { stores: { meals: 'id' }, upgrade }]
   const alt = async (name: string) => {
     await Dexie.delete(name)
@@ -268,7 +300,7 @@ describe('Migration', () => {
   it('sichert vorher und behält alle Daten', async () => {
     await alt('mig-ok')
     const d = new GymDb('mig-ok', v2(() => {}))
-    await oeffneDb(d, 2)
+    await oeffneDb(d, neu)
     expect((await d.meta.get('x'))?.wert).toBe(42)
     expect(d.tables.some((t) => t.name === 'meals')).toBe(true)
     expect((await letzteSicherung('mig-ok'))?.daten.meta).toHaveLength(1)
@@ -277,7 +309,7 @@ describe('Migration', () => {
   it('bei einem Fehler bleibt der alte Stand erhalten', async () => {
     await alt('mig-kaputt')
     const d = new GymDb('mig-kaputt', v2(() => { throw new Error('kaputt') }))
-    await expect(oeffneDb(d, 2)).rejects.toThrow()
+    await expect(oeffneDb(d, neu)).rejects.toThrow()
     d.close()
     const a = new GymDb('mig-kaputt')
     await oeffneDb(a)
@@ -287,7 +319,7 @@ describe('Migration', () => {
   it('verweigert Daten einer neueren Version', async () => {
     await Dexie.delete('mig-neu')
     const n = new GymDb('mig-neu', v2(() => {}))
-    await oeffneDb(n, 2)
+    await oeffneDb(n, neu)
     n.close()
     await expect(oeffneDb(new GymDb('mig-neu'))).rejects.toThrow(NeuereDatenError)
   })
