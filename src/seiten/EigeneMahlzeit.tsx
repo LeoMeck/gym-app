@@ -1,4 +1,4 @@
-import { Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { Pencil, Search, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { loescheMahlzeit, speichereMahlzeit, werteVon, zutatVonHand } from '../db/ernaehrung'
 import { makroKcal, type Makros } from '../domain/bedarf'
@@ -43,7 +43,7 @@ export function MahlzeitEditor({ e, setE, onSuchen, onHand, onGespeichert, onZur
     <ZurueckKnopf onClick={onZurueck} text="Zurück" />
     <Feld label="Name der Mahlzeit"><input aria-label="Name der Mahlzeit" className={eingabeStil} value={e.name} maxLength={100} placeholder="z. B. Skyr mit Haferflocken" onChange={(x) => aendere({ name: x.target.value })} /></Feld>
     <h3 className="-mb-1 font-semibold">Zutaten</h3>
-    {!e.zutaten.length && <p className="text-grau">Noch keine Zutaten. Such sie wie gewohnt oder trag Name und Makros von Hand ein.</p>}
+    {!e.zutaten.length && <p className="text-grau">Wähle die Lebensmittel aus, die in die Mahlzeit gehören. Es sind dieselben wie beim einzelnen Eintragen.</p>}
     {e.zutaten.map((x) => (
       <Karte key={x.key}>
         <div className="flex items-end gap-2">
@@ -54,7 +54,8 @@ export function MahlzeitEditor({ e, setE, onSuchen, onHand, onGespeichert, onZur
         {x.menge !== null && <p className="mt-2 text-[0.95rem] text-grau">{ganzzahl(werteVon({ ...x.z, menge: x.menge }).kcal)} kcal{x.z.marke && ` · ${x.z.marke}`}</p>}
       </Karte>
     ))}
-    <div className="grid grid-cols-2 gap-3"><Knopf art="neben" icon={Search} onClick={onSuchen}>Suchen</Knopf><Knopf art="neben" icon={Plus} onClick={() => onHand()}>Von Hand</Knopf></div>
+    <Knopf art={fertig.length ? 'neben' : 'haupt'} icon={Search} onClick={onSuchen}>Lebensmittel auswählen</Knopf>
+    <button onClick={() => onHand()} className="-mt-2 min-h-11 text-akzent">Oder Zutat von Hand eintragen</button>
     {fertig.length > 0 && <div className="text-center" aria-live="polite"><p className="text-3xl font-bold">{ganzzahl(s.kcal)} kcal</p><p className="text-grau">{makroText(s)}</p></div>}
     <Knopf disabled={!ok} onClick={() => speichern(true)}>Speichern und eintragen</Knopf>
     <Knopf art="neben" disabled={!ok} onClick={() => speichern(false)}>Nur speichern</Knopf>
