@@ -1,7 +1,7 @@
 // Selbst gezeichnete Motive in den Farben der App. Keine Fotos, deshalb keine fremde Lizenz.
 const ton = (anteil: number) => `color-mix(in srgb, var(--color-akzent) ${anteil}%, var(--color-grund))`
 /** Zweiter Ton, den es nur im bunten Modus gibt */
-const SONNE = 'var(--color-akzent2, var(--color-akzent))'
+const SONNE = 'var(--sonne, var(--color-akzent))'
 
 /** Berglandschaft für den Kopf des Dashboards, läuft unten in den Hintergrund aus */
 export const Landschaft = () => (

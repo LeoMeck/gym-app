@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { AKZENTE, AKZENT_IDS, AUF_AKZENT, GRUND, THEMEN, TOENE } from '../src/domain/farben'
+import { AKZENTE, AKZENT_IDS, AUF_AKZENT, GRUND, THEMEN, TOENE, VERLAUF } from '../src/domain/farben'
 
 const css = readFileSync('src/index.css', 'utf8')
 const lies = (block: string) => Object.fromEntries([...block.matchAll(/--color-([a-z0-9]+): (#[0-9a-f]{6});/g)].map((m) => [m[1], m[2]]))
@@ -24,7 +24,7 @@ describe.each(THEMEN)('Kontraste im Modus %s', (thema) => {
     for (const s of ['bernstein', 'grau', 'text']) ok(f[s], f.bernsteinkarte, `${s} auf Hinweis`)
     ok(f.text, f.rotkarte, 'Fehlermeldung')
   })
-  const farben: Record<string, string>[] = thema === 'bunt' ? TOENE.map((t) => ({ name: t, ...block(`html[data-thema='bunt'] [data-ton='${t}'] {`) })) : AKZENT_IDS.map((a) => ({ name: a, akzent: AKZENTE[a][thema] }))
+  const farben: Record<string, string>[] = thema === 'bunt' ? TOENE.map((t) => ({ name: t, ...block(`html[data-thema='bunt'] [data-ton='${t}'] {`) })) : AKZENT_IDS.map((a) => ({ name: a, akzent: AKZENTE[a][thema], akzent2: VERLAUF[a][thema] }))
   it.each(farben)('Farbe $name', (e) => {
     const x = e.akzent, karte = e.karte ?? f.karte, f2 = { ...flaechen, karte }
     if (e.akzent2) ok(AUF_AKZENT[thema], e.akzent2, 'Schrift auf Verlauf')

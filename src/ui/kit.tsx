@@ -140,15 +140,18 @@ export function Stepper({ wert, stufe, min, max, onChange, label, ganz, gross }:
   const [text, setText] = useState<string | null>(null)
   const ref = useRef(wert)
   const setzeWert = (n: number) => { const x = Math.max(min, Math.min(max, Math.round(n * 100) / 100)); ref.current = x; setV(x); onChange(x) }
-  const k = cx('grid shrink-0 place-items-center rounded-full bg-karte2 active:bg-rand', gross ? 'size-14' : 'size-11')
+  const zeigt = text ?? kg(v)
+  // Breite der Zahl in em, damit auch „102,5“ ganz zu sehen ist
+  const em = [...zeigt].reduce((n, z) => n + (/\d/.test(z) ? 0.64 : 0.32), 0.15)
+  const k = cx('grid shrink-0 place-items-center rounded-full bg-karte2 active:bg-rand', gross ? 'size-[clamp(44px,13vw,56px)]' : 'size-11')
   return (
-    <div className="flex items-center justify-between gap-1">
+    <div className="flex items-center justify-between">
       <button className={k} aria-label={`${label} verringern`} onClick={() => setzeWert(ref.current - stufe)}><Minus size={gross ? 26 : 20} /></button>
-      <input aria-label={label} inputMode={ganz ? 'numeric' : 'decimal'} value={text ?? kg(v)} onFocus={(e) => { setText(kg(v)); const t = e.target; requestAnimationFrame(() => { if (document.activeElement === t) t.select() }) }}
+      <span className="w-0 flex-1 [container-type:inline-size]"><input aria-label={label} inputMode={ganz ? 'numeric' : 'decimal'} value={zeigt} style={{ fontSize: `max(16px, min(${gross ? '2rem' : '1.25rem'}, ${100 / em}cqw))` }} onFocus={(e) => { setText(kg(v)); const t = e.target; requestAnimationFrame(() => { if (document.activeElement === t) t.select() }) }}
         onChange={(e) => { setText(e.target.value); const n = alsZahl(e.target.value); if (n !== null && n >= min && n <= max && (!ganz || Number.isInteger(n))) setzeWert(n) }}
         onBlur={() => { const n = text === null ? null : alsZahl(text); if (n !== null && (n < min || n > max)) melde(`${label}: ${kg(min)} bis ${kg(max)} möglich.`, 'fehler'); setText(null) }}
         onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-        className={cx('min-h-11 w-0 flex-1 rounded-xl bg-transparent text-center font-bold tabular-nums outline-none focus:bg-karte2', gross ? '!text-[2rem]' : '!text-xl')} />
+        className="block min-h-11 w-full rounded-xl bg-transparent text-center font-bold tabular-nums outline-none focus:bg-karte2" /></span>
       <button className={k} aria-label={`${label} erhöhen`} onClick={() => setzeWert(ref.current + stufe)}><Plus size={gross ? 26 : 20} /></button>
     </div>
   )

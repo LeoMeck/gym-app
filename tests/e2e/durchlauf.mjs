@@ -606,6 +606,18 @@ try {
     for (const [r, n] of [['einstellungen', 'hell-einstellungen'], ['dashboard', 'hell-dash'], ['training', 'hell-training'], ['ernaehrung', 'hell-ernaehrung'], ['profil/prioritaeten', 'hell-koerper'], ['plan', 'hell-plan']]) { await p.goto(`${URL_}#/${r}`); await p.waitForTimeout(400); await bild(n) }
     await p.goto(`${URL_}#/dashboard`)
     await starteTraining(); await p.waitForTimeout(400); await bild('hell-live')
+    // Lange Zahlen müssen ganz zu sehen sein (von Leo gemeldet: 85,5 und 100 waren angeschnitten)
+    const masse = p.viewportSize(), kgFeld = p.getByLabel('Gewicht in kg', { exact: true }), wdhFeld = p.getByLabel('Wiederholungen', { exact: true })
+    for (const width of [390, 375, 320]) {
+      await p.setViewportSize({ ...masse, width })
+      for (const [f, w] of [...['85,5', '100', '102,5', '40'].map((w) => [kgFeld, w]), ...['100', '12'].map((w) => [wdhFeld, w])]) {
+        await f.fill(w); await f.blur()
+        const m = await f.evaluate((x) => { const c = document.createElement('canvas').getContext('2d'), s = getComputedStyle(x); c.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`; return { text: c.measureText(x.value).width, platz: x.clientWidth, schrift: s.fontSize } })
+        assert.ok(m.text <= m.platz, `${w} passt bei ${width}px nicht`)
+      }
+      await kgFeld.fill('102,5'); await kgFeld.blur(); await bild(`zahl-${width}`)
+    }
+    await p.setViewportSize(masse)
     await klick('Tauschen'); await p.waitForTimeout(400); await bild('hell-tauschen'); await klick('Schließen')
     await p.goto(`${URL_}#/einstellungen`)
     await p.getByRole('radio', { name: 'Bunt', exact: true }).click(); await p.waitForTimeout(200); await p.reload()

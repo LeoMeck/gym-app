@@ -12,6 +12,14 @@ export const AKZENTE = {
   rosa: { name: 'Rosa', dunkel: '#ff94c9', hell: '#ad2b74' },
   silber: { name: 'Silber', dunkel: '#d3d3e0', hell: '#4a4a5c' },
 } as const
+/** Zweite Farbe für den Verlauf auf Knöpfen und Balken */
+export const VERLAUF: Record<Akzent, { dunkel: string; hell: string }> = {
+  lavendel: { dunkel: '#dc9bff', hell: '#a03cc0' },
+  blau: { dunkel: '#74e4f0', hell: '#5b4fd0' },
+  tuerkis: { dunkel: '#8fe88f', hell: '#1c6696' },
+  rosa: { dunkel: '#ffb48a', hell: '#8440c0' },
+  silber: { dunkel: '#a9b6dc', hell: '#5b6488' },
+}
 export type Akzent = keyof typeof AKZENTE
 export const AKZENT_IDS = Object.keys(AKZENTE) as [Akzent, ...Akzent[]]
 /** Schrift auf der Akzentfarbe */

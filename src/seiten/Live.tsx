@@ -152,7 +152,7 @@ export default function Live() {
           )}
           {satz && u.status === 'offen' ? <>
             <div className="flex items-center gap-2"><p className="flex-1 font-semibold">Satz {nummer} von {u.saetze.length}{satz.fertig && ' ändern'}</p>{pille}{u.saetze.length > 1 && <button aria-label="Satz entfernen" className="-mr-2 grid size-11 place-items-center text-grau" onClick={() => void tue(async () => { await repo.entferneSatz(satz.id); setGewaehlt(null); werte.current = null; melde('Satz entfernt.') })}><Trash2 size={18} /></button>}</div>
-            <div key={`${satz.id}-${u.vorschlagKg === null}`} className="grid grid-cols-2 gap-3">
+            <div key={`${satz.id}-${u.vorschlagKg === null}`} className="grid grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-3">
               <div><p className="flex min-h-7 items-center justify-center gap-2 text-grau">kg{rmText && <span className="truncate rounded-full bg-karte2 px-2 py-0.5 text-[0.8rem]">{rmText}</span>}</p><Stepper gross label="Gewicht in kg" wert={satz.gewicht} stufe={u.stufe} min={0} max={600} onChange={(gewicht) => setze(satz, { gewicht })} /></div>
               <div><p className="flex min-h-7 items-center justify-center text-grau">{zeitWort}</p><Stepper gross ganz label={zeitWort} wert={satz.wdh} stufe={u.zeit ? 5 : 1} min={1} max={u.zeit ? 3600 : 200} onChange={(wdh) => setze(satz, { wdh })} /></div>
             </div>

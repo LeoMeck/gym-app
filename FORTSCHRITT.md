@@ -22,6 +22,7 @@
 - Open Food Facts: Die alte Suche (`cgi/search.pl`) antwortete ohne Konto mit 503. Genutzt wird `search.openfoodfacts.org` (nur Produkte mit Verkaufsland Deutschland), Einzelheiten kommen aus `api/v2/product`. Am 16.12.2026 echt getestet. Limit der neuen Suche ist nicht belegt, die App hält 10 Suchen pro Minute ein.
 - User-Agent `Gym-App/2.0 (private PWA)`: ohne Kontaktadresse, weil sie öffentlich im Code stünde. Manche Browser senden ihn nicht.
 - Eigene Mahlzeiten (Tabelle `custom_meals`, Datenbank-Version 4, `src/seiten/EigeneMahlzeit.tsx`): gebaut, am Rechner getestet und am 16.12.2026 von Leo zur Veröffentlichung freigegeben. Auf dem iPhone noch nicht geprüft. Einträge tragen `gruppe`, Eingaben von Hand haben `quelle: hand` und Werte je Portion.
+- Farbverlauf auf Knöpfen in allen Modi (`VERLAUF` in `src/domain/farben.ts`). Zahlen in Plus/Minus-Feldern passen ihre Größe der Breite an, der Durchlauf prüft das bis 320 px.
 - Farben: dunkler Modus in Dunkelgrau, neuer bunter Modus (`src/index.css`, `data-ton`, Töne in `src/domain/farben.ts`). Kontraste aller Töne prüft `tests/farben.test.ts`.
 - Kalender in der Ernährung (`src/ui/kalender.tsx`), auf dem iPhone noch nicht geprüft.
 - Dashboard bearbeitbar (`src/ui/widgets.tsx`, `src/domain/widgets.ts`, gespeichert in `settings.dashboard`). Am Rechner getestet, auf dem iPhone noch nicht.
