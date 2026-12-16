@@ -36,7 +36,7 @@ export function Meldungen() {
   const m = useSyncExternalStore((f) => { hoerer.add(f); return () => hoerer.delete(f) }, () => meldungen)
   return (
     <div className="pointer-events-none fixed inset-x-0 top-0 z-50 flex flex-col items-center gap-2 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)]" role="status" aria-live="polite">
-      {m.map((x) => <div key={x.id} className={cx('auf max-w-md rounded-2xl border px-4 py-3 shadow-xl', x.art === 'fehler' ? 'border-rot/50 bg-[#2b1518]' : 'border-rand bg-karte2')}>{x.text}</div>)}
+      {m.map((x) => <div key={x.id} className={cx('auf max-w-md rounded-2xl border px-4 py-3 shadow-xl', x.art === 'fehler' ? 'border-rot/50 bg-rotkarte' : 'border-rand bg-karte2')}>{x.text}</div>)}
     </div>
   )
 }
@@ -55,7 +55,7 @@ export function Seite({ titel, ober, rechts, children, zurueck }: { titel: strin
   )
 }
 export function Karte({ children, onClick, ton, className, label }: { children: ReactNode; onClick?: () => void; ton?: 'bernstein' | 'akzent'; className?: string; label?: string }) {
-  const c = cx('block w-full rounded-[1.375rem] border p-4 text-left', ton === 'bernstein' ? 'border-bernstein/35 bg-[#1d160f]' : ton === 'akzent' ? 'border-akzent/40 bg-[#16142a]' : 'border-rand bg-karte', onClick && 'transition active:scale-[0.985]', className)
+  const c = cx('block w-full rounded-[1.375rem] border p-4 text-left', ton === 'bernstein' ? 'border-bernstein/35 bg-bernsteinkarte' : ton === 'akzent' ? 'border-akzent/40 bg-akzentkarte' : 'border-rand bg-karte', onClick && 'transition active:scale-[0.985]', className)
   return onClick ? <button className={c} onClick={onClick} aria-label={label}>{children}</button> : <section className={c}>{children}</section>
 }
 export function IconKreis({ icon: I, ton }: { icon: LucideIcon; ton?: 'bernstein' | 'akzent' }) {
@@ -80,7 +80,7 @@ export function ZeilenKarte({ icon, titel, text, ober, onClick, ton, rechts }: {
 export function Knopf({ art = 'haupt', icon: I, klein, className, children, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { art?: 'haupt' | 'neben' | 'text' | 'gefahr'; icon?: LucideIcon; klein?: boolean }) {
   return (
     <button {...p} className={cx('flex items-center justify-center gap-2 rounded-full font-semibold transition active:scale-[0.98] disabled:opacity-40', klein ? 'min-h-11 px-4' : 'min-h-14 w-full px-6 text-lg',
-      { haupt: 'bg-akzent text-black', neben: 'border border-rand bg-karte2', text: 'text-akzent', gefahr: 'border border-rot/40 bg-rot/10 text-rot' }[art], className)}>
+      { haupt: 'bg-akzent text-auf-akzent', neben: 'border border-rand bg-karte2', text: 'text-akzent', gefahr: 'border border-rot/40 bg-rot/10 text-rot' }[art], className)}>
       {I && <I size={klein ? 18 : 20} fill={I === Play ? 'currentColor' : 'none'} aria-hidden />}{children}
     </button>
   )
@@ -101,7 +101,7 @@ export function Chip({ an, onClick, children }: { an: boolean; onClick: () => vo
 export function Segment<T extends string | number>({ wert, optionen, onChange, label }: { wert: T | null; optionen: [T, string][]; onChange: (x: T) => void; label: string }) {
   return (
     <div role="radiogroup" aria-label={label} className="flex rounded-2xl border border-rand bg-karte p-1">
-      {optionen.map(([v, t]) => <button key={v} role="radio" aria-checked={v === wert} onClick={() => onChange(v)} className={cx('min-h-11 min-w-0 flex-1 rounded-xl px-1.5 leading-tight transition', v === wert ? 'bg-akzent font-semibold text-black' : 'text-grau')}>{t}</button>)}
+      {optionen.map(([v, t]) => <button key={v} role="radio" aria-checked={v === wert} onClick={() => onChange(v)} className={cx('min-h-11 min-w-0 flex-1 rounded-xl px-1.5 leading-tight transition', v === wert ? 'bg-akzent font-semibold text-auf-akzent' : 'text-grau')}>{t}</button>)}
     </div>
   )
 }
@@ -169,7 +169,7 @@ export function Sheet({ titel, onClose, children, hoch }: { titel: string; onClo
   }, [])
   return (
     <div className="fixed inset-0 z-40 flex flex-col justify-end bg-black/65" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={ref} tabIndex={-1} role="dialog" aria-modal aria-labelledby={id} className={cx('hoch mx-auto flex w-full max-w-xl flex-col rounded-t-[1.75rem] border border-b-0 border-rand bg-[#0d0d12] outline-none', hoch ? 'h-[88dvh]' : 'max-h-[88dvh]')}>
+      <div ref={ref} tabIndex={-1} role="dialog" aria-modal aria-labelledby={id} className={cx('hoch mx-auto flex w-full max-w-xl flex-col rounded-t-[1.75rem] border border-b-0 border-rand bg-blatt outline-none', hoch ? 'h-[88dvh]' : 'max-h-[88dvh]')}>
         <div className="flex items-center justify-between gap-3 px-5 pb-2 pt-4"><h2 id={id} className="text-xl font-bold">{titel}</h2><button aria-label="Schließen" onClick={onClose} className="grid size-11 shrink-0 place-items-center rounded-full bg-karte2"><X size={20} /></button></div>
         <div className="flex flex-col gap-4 overflow-y-auto overscroll-contain px-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] pt-2">{children}</div>
       </div>

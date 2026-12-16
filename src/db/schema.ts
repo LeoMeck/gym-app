@@ -1,4 +1,5 @@
 // Prüfregeln für jede Tabelle. Gelten beim Import und beim Speichern von Eingaben.
+import { AKZENT_IDS, THEMEN } from '../domain/farben'
 import { z } from 'zod'
 import { GERAET_NAME } from '../data/geraete'
 import { UEBUNG } from '../data/uebungen'
@@ -49,7 +50,7 @@ export const satzWerte = z.object({ gewicht: z.number().min(0).max(GRENZEN.gewic
 /** Tabellen, die gesichert werden. Reihenfolge = Schreibreihenfolge. */
 export const TABELLEN = {
   profile: profilDaten.extend(basis),
-  settings: z.object({ ...basis, pausentimer: z.boolean(), timerAutostart: z.boolean(), timerTon: z.boolean(), timerVibration: z.boolean() }),
+  settings: z.object({ ...basis, thema: z.enum(THEMEN).default('dunkel'), akzent: z.enum(AKZENT_IDS).default('lavendel'), pausentimer: z.boolean(), timerAutostart: z.boolean(), timerTon: z.boolean(), timerVibration: z.boolean() }),
   goals: z.object({ ...basis, ziel: z.enum(ZIELE), aktiv: z.boolean() }),
   user_equipment: z.object({ ...basis, geraetId: z.string().refine((s) => s in GERAET_NAME, 'Unbekanntes Gerät'), vorhanden: z.boolean() }),
   exercise_settings: z.object({ ...basis, uebungId, stufe: z.number().min(0.25).max(50) }),

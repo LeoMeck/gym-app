@@ -3,6 +3,8 @@ import { Dumbbell, House, RefreshCw, UserRound } from 'lucide-react'
 import { Component, useEffect, useState, type ReactNode } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { db, NeuereDatenError, oeffneDb, rohKopie, schreibeKatalog } from './db/db'
+import { ladeEinstellungen } from './db/repo'
+import { setzeFarben } from './ui/farben'
 import { Rahmen } from './ui/rahmen'
 import { cx, gehe, Karte, Knopf, Laedt, melde, Meldungen, tue, useRoute } from './ui/kit'
 import { dateiName, teileDatei } from './seiten/Backup'
@@ -70,6 +72,13 @@ function Update() {
   return <div className="mx-auto max-w-xl px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)]"><Karte ton="akzent"><p className="mb-3 font-semibold">Eine neue Version der App ist bereit.</p><Knopf klein onClick={() => void updateServiceWorker(true)}>Jetzt aktualisieren</Knopf></Karte></div>
 }
 
+/** Überträgt die gespeicherten Farben auf die App, auch nach Import oder Löschen. */
+function Farben() {
+  const e = useLiveQuery(ladeEinstellungen)
+  useEffect(() => { if (e) setzeFarben(e.thema, e.akzent) }, [e])
+  return null
+}
+
 function Haupt() {
   const route = useRoute()
   const profil = useLiveQuery(async () => (await db.profile.count()) > 0)
@@ -104,7 +113,7 @@ export default function App() {
     <Grenze ganz>
       <Meldungen />
       <Rahmen route={route}>
-      {stand === 'bereit' && <><Update /><Haupt /></>}
+      {stand === 'bereit' && <><Farben /><Update /><Haupt /></>}
       {stand === 'laedt' && <Laedt />}
       {stand === 'neuer' && <FehlerSeite titel="App ist veraltet" text="Deine Daten stammen aus einer neueren Version der App. Lade die App neu, damit sie sich aktualisiert. Deine Daten wurden nicht verändert." />}
       {stand === 'fehler' && <FehlerSeite titel="Speicher nicht erreichbar" text="Die App kann deine gespeicherten Daten gerade nicht öffnen. Schließe sie ganz und öffne sie neu. Prüfe auch, ob auf dem Gerät noch Speicher frei ist und ob du nicht im privaten Modus bist. Deine Daten wurden nicht verändert." />}

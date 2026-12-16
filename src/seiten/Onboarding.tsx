@@ -17,8 +17,8 @@ export default function Onboarding() {
 
   if (stand === undefined) return <Laedt />
   if (stand === null) return (
-    <div className="mx-auto flex min-h-(--app-h) max-w-xl flex-col justify-end gap-4 bg-[radial-gradient(ellipse_at_50%_15%,#2a2350_0%,transparent_60%)] px-5 pb-[calc(env(safe-area-inset-bottom)+2rem)]">
-      <div className="mb-auto mt-[24dvh] grid size-20 place-items-center rounded-3xl bg-akzent text-black"><Dumbbell size={40} /></div>
+    <div className="mx-auto flex min-h-(--app-h) max-w-xl flex-col justify-end gap-4 bg-[radial-gradient(ellipse_at_50%_15%,color-mix(in_srgb,var(--color-akzent)_28%,var(--color-grund))_0%,transparent_60%)] px-5 pb-[calc(env(safe-area-inset-bottom)+2rem)]">
+      <div className="mb-auto mt-[24dvh] grid size-20 place-items-center rounded-3xl bg-akzent text-auf-akzent"><Dumbbell size={40} /></div>
       <h1 className="text-4xl font-bold">Dein Trainingsplan, Satz für Satz.</h1>
       <p className="mb-4 text-lg text-grau">Alles bleibt auf diesem Gerät. Kein Konto, keine Cloud.</p>
       <Knopf onClick={() => setStand({ schritt: 0, entwurf: LEER })}>Neu starten</Knopf>

@@ -127,7 +127,7 @@ export default function Live() {
           <div className="flex flex-col gap-2">
             {u.saetze.map((x, i) => (
               <button key={x.id} onClick={() => { werte.current = null; setGewaehlt(x.id) }} aria-label={`Satz ${i + 1}${x.fertig ? ', erledigt' : ''}: ${satzText(x, u.zeit)}`} className={cx('flex min-h-13 items-center gap-3 rounded-2xl border px-3 text-left', x.id === satz?.id ? 'border-akzent bg-akzent/10' : 'border-rand bg-karte')}>
-                <span className={cx('grid size-8 place-items-center rounded-full font-semibold', x.fertig ? 'bg-akzent text-black' : 'bg-karte2 text-grau')}>{x.fertig ? <Check size={18} strokeWidth={3} /> : i + 1}</span>
+                <span className={cx('grid size-8 place-items-center rounded-full font-semibold', x.fertig ? 'bg-akzent text-auf-akzent' : 'bg-karte2 text-grau')}>{x.fertig ? <Check size={18} strokeWidth={3} /> : i + 1}</span>
                 <span className={cx('flex-1 text-lg tabular-nums', x.fertig ? 'font-semibold' : 'text-grau')}>{satzText(x, u.zeit)}</span>
               </button>
             ))}
@@ -140,7 +140,7 @@ export default function Live() {
         </div>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-rand bg-[#0d0d12] px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-2">
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-rand bg-blatt px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-2">
         <div className="mx-auto flex max-w-xl flex-col gap-2">
           {einst.pausentimer && timerGross && timer.rest !== null && (
             <div className="flex items-center gap-1 rounded-2xl bg-karte2 px-1">

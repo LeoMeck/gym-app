@@ -336,6 +336,27 @@ try {
     await p.getByText('Wochensätze', { exact: true }).evaluate((z) => z.scrollIntoView())
     await bild('wochensaetze')
   })
+  await schritt('Heller Modus und Akzentfarbe', async () => {
+    const farben = () => p.evaluate(() => [document.documentElement.dataset.thema, getComputedStyle(document.documentElement).getPropertyValue('--color-akzent').trim(), getComputedStyle(document.body).colorScheme])
+    assert.deepEqual(await farben(), ['dunkel', '#9d8cff', 'dark'])
+    await p.goto(`${URL_}#/dashboard`); await p.waitForTimeout(400); await bild('dash-dunkel')
+    await p.goto(`${URL_}#/einstellungen`)
+    await p.getByRole('radio', { name: 'Türkis' }).click()
+    await p.waitForTimeout(200); await bild('farbe-dunkel')
+    await p.getByRole('radio', { name: 'Hell', exact: true }).click()
+    await p.waitForTimeout(200)
+    await p.reload()
+    await p.getByRole('radio', { name: 'Hell', exact: true }).waitFor()
+    assert.deepEqual(await farben(), ['hell', '#0a6f66', 'light'])
+    await p.getByRole('radio', { name: 'Lavendel' }).click()
+    await p.waitForTimeout(200)
+    for (const [r, n] of [['einstellungen', 'hell-einstellungen'], ['dashboard', 'hell-dash'], ['training', 'hell-training'], ['profil/prioritaeten', 'hell-koerper'], ['plan', 'hell-plan']]) { await p.goto(`${URL_}#/${r}`); await p.waitForTimeout(400); await bild(n) }
+    await p.goto(`${URL_}#/dashboard`)
+    await klick('Training starten'); await p.waitForTimeout(400); await bild('hell-live')
+    await klick('Tauschen'); await p.waitForTimeout(400); await bild('hell-tauschen'); await klick('Schließen')
+    await p.goto(`${URL_}#/einstellungen`)
+    await p.getByRole('radio', { name: 'Dunkel' }).click()
+  })
   await schritt('Alle Profilbereiche öffnen', async () => {
     for (const r of ['koerper', 'erfahrung', 'ziele', 'zeit', 'prioritaeten', 'einschraenkungen', 'vorlieben']) { await p.goto(`${URL_}#/profil/${r}`); await p.getByRole('button', { name: 'Speichern' }).waitFor() }
     for (const r of ['quellen', 'datenschutz', 'einstellungen', 'training', 'plan', 'plan-wahl']) { await p.goto(`${URL_}#/${r}`); await p.getByRole('heading', { level: 1 }).waitFor(); await bild(r) }

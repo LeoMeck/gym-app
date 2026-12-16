@@ -1,3 +1,4 @@
+import type { Akzent, Thema } from './farben'
 // Zentrale Typen. Alle Datensätze haben id (UUID bzw. fester Schlüssel) und Zeitstempel (ISO).
 
 export const MUSKELN = [
@@ -102,6 +103,8 @@ export interface ProfilDaten {
 export interface Profil extends ProfilDaten, Basis {}
 
 export interface Einstellungen extends Basis {
+  thema: Thema
+  akzent: Akzent
   pausentimer: boolean
   timerAutostart: boolean
   timerTon: boolean

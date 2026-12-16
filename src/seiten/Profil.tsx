@@ -1,14 +1,15 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { BookOpen, CalendarDays, ChevronRight, GraduationCap, HeartPulse, Scale, Settings, ShieldCheck, SlidersHorizontal, Star, Target, Trash2, type LucideIcon } from 'lucide-react'
+import { BookOpen, CalendarDays, Check, ChevronRight, GraduationCap, HeartPulse, Scale, Settings, ShieldCheck, SlidersHorizontal, Star, Target, Trash2, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { PRAXISREGELN, QUELLEN } from '../data/quellen'
 import { UEBUNG } from '../data/uebungen'
 import { db } from '../db/db'
 import { aendereEinstellungen, aktiverPlan, ladeEinstellungen, ladeProfil, loescheAlles, setzeStufe, speichereProfil } from '../db/repo'
 import { WOCHENTAGE } from '../domain/datum'
+import { AKZENTE, AKZENT_IDS } from '../domain/farben'
 import { kg } from '../domain/progression'
 import { LEVEL_NAME, MUSKELN, REGION_NAME, ZIEL_NAME } from '../domain/types'
-import { eingabeStil, gehe, IconKreis, Karte, Knopf, Laedt, melde, Schalter, Seite, Sheet, Stepper, tue } from '../ui/kit'
+import { cx, eingabeStil, Feld, gehe, IconKreis, Karte, Knopf, Laedt, melde, Schalter, Segment, Seite, Sheet, Stepper, tue } from '../ui/kit'
 import { kannVibrieren } from '../ui/timer'
 import { ABSCHNITTE, alsDaten, type Entwurf } from './Angaben'
 import { BackupBereich, ExportKnopf } from './Backup'
@@ -34,7 +35,7 @@ export default function Profil() {
     <Seite titel={x.name || 'Profil'} ober="Profil">
       <Karte className="!py-1">{ABSCHNITTE.map((a) => zeile(text[a.id][0], a.titel, text[a.id][1], `profil/${a.id}`))}</Karte>
       <BackupBereich />
-      <Karte className="!py-1">{zeile(Settings, 'Einstellungen', 'Pausentimer, Gewichtsstufen', 'einstellungen')}{zeile(BookOpen, 'Quellen und Praxisregeln', `${QUELLEN.length} Studien`, 'quellen')}{zeile(ShieldCheck, 'Datenschutz', 'Was das Gerät verlässt', 'datenschutz')}</Karte>
+      <Karte className="!py-1">{zeile(Settings, 'Einstellungen', 'Farben, Pausentimer, Gewichtsstufen', 'einstellungen')}{zeile(BookOpen, 'Quellen und Praxisregeln', `${QUELLEN.length} Studien`, 'quellen')}{zeile(ShieldCheck, 'Datenschutz', 'Was das Gerät verlässt', 'datenschutz')}</Karte>
       <Knopf art="gefahr" icon={Trash2} onClick={() => setLoeschen(true)}>Alle Daten löschen</Knopf>
       {loeschen && <AllesLoeschen onClose={() => setLoeschen(false)} />}
     </Seite>
@@ -95,6 +96,14 @@ export function EinstellungenSeite() {
   const s = (x: Parameters<typeof aendereEinstellungen>[0]) => void tue(() => aendereEinstellungen(x))
   return (
     <Seite titel="Einstellungen" zurueck="profil">
+      <Karte className="flex flex-col gap-4">
+        <Feld label="Aussehen"><Segment label="Aussehen" wert={e.thema} optionen={[['dunkel', 'Dunkel'], ['hell', 'Hell']]} onChange={(thema) => s({ thema })} /></Feld>
+        <Feld label="Akzentfarbe">
+          <div role="radiogroup" aria-label="Akzentfarbe" className="grid grid-cols-5">
+            {AKZENT_IDS.map((a) => <button key={a} role="radio" aria-checked={e.akzent === a} onClick={() => s({ akzent: a })} className={cx('flex min-h-16 flex-col items-center gap-1.5 text-[0.85rem]', e.akzent === a ? 'font-semibold' : 'text-grau')}><span className={cx('grid size-11 place-items-center rounded-full border-2', e.akzent === a ? 'border-text' : 'border-transparent')}><span className="grid size-8 place-items-center rounded-full text-auf-akzent" style={{ background: AKZENTE[a][e.thema] }}>{e.akzent === a && <Check size={18} strokeWidth={3} aria-hidden />}</span></span>{AKZENTE[a].name}</button>)}
+          </div>
+        </Feld>
+      </Karte>
       <Karte className="flex flex-col gap-2">
         <Schalter titel="Pausentimer" text="Zeigt im Training die verbleibende Pause." an={e.pausentimer} onChange={(pausentimer) => s({ pausentimer })} />
         {e.pausentimer && <>

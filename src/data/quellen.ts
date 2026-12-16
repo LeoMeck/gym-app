@@ -23,6 +23,7 @@ export const QUELLEN: Quelle[] = [
 export const QUELLE: Record<string, Quelle> = Object.fromEntries(QUELLEN.map((q) => [q.id, q]))
 
 export const PRAXISREGELN: { titel: string; text: string }[] = [
+  { titel: 'Passender Ersatz beim Tauschen', text: 'Als Ersatz gelten Übungen mit gleichem Hauptmuskel und gleicher oder verwandter Bewegung, zum Beispiel Butterfly und Bankdrücken. Die Zuordnung beruht auf Anatomie und üblicher Trainingspraxis, nicht auf einer einzelnen Studie.' },
   { titel: 'Auswahl der Aufteilungen', text: 'Welche Aufteilungen je Tageszahl angeboten werden, ist aus den Studien zu Volumen und Frequenz abgeleitet, aber nicht direkt getestet.' },
   { titel: 'Wochensätze je Level', text: 'Angestrebt sind 8 (Anfänger), 12 (Fortgeschritten) oder 16 (Erfahren) Sätze pro Muskel, bei hoher Priorität 11/16/20, zur Erhaltung 4/5/6. Der Zielbereich reicht von zwei Dritteln bis zum Anderthalbfachen davon, höchstens 24. Bauch, Waden und Gesäß haben ohne Priorität kleinere Ziele. Nur für Fitness oder Gewicht halten: ein Viertel weniger. Die Studien stützen die Richtung und den Bereich um 10 bis 20 Sätze, nicht die genauen Grenzen.' },
   { titel: 'Wochensätze bei wenig Zeit', text: 'Passt das übliche Volumen nicht in deine Zeit, sinkt die Untergrenze mit, höchstens auf die Hälfte. Grundlage sind 3,7 Minuten pro Satz. Mehr Sätze bringen meist mehr Aufbau, aber mit abnehmendem Zusatznutzen (Pelland 2026).' },

@@ -82,6 +82,10 @@ describe('Speicherung', () => {
     expect((await repo.ladeEinstellungen()).pausentimer).toBe(false)
     await repo.aendereEinstellungen({ pausentimer: true })
     expect((await repo.ladeEinstellungen()).pausentimer).toBe(true)
+    // Einstellungen aus der Zeit vor der Farbwahl bleiben gültig
+    const { thema: _t, akzent: _a, ...alt } = await repo.ladeEinstellungen()
+    await db.settings.put(alt as never)
+    expect(await repo.ladeEinstellungen()).toMatchObject({ thema: 'dunkel', akzent: 'lavendel', pausentimer: true })
   })
   it('Planänderung legt eine neue Version an, altes Training behält seinen Stand', async () => {
     const p1 = await einrichten()

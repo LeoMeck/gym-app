@@ -9,6 +9,11 @@
   --color-text: #f5f5f8;
   --color-grau: #a6a6b4;
   --color-akzent: #9d8cff;
+  --color-auf-akzent: #0b0b10;
+  --color-blatt: #0d0d12;
+  --color-bernsteinkarte: #1d160f;
+  --color-rotkarte: #2b1518;
+  --color-akzentkarte: color-mix(in srgb, var(--color-akzent) 10%, var(--color-karte));
   --color-gruen: #5fdd86;
   --color-bernstein: #ffb057;
   --color-rot: #ff7d7d;
@@ -21,11 +26,31 @@
   }
 }
 
+/* Heller Modus. Akzentfarben siehe src/ui/farben.ts */
+html[data-thema='hell'] {
+  --color-grund: #f3f3f8;
+  --color-karte: #ffffff;
+  --color-karte2: #e9e9f1;
+  --color-rand: #d5d5e0;
+  --color-text: #14141b;
+  --color-grau: #595968;
+  --color-blatt: #fafafd;
+  --color-gruen: #17703a;
+  --color-bernstein: #8a4d00;
+  --color-rot: #b3262d;
+  --color-bernsteinkarte: #fdf3e3;
+  --color-rotkarte: #fdebec;
+  --koerper-hell: #dcdce7;
+  --koerper-dunkel: #c8c8d6;
+  --koerper-neben: #b4b4c6;
+  color-scheme: light;
+}
+
 @layer base {
 /* Installiert gibt es keine Browserleisten: 100vh ist dort die volle Höhe und ändert sich nicht. Im Browser zählt der sichtbare Teil. */
 :root { --app-h: 100dvh; --koerper-hell: #30303c; --koerper-dunkel: #1d1d26; --koerper-neben: #3a3a48; }
 @media (display-mode: standalone) { :root { --app-h: 100vh; } }
-html { background: var(--color-grund); color: var(--color-text); -webkit-text-size-adjust: 100%; height: 100%; overflow: hidden; }
+html { color-scheme: dark; background: var(--color-grund); color: var(--color-text); -webkit-text-size-adjust: 100%; height: 100%; overflow: hidden; }
 body { font-family: var(--font-sans); margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; line-height: 1.4; }
 button { touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 input, textarea, select { font-size: max(1rem, 16px); }
@@ -42,6 +67,9 @@ h1, h2, h3 { text-wrap: balance; }
   -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
   -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent); mask-image: linear-gradient(to bottom, #000 45%, transparent);
 }
+
+/* iOS zeigt Uhrzeit und Akku in dieser Einbindung immer weiß, deshalb braucht der helle Modus dort einen dunklen Verlauf. */
+[data-thema='hell'] .statusschleier { z-index: 30; background: linear-gradient(to bottom, rgb(20 20 30 / 0.72) 60%, rgb(20 20 30 / 0)); -webkit-mask-image: none; mask-image: none; }
 
 @keyframes auf { from { opacity: 0; transform: translateY(8px); } }
 @keyframes hoch { from { transform: translateY(100%); } }
