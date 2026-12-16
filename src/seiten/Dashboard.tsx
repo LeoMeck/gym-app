@@ -22,7 +22,7 @@ export function DeloadSheet({ plan, block, onClose }: { plan: Plan; block: Block
   })
   return (
     <Sheet titel={jetzt ? 'Deload-Woche' : 'Deload steht an'} onClose={onClose}>
-      <p>{jetzt ? 'Diese Woche trainierst du leichter.' : `Ab Montag, ${tagAnzeige(block.deloadMontag)}, ist eine leichtere Woche geplant.`} Gleiche Übungen und Tage, aber halbe Satzzahl, etwa 10 % weniger Gewicht und 2 Wiederholungen mehr in Reserve.</p>
+      <p>{jetzt ? 'Diese Woche trainierst du leichter.' : `Ab Montag, ${tagAnzeige(block.deloadMontag)}, ist eine leichtere Woche geplant.`} Gleiche Übungen und Tage, aber halbe Satzzahl, etwa 10 % weniger Gewicht und nicht bis zum Muskelversagen.</p>
       <p className="text-grau">Warum: Nach {plan.aufbauWochen} Aufbauwochen hat sich Ermüdung angesammelt. Kraftsportler planen im Schnitt alle 5 bis 6 Wochen eine solche Woche ein. Das beruht auf einer Umfrage, ein klarer Vorteil ist nicht belegt. Wenn du dich frisch fühlst, darfst du verschieben oder überspringen.</p>
       <QuellenLinks ids={['rogerson2024', 'coleman2024']} />
       <Knopf art="neben" onClick={() => passe('verschoben')}>Um eine Woche verschieben</Knopf>

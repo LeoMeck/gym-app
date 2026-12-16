@@ -6,6 +6,7 @@ import { blockInfo, deloadVorgabe, type BlockInfo } from '../domain/deload'
 import { DELOAD_NACH_WOCHEN, type EntwurfTag, type PlanEingabe } from '../domain/planer'
 import { empfehle, vergleiche, volumen, type Leistung, type Trend } from '../domain/progression'
 import { neueRekorde } from '../domain/rekorde'
+import { rm10, type Rm10 } from '../domain/rm'
 import {
   ZIELE, type DeloadAnpassung, type Einstellungen, type Level, type Plan, type PlanTag, type PlanUebung, type Profil, type ProfilDaten, type Rekord, type RekordTyp, type Session, type SessionSatz, type SessionUebung, type Vorgabe, type Ziel,
 } from '../domain/types'
@@ -151,6 +152,11 @@ export async function ladeVerlauf(uebungId: string, ohneSession?: string): Promi
   }).sort((a, b) => b.session.startedAt.localeCompare(a.session.startedAt))
 }
 
+/** Geschätztes 10RM aus allen beendeten Trainings. Nicht für Zeitübungen und Übungen mit dem eigenen Körpergewicht. */
+export const kannRm10 = (uebungId: string): boolean => !!UEBUNG[uebungId] && !UEBUNG[uebungId].zeit && UEBUNG[uebungId].art !== 'koerper'
+export const ladeRm10 = async (uebungId: string, heute = new Date()): Promise<Rm10 | null> =>
+  kannRm10(uebungId) ? rm10((await ladeVerlauf(uebungId)).map((v) => ({ ...v, datum: v.session.startedAt })), heute) : null
+
 // ---------- Live-Training ----------
 export async function laufendeSession(): Promise<Session | null> {
   return (await db.sessions.where('status').equals('laufend').toArray()).sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0] ?? null
@@ -165,7 +171,7 @@ async function baueUebung(sessionId: string, reihenfolge: number, uebungId: stri
     status: 'offen', ersetztName: opt.ersetztName ?? null, notiz: '', technik: null, vorschlagKg: e.vorschlagKg, hinweis: e.grund,
   }
   const saetze = e.wdh.map((wdh, i): SessionSatz => ({
-    ...basis(), sessionId, sessionUebungId: uebung.id, uebungId, reihenfolge: i, gewicht: e.gewicht ?? 0, wdh, rir: ziel.rir, fertig: false, fertigAt: null,
+    ...basis(), sessionId, sessionUebungId: uebung.id, uebungId, reihenfolge: i, gewicht: e.gewicht ?? 0, wdh, rir: null, fertig: false, fertigAt: null,
   }))
   return { uebung, saetze }
 }
@@ -212,7 +218,7 @@ export async function aendereSatz(id: string, x: Partial<SatzWerte>): Promise<vo
     const s = await db.session_sets.get(id)
     if (!s) throw new AppFehler('Der Satz wurde nicht gefunden. Bitte lade die App neu.')
     const ok = satzWerte.safeParse({ gewicht: s.gewicht, wdh: s.wdh, rir: s.rir, ...x })
-    if (!ok.success) throw new AppFehler('Dieser Wert ist nicht möglich. Gewicht 0 bis 600 kg, RIR 0 bis 10.')
+    if (!ok.success) throw new AppFehler('Dieser Wert ist nicht möglich. Das Gewicht muss zwischen 0 und 600 kg liegen.')
     await db.session_sets.update(id, { ...x, updatedAt: jetzt() })
     if (s.fertig) return
     const folgende = () => db.session_sets.where('sessionUebungId').equals(s.sessionUebungId).filter((f) => !f.fertig && f.reihenfolge > s.reihenfolge)
@@ -235,7 +241,7 @@ export async function ergaenzeSatz(sessionUebungId: string): Promise<void> {
     const l = xs[xs.length - 1]
     await db.session_sets.add({
       ...basis(), sessionId: u.sessionId, sessionUebungId: u.id, uebungId: u.uebungId, reihenfolge: (l?.reihenfolge ?? -1) + 1,
-      gewicht: l?.gewicht ?? 0, wdh: l?.wdh ?? u.ziel.wdhMin, rir: u.ziel.rir, fertig: false, fertigAt: null,
+      gewicht: l?.gewicht ?? 0, wdh: l?.wdh ?? u.ziel.wdhMin, rir: null, fertig: false, fertigAt: null,
     })
   })
 }
@@ -340,6 +346,8 @@ export interface UebungAuswertung { uebung: SessionUebung & { saetze: SessionSat
 export interface Auswertung {
   session: Session; dauerMin: number; saetze: number; wdh: number; volumen: number; volumenVorher: number | null
   uebungen: UebungAuswertung[]; rekorde: Rekord[]; bewertet: number; besser: number
+  /** Übungen, von denen geplante Sätze fehlen. erledigt = 0 heißt ausgelassen. */
+  offen: { id: string; name: string; erledigt: number; geplant: number }[]
 }
 export async function werteAus(id: string): Promise<Auswertung | null> {
   const v = await ladeSession(id)
@@ -360,6 +368,7 @@ export async function werteAus(id: string): Promise<Auswertung | null> {
   return {
     session: v.session, dauerMin: Math.round(dauerMs(v.session) / 6e4), saetze: alle.length, wdh: alle.filter(zaehlt).reduce((n, s) => n + s.wdh, 0),
     volumen: volumen(alle.filter(zaehlt)), volumenVorher: vorSaetze ? volumen(vorSaetze.filter((s) => !UEBUNG[s.uebungId]?.zeit)) : null, uebungen, rekorde: rek,
+    offen: v.uebungen.map((u) => ({ id: u.id, name: u.name, erledigt: u.saetze.filter((s) => s.fertig).length, geplant: u.saetze.length })).filter((u) => u.erledigt < u.geplant),
     bewertet: uebungen.filter((u) => u.vergleich).length, besser: uebungen.filter((u) => u.vergleich?.trend === 'besser').length,
   }
 }

@@ -36,6 +36,39 @@ beforeEach(async () => {
   await schreibeKatalog()
 })
 
+describe('v1.1: ohne RIR, 10RM, vorzeitig beenden', () => {
+  it('neue Sätze haben keinen RIR, alte Werte bleiben gespeichert', async () => {
+    const p = await einrichten()
+    const alt = await trainiere(p, 0, 60, [10], new Date('2026-12-01T10:00:00Z'))
+    const id = await repo.starteTraining(p, 0)
+    expect((await repo.ladeSession(id))!.uebungen.flatMap((u) => u.saetze).every((s) => s.rir === null)).toBe(true)
+    expect((await repo.ladeSession(alt))!.uebungen[0].saetze.find((s) => s.fertig)!.rir).not.toBeNull()
+  })
+  it('10RM kommt aus beendeten Trainings', async () => {
+    const p = await einrichten()
+    const uebungId = p.tage[0].uebungen[0].uebungId
+    expect(await repo.ladeRm10(uebungId)).toBeNull()
+    const id = await trainiere(p, 0, 60, [10], new Date())
+    await repo.korrigiereSatz((await repo.ladeSession(id))!.uebungen[0].saetze[0].id, { gewicht: 70, wdh: 10, rir: null })
+    expect(await repo.ladeRm10(uebungId)).toMatchObject({ kg: 70, sicher: false })
+  })
+  it('vorzeitig beendet: nur absolvierte Sätze zählen, der Rest ist als offen aufgelistet', async () => {
+    const p = await einrichten()
+    const id = await repo.starteTraining(p, 0)
+    const ue = (await repo.ladeSession(id))!.uebungen
+    await repo.aendereSatz(ue[0].saetze[0].id, { gewicht: 60, wdh: 8 })
+    await repo.setzeFertig(ue[0].saetze[0].id, true)
+    await repo.beendeTraining(id)
+    const a = (await repo.werteAus(id))!
+    expect(a).toMatchObject({ saetze: 1, wdh: 8, volumen: 480 })
+    expect(a.uebungen).toHaveLength(1)
+    expect(a.offen[0]).toMatchObject({ name: ue[0].name, erledigt: 1, geplant: ue[0].saetze.length })
+    expect(a.offen.slice(1).every((x) => x.erledigt === 0)).toBe(true)
+    expect(a.offen).toHaveLength(ue.length)
+    expect(await repo.ladeVerlauf(ue[1].uebungId)).toEqual([])
+  })
+})
+
 describe('Speicherung', () => {
   it('speichert Profil, Ziele und Geräte und lehnt unmögliche Werte ab', async () => {
     await repo.speichereProfil(PROFIL, ['muskelaufbau', 'maximalkraft'], ['langhantel'])

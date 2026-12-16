@@ -11,5 +11,5 @@ export function levelVorschlag(p: Pick<ProfilDaten, 'trainingsMonate' | 'regelma
 export const LEVEL_TEXT: Record<Level, string> = {
   anfaenger: 'Unter etwa 6 Monaten regelmäßiges Training oder lange Pause. Du lernst die Grundübungen noch und steigerst dich oft von Woche zu Woche.',
   fortgeschritten: 'Etwa 6 Monate bis 2 Jahre regelmäßig. Die Technik bei Grundübungen sitzt, Steigerungen brauchen meist mehrere Wochen.',
-  erfahren: 'Mehr als 2 Jahre regelmäßig mit Plan. Du kannst RIR gut einschätzen, Fortschritte kommen langsam.',
+  erfahren: 'Mehr als 2 Jahre regelmäßig mit Plan. Du kannst deine Leistungsgrenze gut einschätzen, Fortschritte kommen langsam.',
 }

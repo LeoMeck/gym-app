@@ -26,6 +26,8 @@ export default function Live() {
   const index = laufend ? Math.min(laufend.session.aktuelleUebung, laufend.uebungen.length - 1) : 0
   const u = laufend?.uebungen[index]
   const verlauf = useLiveQuery(async () => (u ? { id: u.uebungId, v: await repo.ladeVerlauf(u.uebungId, u.sessionId) } : null), [u?.uebungId, u?.sessionId])
+  const rm = useLiveQuery(async () => (u ? { id: u.uebungId, w: await repo.ladeRm10(u.uebungId) } : null), [u?.uebungId])
+  const [timerGross, setTimerGross] = useState(false)
   const [gewaehlt, setGewaehlt] = useState<string | null>(null)
   const [dialog, setDialog] = useState<Dialog>(null)
   const [gesperrt, setGesperrt] = useState(false)
@@ -50,13 +52,14 @@ export default function Live() {
   const setze = (x: SessionSatz, w: Partial<repo.SatzWerte>) => { werte.current = { id: x.id, w: { ...aktuell(x), ...w } }; void tue(() => repo.aendereSatz(x.id, w)) }
   const hakeAb = async (geprueft = false) => {
     if (!satz || gesperrt) return
-    const w = aktuell(satz)
+    const w = { ...aktuell(satz) }
     const bisher = Math.max(0, ...(letztes?.saetze ?? []).map((x) => x.gewicht))
     const ohneGewicht = w.gewicht === 0 && UEBUNG[u.uebungId].art !== 'koerper'
     if (!geprueft && !satz.fertig && (ohneGewicht || (bisher > 0 ? w.gewicht > bisher * 1.5 && w.gewicht - bisher > 20 : w.gewicht > 250))) { setDialog('pruefen'); return }
     tonVorbereiten()
     setGesperrt(true)
     const neu = !satz.fertig
+    if (neu) w.rir = null
     const ok = await tue(async () => { await repo.aendereSatz(satz.id, w); if (neu) await repo.setzeFertig(satz.id, true) })
     setGesperrt(false)
     if (!ok) return
@@ -79,9 +82,15 @@ export default function Live() {
     </div>
   )
 
+  const rmText = !repo.kannRm10(u.uebungId) || rm?.id !== u.uebungId ? null : rm.w ? `10RM ${rm.w.sicher ? 'ca.' : 'grob'} ${kg(rm.w.kg)}` : '10RM: Daten fehlen'
+  // Kompakter Timer: Antippen startet die Pause oder vergrößert die Anzeige
+  const pille = !einst.pausentimer || (timerGross && timer.rest !== null) ? null : timer.rest === null
+    ? <button className="flex min-h-11 items-center gap-1.5 px-2 text-[0.95rem] text-grau" aria-label={`Pause starten, ${uhr(u.ziel.pauseSek)}`} onClick={() => { tonVorbereiten(); timer.starte(u.ziel.pauseSek) }}><Timer size={17} aria-hidden />{uhr(u.ziel.pauseSek)}</button>
+    : <button role="timer" aria-label={timer.rest === 0 ? 'Pause vorbei' : `Pause, noch ${uhr(timer.rest)}`} className="flex min-h-11 items-center" onClick={() => (timer.rest === 0 ? timer.stopp() : setTimerGross(true))}><span className={cx('flex items-center gap-1.5 rounded-full px-3 py-1 font-semibold tabular-nums', timer.rest === 0 ? 'bg-gruen/15 text-gruen' : 'bg-karte2')}><Timer size={16} aria-hidden />{timer.rest === 0 ? 'Weiter' : uhr(timer.rest)}</span></button>
+  const erledigt = laufend.uebungen.reduce((n, x) => n + x.saetze.filter((y) => y.fertig).length, 0)
   const kopfKnopf = 'grid size-11 shrink-0 place-items-center rounded-full bg-karte2'
   return (
-    <div className="mx-auto max-w-xl px-4 pb-[27rem]">
+    <div className="mx-auto max-w-xl px-4 pb-[21rem]">
       <header className="sticky top-0 z-10 -mx-4 bg-grund/95 px-4 pb-2 pt-[calc(env(safe-area-inset-top)+0.5rem)] backdrop-blur">
         <div className="flex items-center gap-2">
           <button className={kopfKnopf} aria-label="Zum Dashboard, Training läuft weiter" onClick={() => gehe('dashboard')}><ChevronLeft size={22} /></button>
@@ -103,7 +112,7 @@ export default function Live() {
           <button className={kopfKnopf} aria-label="Anleitung" onClick={() => setDialog('info')}><Info size={20} /></button>
           <button className={cx(kopfKnopf, (u.notiz || u.technik) && 'text-akzent')} aria-label="Notiz und Technik" onClick={() => setDialog('notiz')}><StickyNote size={20} /></button>
         </div>
-        <p className="text-lg"><span className="font-semibold">{u.ziel.saetze} × {bereich(u.ziel, u.zeit)}</span><span className="text-grau"> · RIR {u.ziel.rir} · Pause {uhr(u.ziel.pauseSek)}</span></p>
+        <p className="text-lg"><span className="font-semibold">{u.ziel.saetze} × {bereich(u.ziel, u.zeit)}</span><span className="text-grau"> · Pause {uhr(u.ziel.pauseSek)}</span></p>
         {letztes && <p className="text-grau">Letztes Mal ({datumKurz(letztes.session.startedAt)}): <span className="text-text">{saetzeText(letztes.saetze, u.zeit)}</span>{letztes.uebung.notiz && <span className="block">„{letztes.uebung.notiz}“</span>}</p>}
 
         {u.vorschlagKg !== null && offen ? (
@@ -120,7 +129,6 @@ export default function Live() {
               <button key={x.id} onClick={() => { werte.current = null; setGewaehlt(x.id) }} aria-label={`Satz ${i + 1}${x.fertig ? ', erledigt' : ''}: ${satzText(x, u.zeit)}`} className={cx('flex min-h-13 items-center gap-3 rounded-2xl border px-3 text-left', x.id === satz?.id ? 'border-akzent bg-akzent/10' : 'border-rand bg-karte')}>
                 <span className={cx('grid size-8 place-items-center rounded-full font-semibold', x.fertig ? 'bg-akzent text-black' : 'bg-karte2 text-grau')}>{x.fertig ? <Check size={18} strokeWidth={3} /> : i + 1}</span>
                 <span className={cx('flex-1 text-lg tabular-nums', x.fertig ? 'font-semibold' : 'text-grau')}>{satzText(x, u.zeit)}</span>
-                {x.rir !== null && <span className="text-grau">RIR {x.rir}</span>}
               </button>
             ))}
           </div>
@@ -134,29 +142,29 @@ export default function Live() {
 
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-rand bg-[#0d0d12] px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-2">
         <div className="mx-auto flex max-w-xl flex-col gap-2">
-          {einst.pausentimer && (timer.rest !== null ? (
-            <div className={cx('flex items-center gap-2 rounded-2xl px-2', timer.rest === 0 ? 'bg-gruen/15' : 'bg-karte2')} role="timer" aria-label="Pause">
-              <Knopf klein art="text" aria-label="15 Sekunden weniger" className="!px-2" onClick={() => timer.plus(-15)}>−15</Knopf>
-              <span className="flex-1 text-center text-2xl font-bold tabular-nums">{timer.rest === 0 ? 'Weiter geht’s' : uhr(timer.rest)}</span>
-              <Knopf klein art="text" aria-label="15 Sekunden mehr" className="!px-2" onClick={() => timer.plus(15)}>+15</Knopf>
-              <button aria-label="Timer stoppen" className="grid size-11 place-items-center text-grau" onClick={timer.stopp}><X size={20} /></button>
+          {einst.pausentimer && timerGross && timer.rest !== null && (
+            <div className="flex items-center gap-1 rounded-2xl bg-karte2 px-1">
+              <Knopf klein art="text" aria-label="15 Sekunden weniger" className="!px-3" onClick={() => timer.plus(-15)}>−15</Knopf>
+              <button className="min-h-14 flex-1 text-center text-3xl font-bold tabular-nums" aria-label="Timer verkleinern" onClick={() => setTimerGross(false)}>{uhr(timer.rest)}</button>
+              <Knopf klein art="text" aria-label="15 Sekunden mehr" className="!px-3" onClick={() => timer.plus(15)}>+15</Knopf>
+              <button aria-label="Timer stoppen" className="grid size-11 place-items-center text-grau" onClick={() => { timer.stopp(); setTimerGross(false) }}><X size={20} /></button>
             </div>
-          ) : <Knopf klein art="text" icon={Timer} onClick={() => { tonVorbereiten(); timer.starte(u.ziel.pauseSek) }}>Pause starten ({uhr(u.ziel.pauseSek)})</Knopf>)}
+          )}
           {satz && u.status === 'offen' ? <>
-            <div className="flex items-center justify-between"><p className="font-semibold">Satz {nummer} von {u.saetze.length}{satz.fertig && ' ändern'}</p>{u.saetze.length > 1 && <button className="flex min-h-11 items-center gap-1 px-2 text-grau" onClick={() => void tue(async () => { await repo.entferneSatz(satz.id); setGewaehlt(null); werte.current = null; melde('Satz entfernt.') })}><Trash2 size={17} aria-hidden />Entfernen</button>}</div>
+            <div className="flex items-center gap-2"><p className="flex-1 font-semibold">Satz {nummer} von {u.saetze.length}{satz.fertig && ' ändern'}</p>{pille}{u.saetze.length > 1 && <button aria-label="Satz entfernen" className="-mr-2 grid size-11 place-items-center text-grau" onClick={() => void tue(async () => { await repo.entferneSatz(satz.id); setGewaehlt(null); werte.current = null; melde('Satz entfernt.') })}><Trash2 size={18} /></button>}</div>
             <div key={`${satz.id}-${u.vorschlagKg === null}`} className="grid grid-cols-2 gap-3">
-              <div><p className="text-center text-grau">{u.ziel && 'kg'}</p><Stepper gross label="Gewicht in kg" wert={satz.gewicht} stufe={u.stufe} min={0} max={600} onChange={(gewicht) => setze(satz, { gewicht })} /></div>
-              <div><p className="text-center text-grau">{zeitWort}</p><Stepper gross ganz label={zeitWort} wert={satz.wdh} stufe={u.zeit ? 5 : 1} min={1} max={u.zeit ? 3600 : 200} onChange={(wdh) => setze(satz, { wdh })} /></div>
+              <div><p className="flex min-h-7 items-center justify-center gap-2 text-grau">kg{rmText && <span className="truncate rounded-full bg-karte2 px-2 py-0.5 text-[0.8rem]">{rmText}</span>}</p><Stepper gross label="Gewicht in kg" wert={satz.gewicht} stufe={u.stufe} min={0} max={600} onChange={(gewicht) => setze(satz, { gewicht })} /></div>
+              <div><p className="flex min-h-7 items-center justify-center text-grau">{zeitWort}</p><Stepper gross ganz label={zeitWort} wert={satz.wdh} stufe={u.zeit ? 5 : 1} min={1} max={u.zeit ? 3600 : 200} onChange={(wdh) => setze(satz, { wdh })} /></div>
             </div>
-            <div className="flex items-center gap-3"><span className="text-grau" title="Wiederholungen in Reserve">RIR</span><div className="flex-1"><Segment label="Wiederholungen in Reserve" wert={satz.rir === null ? null : Math.min(5, satz.rir)} optionen={[0, 1, 2, 3, 4, 5].map((n) => [n, n === 5 ? '5+' : String(n)])} onChange={(rir) => setze(satz, { rir })} /></div></div>
             <Knopf icon={Check} disabled={gesperrt} onClick={() => void hakeAb()}>{satz.fertig ? 'Änderung übernehmen' : 'Satz abhaken'}</Knopf>
-          </> : naechste !== undefined ? <Knopf onClick={() => wechsle(naechste)}>Weiter: {laufend.uebungen[naechste].name}</Knopf> : <Knopf icon={Flag} onClick={() => setDialog('ende')}>Training beenden</Knopf>}
+          </> : <>{pille && <div className="flex justify-end">{pille}</div>}{naechste !== undefined ? <Knopf onClick={() => wechsle(naechste)}>Weiter: {laufend.uebungen[naechste].name}</Knopf> : <Knopf icon={Flag} onClick={() => setDialog('ende')}>Training beenden</Knopf>}</>}
         </div>
       </div>
 
       {dialog === 'ende' && <Sheet titel="Training beenden?" onClose={() => setDialog(null)}>
-        <p className="text-grau">{alleFertig ? 'Alle Sätze sind erledigt.' : `Noch offen: ${laufend.uebungen.filter((x) => x.status === 'offen').reduce((n, x) => n + x.saetze.filter((y) => !y.fertig).length, 0)} Sätze. Gespeichert werden nur die abgehakten.`}</p>
-        <Knopf icon={Flag} onClick={() => { setDialog(null); beende() }}>Beenden und speichern</Knopf>
+        <p className="text-grau">{!erledigt ? 'Du hast noch keinen Satz abgehakt. Es gibt nichts zu speichern.' : alleFertig && laufend.uebungen.every((x) => x.status === 'offen') ? 'Alle Sätze sind erledigt.' : 'Gespeichert werden nur die abgehakten Sätze. Der Rest zählt nicht als erledigt.'}</p>
+        <div>{laufend.uebungen.map((x) => { const f = x.saetze.filter((y) => y.fertig).length; return <p key={x.id} className="flex items-center justify-between gap-3 border-t border-rand py-2 first:border-0"><span className={f ? undefined : 'text-grau'}>{x.name}</span><span className="flex shrink-0 items-center gap-1 text-grau">{f === x.saetze.length && <Check size={16} className="text-gruen" aria-hidden />}{f ? `${f} von ${x.saetze.length}` : 'ausgelassen'}</span></p> })}</div>
+        {erledigt > 0 && <Knopf icon={Flag} onClick={() => { setDialog(null); beende() }}>Beenden und speichern</Knopf>}
         <Knopf art="neben" onClick={() => setDialog(null)}>Weiter trainieren</Knopf>
         <Knopf art="gefahr" onClick={() => setDialog('verwerfen')}>Training verwerfen</Knopf>
       </Sheet>}

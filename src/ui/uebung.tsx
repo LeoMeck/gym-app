@@ -5,7 +5,7 @@ import { GERAET_NAME } from '../data/geraete'
 import { QUELLE } from '../data/quellen'
 import { UEBUNG, UEBUNGEN } from '../data/uebungen'
 import { db } from '../db/db'
-import { ladeVerlauf } from '../db/repo'
+import { kannRm10, ladeRm10, ladeVerlauf } from '../db/repo'
 import { datumKurz } from '../domain/datum'
 import { alternativen, sperrgrund, type PlanEingabe } from '../domain/planer'
 import { kg } from '../domain/progression'
@@ -33,12 +33,14 @@ export function UebungInfo({ id, onClose, kontext }: { id: string; onClose: () =
   const u = UEBUNG[id]
   const verlauf = useLiveQuery(() => ladeVerlauf(id), [id])
   const rekorde = useLiveQuery(() => db.personal_records.where('uebungId').equals(id).toArray(), [id])
+  const rm = useLiveQuery(async () => ({ w: await ladeRm10(id) }), [id])
   const beste = Object.values(Object.fromEntries((rekorde ?? []).sort((a, b) => a.wert - b.wert).map((r) => [r.typ, r])))
   return (
     <Sheet titel={u.name} onClose={onClose}>
       <p className="text-grau">{muskelText(u.primaer)}{u.sekundaer.length > 0 && `, dazu ${muskelText(u.sekundaer)}`}<br />{MUSTER_NAME[u.muster]} · {['leicht zu lernen', 'mittel', 'anspruchsvoll'][u.schwierigkeit - 1]}<br />{u.geraete.length ? u.geraete.map((g) => GERAET_NAME[g]).join(', ') : 'Kein Gerät nötig'}</p>
       <Karte><h3 className="mb-2 font-semibold">Ausführung</h3><ol className="list-decimal space-y-1 pl-5">{u.ausfuehrung.map((s) => <li key={s}>{s}</li>)}</ol></Karte>
       <Karte><h3 className="mb-2 font-semibold">Typische Fehler</h3><ul className="list-disc space-y-1 pl-5">{u.fehler.map((s) => <li key={s}>{s}</li>)}</ul></Karte>
+      {kannRm10(id) && rm && <Karte><h3 className="mb-1 font-semibold">Geschätztes 10RM</h3>{rm.w ? <><p className="text-2xl font-bold">ca. {kg(rm.w.kg)} kg</p><p className="text-[0.95rem] text-grau">Damit schaffst du voraussichtlich 10 Wiederholungen. Berechnet aus {kg(rm.w.aus.gewicht)} kg × {rm.w.aus.wdh} am {datumKurz(rm.w.aus.datum)}, nicht gemessen.{rm.w.grund && ` Noch unsicher: ${rm.w.grund}.`}</p></> : <p className="text-[0.95rem] text-grau">Noch zu wenig Daten. Nach dem ersten Training mit 3 bis 20 Wiederholungen erscheint hier ein Wert.</p>}<QuellenLinks ids={['nuzzo2024']} /></Karte>}
       {beste.length > 0 && <Karte><h3 className="mb-2 font-semibold">Bestwerte</h3>{beste.map((r) => <p key={r.id} className="flex justify-between gap-3"><span className="text-grau">{REKORD_NAME[r.typ]}</span><span>{kg(r.wert)} {r.typ === 'wdh' ? (u.zeit ? 's' : 'Wdh.') : 'kg'}</span></p>)}</Karte>}
       {!!verlauf?.length && <Karte><h3 className="mb-2 font-semibold">Letzte Trainings</h3>{verlauf.slice(0, 6).map((v) => <div key={v.uebung.id} className="border-t border-rand py-2 first-of-type:border-0"><p className="text-[0.9rem] text-grau">{datumKurz(v.session.startedAt)}{v.session.deload && ' · Deload'}</p><p>{saetzeText(v.saetze, u.zeit)}</p>{v.uebung.notiz && <p className="text-[0.95rem] text-grau">„{v.uebung.notiz}“</p>}</div>)}</Karte>}
       {kontext && <Karte><h3 className="mb-2 font-semibold">Alternativen</h3><p className="text-grau">{alternativen(id, kontext).slice(0, 5).map((a) => a.name).join(' · ') || 'Mit deinen Geräten und Angaben keine passende.'}</p></Karte>}

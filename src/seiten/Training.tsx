@@ -70,12 +70,13 @@ export function TrainingDetail({ id, neu }: { id: string; neu: boolean }) {
   if (a === undefined) return <Laedt />
   if (!a) return <Seite titel="Nicht gefunden" zurueck="training"><p className="text-grau">Dieses Training gibt es nicht mehr.</p></Seite>
   const diff = a.volumenVorher ? Math.round((a.volumen / a.volumenVorher - 1) * 1000) / 10 : null
+  const ausgelassen = a.offen.filter((x) => !x.erledigt), teilweise = a.offen.filter((x) => x.erledigt)
   const w = (t: string, v: string) => <Karte className="!p-3"><p className="text-[0.95rem] text-grau">{t}</p><p className="text-2xl font-bold tabular-nums">{v}</p></Karte>
   return (
-    <Seite titel={neu ? 'Training geschafft' : a.session.tagName} ober={neu ? a.session.tagName : datumLang(a.session.startedAt)} zurueck={neu ? undefined : 'training'}>
+    <Seite titel={neu ? (a.offen.length ? 'Training gespeichert' : 'Training geschafft') : a.session.tagName} ober={neu ? a.session.tagName : datumLang(a.session.startedAt)} zurueck={neu ? undefined : 'training'}>
       <div className="grid grid-cols-2 gap-3">{w('Dauer', `${a.dauerMin} min`)}{w('Volumen', `${Math.round(a.volumen).toLocaleString('de-DE')} kg`)}{w('Sätze', String(a.saetze))}{w('Wiederholungen', String(a.wdh))}</div>
       {a.session.deload && <p className="text-bernstein">Deload-Woche: bewusst leichter, deshalb kein Vergleich.</p>}
-      {diff !== null && <p className={diff > 0 ? 'text-gruen' : 'text-grau'}>{diff === 0 ? 'Gleiches Volumen wie beim letzten Mal.' : `${diff > 0 ? '+' : '−'}${kg(Math.abs(diff))} % Volumen gegenüber dem letzten ${a.session.tagName}.`}</p>}
+      {diff !== null && !a.offen.length && <p className={diff > 0 ? 'text-gruen' : 'text-grau'}>{diff === 0 ? 'Gleiches Volumen wie beim letzten Mal.' : `${diff > 0 ? '+' : '−'}${kg(Math.abs(diff))} % Volumen gegenüber dem letzten ${a.session.tagName}.`}</p>}
       {a.rekorde.length > 0 && <Karte ton="akzent"><h2 className="mb-2 flex items-center gap-2 text-lg font-semibold"><Trophy size={20} className="text-akzent" aria-hidden />{a.rekorde.length === 1 ? 'Neuer Rekord' : `${a.rekorde.length} neue Rekorde`}</h2>{a.rekorde.map((r) => <p key={r.id} className="flex justify-between gap-3 py-1"><span>{r.uebungName}<span className="block text-[0.9rem] text-grau">{REKORD_NAME[r.typ]}</span></span><span className="shrink-0 font-semibold">{kg(r.wert)} {r.typ === 'wdh' ? (UEBUNG[r.uebungId]?.zeit ? 's' : 'Wdh.') : 'kg'}</span></p>)}</Karte>}
       {a.uebungen.map(({ uebung: u, vergleich: v }) => (
         <Karte key={u.id}>
@@ -85,6 +86,11 @@ export function TrainingDetail({ id, neu }: { id: string; neu: boolean }) {
           {(u.notiz || u.technik === 'unsauber') && <p className="mt-2 text-grau">{u.technik === 'unsauber' && 'Technik unsauber. '}{u.notiz && `„${u.notiz}“`}</p>}
         </Karte>
       ))}
+      {a.offen.length > 0 && <Karte>
+        <h2 className="text-lg font-semibold">Nicht absolviert</h2><p className="mb-2 text-[0.95rem] text-grau">Zählt nicht als erledigt.</p>
+        {teilweise.map((x) => <p key={x.id} className="flex justify-between gap-3 border-t border-rand py-2"><span>{x.name}</span><span className="shrink-0 text-grau">{x.erledigt} von {x.geplant} Sätzen</span></p>)}
+        {ausgelassen.map((x) => <p key={x.id} className="flex justify-between gap-3 border-t border-rand py-2"><span>{x.name}</span><span className="shrink-0 text-grau">ausgelassen</span></p>)}
+      </Karte>}
       {neu ? <Knopf onClick={() => gehe('dashboard', true)}>Fertig</Knopf> : <Knopf art="gefahr" icon={Trash2} onClick={() => setWeg(true)}>Training löschen</Knopf>}
       {satz && <SatzKorrektur {...satz} onClose={() => setSatz(null)} />}
       {weg && <Bestaetigung titel="Training löschen?" gefahr text="Alle Sätze dieses Trainings werden endgültig gelöscht und die Rekorde neu berechnet. Mit einem Backup kannst du es vorher sichern (Profil › Backup)." ja="Endgültig löschen" onJa={() => void tue(async () => { await loescheTraining(id); melde('Training gelöscht.'); gehe('training', true) })} onClose={() => setWeg(false)} />}
@@ -97,7 +103,6 @@ function SatzKorrektur({ s, name, zeit, onClose }: { s: SessionSatz; name: strin
     <Sheet titel={name} onClose={onClose}>
       <p className="text-grau">Gewicht in kg</p><Stepper gross label="Gewicht" wert={x.gewicht} stufe={2.5} min={0} max={600} onChange={(gewicht) => setX((y) => ({ ...y, gewicht }))} />
       <p className="text-grau">{zeit ? 'Sekunden' : 'Wiederholungen'}</p><Stepper gross ganz label={zeit ? 'Sekunden' : 'Wiederholungen'} wert={x.wdh} stufe={zeit ? 5 : 1} min={1} max={zeit ? 3600 : 200} onChange={(wdh) => setX((y) => ({ ...y, wdh }))} />
-      <p className="text-grau">RIR</p><Stepper gross ganz label="RIR" wert={x.rir ?? 0} stufe={1} min={0} max={10} onChange={(rir) => setX((y) => ({ ...y, rir }))} />
       <Knopf onClick={() => void tue(async () => { await korrigiereSatz(s.id, x); melde('Satz korrigiert.'); onClose() })}>Speichern</Knopf>
     </Sheet>
   )

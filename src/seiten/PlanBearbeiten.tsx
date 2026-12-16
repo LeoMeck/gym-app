@@ -46,7 +46,7 @@ export default function PlanBearbeiten() {
 
       {edit && u && <Sheet titel={UEBUNG[u.uebungId].name} onClose={() => setEdit(null)}>
         <div key={u.uebungId} className="flex flex-col gap-3">
-          {([['Sätze', 'saetze', 1, 1, 10], [UEBUNG[u.uebungId].zeit ? 'Sekunden von' : 'Wiederholungen von', 'wdhMin', UEBUNG[u.uebungId].zeit ? 5 : 1, 1, 300], ['bis', 'wdhMax', UEBUNG[u.uebungId].zeit ? 5 : 1, 1, 300], ['Ziel-RIR', 'rir', 1, 0, 5], ['Pause in Sekunden', 'pauseSek', 15, 0, 600]] as const).map(([l, f, stufe, min, max]) => (
+          {([['Sätze', 'saetze', 1, 1, 10], [UEBUNG[u.uebungId].zeit ? 'Sekunden von' : 'Wiederholungen von', 'wdhMin', UEBUNG[u.uebungId].zeit ? 5 : 1, 1, 300], ['bis', 'wdhMax', UEBUNG[u.uebungId].zeit ? 5 : 1, 1, 300], ['Pause in Sekunden', 'pauseSek', 15, 0, 600]] as const).map(([l, f, stufe, min, max]) => (
             <div key={f} className="grid grid-cols-[1fr_11rem] items-center gap-3"><span>{l}</span><Stepper ganz label={l} wert={u[f]} stufe={stufe} min={min} max={max} onChange={(w) => aendere(edit[0], edit[1], { [f]: w })} /></div>
           ))}
           {u.wdhMin > u.wdhMax && <p role="alert" className="text-rot">Der untere Wert darf nicht größer sein als der obere.</p>}

@@ -17,14 +17,12 @@ describe('Progressive Overload', () => {
     expect(e.vorschlagKg).toBeNull()
     expect(e.gewicht).toBe(60)
   })
-  it('schlägt bei 10/10/10 und passendem RIR die nächste Stufe vor, belegt aber das alte Gewicht vor', () => {
+  it('schlägt bei 10/10/10 die nächste Stufe vor, belegt aber das alte Gewicht vor', () => {
     const e = empfehle([{ saetze: s(60, [10, 10, 10]) }], ziel, 2.5)
     expect(e).toMatchObject({ art: 'steigern', vorschlagKg: 62.5, gewicht: 60 })
     expect(e.grund).toContain('62,5')
   })
   it.each([
-    ['zu niedriger RIR', { saetze: s(60, [10, 10, 10], 1) }],
-    ['fehlender RIR', { saetze: s(60, [10, 10, 10], null) }],
     ['zu wenige Sätze', { saetze: s(60, [10, 10]) }],
     ['unter dem Bereich', { saetze: s(60, [10, 10, 7]) }],
     ['gemischte Gewichte', { saetze: [...s(60, [10, 10]), ...s(55, [10])] }],
@@ -38,6 +36,12 @@ describe('Progressive Overload', () => {
     const v = [{ saetze: s(60, [10, 10, 10]) }]
     expect(empfehle(v, deloadVorgabe(ziel), 2.5, { deload: true })).toMatchObject({ art: 'deload', gewicht: 52.5, vorschlagKg: null })
     expect(empfehle([{ saetze: s(52.5, [8, 8]), deload: true }, ...v], ziel, 2.5)).toMatchObject({ art: 'steigern', gewicht: 60 })
+  })
+  it.each([null, 0, 1, 3])('RIR %s spielt für die Steigerung keine Rolle mehr', (rir) => {
+    expect(empfehle([{ saetze: s(60, [10, 10, 10], rir) }], ziel, 2.5).vorschlagKg).toBe(62.5)
+  })
+  it('altes Training mit RIR gegen neues ohne: Reserve verzerrt den Vergleich nicht', () => {
+    expect(vergleiche(s(60, [10, 10, 10], 2), s(62.5, [10, 10, 10], null))?.trend).toBe('besser')
   })
   it('ohne Verlauf kein erfundenes Gewicht', () => expect(empfehle([], ziel, 2.5).gewicht).toBeNull())
   it('vergleicht unterschiedliche Gewichte und mehr Reserve', () => {

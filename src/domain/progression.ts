@@ -29,7 +29,9 @@ export function vergleiche(vorher: Satz[], jetzt: Satz[]): { trend: Trend; text:
     if (dS < 0) return { trend: 'gleich', text: 'Gleiche Leistung, weniger Sätze' }
     return { trend: 'gleich', text: 'Gleiche Leistung wie letztes Mal' }
   }
-  const schnitt = (xs: Satz[]) => summe(xs.map((s) => e1rm(s.gewicht, s.wdh + (s.rir ?? 0)))) / xs.length
+  // Reserve nur einrechnen, wenn sie überall dokumentiert ist, sonst wären alte und neue Trainings nicht vergleichbar
+  const mitRir = alle.every((s) => s.rir !== null)
+  const schnitt = (xs: Satz[]) => summe(xs.map((s) => e1rm(s.gewicht, s.wdh + (mitRir ? s.rir! : 0)))) / xs.length
   const a = schnitt(vorher)
   const b = schnitt(jetzt)
   if (a === 0) return { trend: 'besser', text: 'Mehr Zusatzgewicht' }
@@ -57,7 +59,7 @@ export function empfehle(verlauf: Leistung[], ziel: Vorgabe, stufe: number, opt:
   const letzte = normal[0]
   const einheit = opt.zeit ? 'Sekunden' : 'Wiederholungen'
   if (!letzte) {
-    return { art: 'start', gewicht: null, wdh: Array(ziel.saetze).fill(ziel.wdhMin), vorschlagKg: null, grund: `Noch keine Werte. Wähle ein Gewicht, mit dem du ${ziel.wdhMin} bis ${ziel.wdhMax} ${einheit} schaffst und noch etwa ${ziel.rir} in Reserve hast.` }
+    return { art: 'start', gewicht: null, wdh: Array(ziel.saetze).fill(ziel.wdhMin), vorschlagKg: null, grund: `Noch keine Werte. Wähle ein Gewicht, mit dem du ${ziel.wdhMin} bis ${ziel.wdhMax} ${einheit} schaffst.` }
   }
   const s = letzte.saetze
   const gewicht = Math.max(...s.map((x) => x.gewicht))
@@ -67,7 +69,7 @@ export function empfehle(verlauf: Leistung[], ziel: Vorgabe, stufe: number, opt:
   })
   if (opt.deload) {
     const g = gewicht === 0 ? 0 : Math.max(stufe, rundeStufe(gewicht * DELOAD_GEWICHT, stufe))
-    return { art: 'deload', gewicht: Math.min(g, gewicht), wdh: Array(ziel.saetze).fill(ziel.wdhMin), vorschlagKg: null, grund: 'Deload-Woche: weniger Sätze, etwa 10 % weniger Gewicht und mehr Reserve. Danach geht es mit deinen normalen Werten weiter.' }
+    return { art: 'deload', gewicht: Math.min(g, gewicht), wdh: Array(ziel.saetze).fill(ziel.wdhMin), vorschlagKg: null, grund: 'Deload-Woche: weniger Sätze, etwa 10 % weniger Gewicht und nicht bis zum Muskelversagen. Danach geht es mit deinen normalen Werten weiter.' }
   }
   const zuSchwer = (l: Leistung) => l.saetze.filter((x) => x.wdh < ziel.wdhMin).length > l.saetze.length / 2
   if (gewicht > 0 && normal.length >= 2 && zuSchwer(letzte) && zuSchwer(normal[1]) && Math.max(...normal[1].saetze.map((x) => x.gewicht)) >= gewicht) {
@@ -82,8 +84,6 @@ export function empfehle(verlauf: Leistung[], ziel: Vorgabe, stufe: number, opt:
     return halten(`Ziel: in allen Sätzen ${ziel.wdhMax} ${einheit}, dann mehr Gewicht.${abfall ? ' Die Wiederholungen fallen stark ab, eine längere Pause kann helfen.' : ''}`)
   }
   if (letzte.technik === 'unsauber') return halten('Oberes Ende erreicht, aber die Technik war als unsauber markiert. Erst sauber wiederholen, dann steigern.')
-  if (s.some((x) => x.rir === null)) return halten('Oberes Ende erreicht, aber der RIR fehlt. Trag ihn ein, dann kann ich eine Steigerung vorschlagen.')
-  if (s.some((x) => x.rir! < ziel.rir)) return halten(`Oberes Ende erreicht, aber näher am Limit als geplant (Ziel RIR ${ziel.rir}). Gewicht halten.`)
   const neu = Math.round((gewicht + stufe) * 100) / 100
-  return halten(`Alle Sätze mit ${ziel.wdhMax} ${einheit} bei RIR ${ziel.rir} oder mehr. Nächste Stufe: ${kg(neu)} kg.${opt.deloadNaechsteWoche ? ' Nächste Woche steht der Deload an, du kannst auch danach steigern.' : ''}`, 'steigern', neu)
+  return halten(`Alle Sätze mit ${ziel.wdhMax} ${einheit} geschafft. Nächste Stufe: ${kg(neu)} kg.${opt.deloadNaechsteWoche ? ' Nächste Woche steht der Deload an, du kannst auch danach steigern.' : ''}`, 'steigern', neu)
 }
