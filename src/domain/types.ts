@@ -1,3 +1,4 @@
+import type { Widget } from './widgets'
 import type { Akzent, Thema } from './farben'
 // Zentrale Typen. Alle Datensätze haben id (UUID bzw. fester Schlüssel) und Zeitstempel (ISO).
 
@@ -109,6 +110,8 @@ export interface Einstellungen extends Basis {
   timerAutostart: boolean
   timerTon: boolean
   timerVibration: boolean
+  /** sichtbare Karten in ihrer Reihenfolge */
+  dashboard: Widget[]
 }
 
 export interface ZielRow extends Basis { ziel: Ziel; aktiv: boolean }

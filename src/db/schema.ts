@@ -5,6 +5,7 @@ import { GERAET_NAME } from '../data/geraete'
 import { UEBUNG } from '../data/uebungen'
 import { ALLTAGE, BERUFE, ERNAEHRUNGSZIELE } from '../domain/bedarf'
 import { ALLERGEN_IDS, ERNAEHRUNGSFORMEN, MAHLZEITEN } from '../domain/naehrwerte'
+import { WIDGETS } from '../domain/widgets'
 import { MUSKELN, NEBENMUSKELN, REGIONEN, ZIELE } from '../domain/types'
 
 const zeit = z.string().refine((s) => /^\d{4}-\d{2}-\d{2}T/.test(s) && !Number.isNaN(Date.parse(s)), 'Ungültiger Zeitpunkt')
@@ -75,7 +76,7 @@ const nutzung = { favorit: z.boolean(), anzahl: ganz(0, 1000000), zuletztAt: zei
 /** Tabellen, die gesichert werden. Reihenfolge = Schreibreihenfolge. */
 export const TABELLEN = {
   profile: profilDaten.extend(basis),
-  settings: z.object({ ...basis, thema: z.enum(THEMEN).default('dunkel'), akzent: z.enum(AKZENT_IDS).default('lavendel'), pausentimer: z.boolean(), timerAutostart: z.boolean(), timerTon: z.boolean(), timerVibration: z.boolean() }),
+  settings: z.object({ ...basis, thema: z.enum(THEMEN).default('dunkel'), akzent: z.enum(AKZENT_IDS).default('lavendel'), pausentimer: z.boolean(), timerAutostart: z.boolean(), timerTon: z.boolean(), timerVibration: z.boolean(), dashboard: z.array(z.enum(WIDGETS)).refine((l) => new Set(l).size === l.length, 'doppelt').default([...WIDGETS]) }),
   goals: z.object({ ...basis, ziel: z.enum(ZIELE), aktiv: z.boolean() }),
   user_equipment: z.object({ ...basis, geraetId: z.string().refine((s) => s in GERAET_NAME, 'Unbekanntes Gerät'), vorhanden: z.boolean() }),
   exercise_settings: z.object({ ...basis, uebungId, stufe: z.number().min(0.25).max(50) }),

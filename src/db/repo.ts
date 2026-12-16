@@ -1,4 +1,5 @@
 // Alle Lese- und Schreibvorgänge der App. Jede Änderung wird sofort gespeichert.
+import { WIDGETS } from '../domain/widgets'
 import { UEBUNG } from '../data/uebungen'
 import { montag } from '../domain/datum'
 import { blockInfo, deloadVorgabe, type BlockInfo } from '../domain/deload'
@@ -17,7 +18,7 @@ export class AppFehler extends Error {}
 
 // ---------- Profil, Ziele, Geräte, Einstellungen ----------
 export const PROFIL_ID = 'profil'
-export const STANDARD_EINSTELLUNGEN: Omit<Einstellungen, 'id' | 'createdAt' | 'updatedAt'> = { thema: 'dunkel', akzent: 'lavendel', pausentimer: false, timerAutostart: true, timerTon: true, timerVibration: true }
+export const STANDARD_EINSTELLUNGEN: Omit<Einstellungen, 'id' | 'createdAt' | 'updatedAt'> = { thema: 'dunkel', akzent: 'lavendel', pausentimer: false, timerAutostart: true, timerTon: true, timerVibration: true, dashboard: [...WIDGETS] }
 
 export async function speichereProfil(daten: ProfilDaten, ziele: Ziel[]): Promise<void> {
   const ok = profilDaten.safeParse(daten)

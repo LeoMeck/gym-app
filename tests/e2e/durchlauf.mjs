@@ -276,10 +276,10 @@ try {
     const riegel = p.getByRole('button', { name: /^Riegel.*kcal/ }).first(), muell = p.getByRole('button', { name: 'Riegel löschen' })
     const oben = () => p.evaluate(() => document.getElementById('rollbereich').scrollTop)
     let vorherOben = 0
-    const wische = async (dx, dy = 0) => {
-      await riegel.evaluate((x) => x.scrollIntoView({ block: 'center' })); await p.waitForTimeout(100)
+    const wische = async (dx, dy = 0, zeile = riegel) => {
+      await zeile.evaluate((x) => x.scrollIntoView({ block: 'center' })); await p.waitForTimeout(100)
       vorherOben = await oben()
-      const b = await riegel.boundingBox(), cdp = await ctx.newCDPSession(p), x = b.x + 220, y = b.y + b.height / 2
+      const b = await zeile.boundingBox(), cdp = await ctx.newCDPSession(p), x = b.x + 250, y = b.y + b.height / 2
       const t = (type, i) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: x + dx * i, y: y + dy * i }] })
       await t('touchStart', 0); for (let i = 1; i <= 8; i++) { await t('touchMove', i / 8); await p.waitForTimeout(16) } await t('touchEnd'); await p.waitForTimeout(300)
     }
@@ -288,8 +288,13 @@ try {
     await wische(-120); await muell.waitFor(); await bild('ern-wischen'); assert.equal(await d.count(), 0)
     await riegel.click({ position: { x: 120, y: 20 } }); await muell.waitFor({ state: 'detached' }); assert.equal(await d.count(), 0)
     await wische(-120); await muell.click(); await p.getByText('Riegel gelöscht.').waitFor(); await riegel.waitFor({ state: 'detached' })
+    // Über die Mitte hinaus geschoben: löscht ohne weiteres Tippen
+    const bowls = p.getByRole('button', { name: /^Skyr-Bowl.*kcal/ })
+    assert.equal(await bowls.count(), 2)
+    await wische(-230, 0, bowls.first()); await p.getByText('Skyr-Bowl gelöscht.').waitFor(); await p.waitForTimeout(200)
+    assert.equal(await bowls.count(), 1)
     // den Rest über das Fenster entfernen, damit die folgenden Schritte ihren Stand behalten
-    for (const n of [/^Skyr-Bowl/, /^Skyr-Bowl/]) {
+    for (const n of [/^Skyr-Bowl/]) {
       const vorher = await p.getByRole('button', { name: n }).count()
       await klick(n, false)
       await klick('Ganze Mahlzeit löschen'); await klick('Löschen'); await d.waitFor({ state: 'detached' })
@@ -297,6 +302,31 @@ try {
     }
     assert.equal(await p.getByRole('button', { name: /^(Skyr-Bowl|Riegel)/ }).count(), 0)
     await tab('Dashboard')
+  })
+  await schritt('Dashboard bearbeiten: entfernen, hinzufügen, verschieben', async () => {
+    const reihe = () => p.locator('[data-widget]').evaluateAll((x) => x.map((y) => y.dataset.widget).join())
+    const warte = async (soll) => { for (let i = 0; i < 40 && (await reihe()) !== soll; i++) await p.waitForTimeout(50); assert.equal(await reihe(), soll) }
+    const zieh = async (w, dy, halten) => {
+      const k = p.locator(`[data-widget="${w}"]`); await k.evaluate((x) => x.scrollIntoView({ block: 'center' })); await p.waitForTimeout(100)
+      const b = await k.boundingBox(), cdp = await ctx.newCDPSession(p), x = halten ? b.x + 120 : b.x + b.width - 10, y = b.y + 60
+      const t = (type, i) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: y + dy * i }] })
+      await t('touchStart', 0); if (halten) { await p.waitForTimeout(50); await p.clock.runFor(300); await p.waitForTimeout(50) }
+      for (let i = 1; i <= 8; i++) { await t('touchMove', i / 8); await p.waitForTimeout(20) }
+      if (halten) await bild('dash-ziehen')
+      await t('touchEnd'); await p.waitForTimeout(150)
+    }
+    await klick('Dashboard bearbeiten')
+    await warte('training,ernaehrung,ziel,letztes')
+    await bild('dash-bearbeiten')
+    await zieh('ernaehrung', -230); await warte('ernaehrung,training,ziel,letztes')
+    await zieh('ziel', -260, true); await warte('ernaehrung,ziel,training,letztes')
+    await klick('Ziel und Trainingswoche entfernen'); await warte('ernaehrung,training,letztes')
+    await klick('Ernährung entfernen'); await bild('dash-entfernt')
+    await klick('Fertig')
+    assert.equal(await p.getByText('Ernährung heute').count(), 0)
+    await p.reload(); await klick('Dashboard bearbeiten'); await warte('training,letztes')
+    await klick('Ernährung hinzufügen'); await klick('Ziel und Trainingswoche hinzufügen'); await warte('training,letztes,ernaehrung,ziel')
+    await klick('Fertig'); await p.getByText('Ernährung heute').waitFor(); await bild('dash-fertig')
   })
   await schritt('Offline: Start und ganzes Training ohne Netz', async () => {
     await p.evaluate(() => navigator.serviceWorker.ready)

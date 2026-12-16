@@ -9,7 +9,7 @@ Vorher: Profil › Daten exportieren. Danach die App öffnen und „Jetzt aktual
 5. **Menge:** Plus, Minus, Portion und Zahl eintippen.
 6. **Eigenes Lebensmittel** anlegen und eintragen.
 7. **Tagesübersicht:** Eintrag ändern und löschen, zu gestern wechseln und zurück.
-8. **Wischen:** Einen Eintrag nach links wischen und den Mülleimer antippen. Normales Scrollen über die Einträge darf nichts freilegen.
+8. **Wischen:** Einen Eintrag nach links wischen und den Mülleimer antippen. Einen anderen über die Mitte schieben und loslassen, er wird sofort gelöscht. Normales Scrollen über die Einträge darf nichts freilegen.
 9. **Wieder eintragen:** Am nächsten Tag dieselbe Mahlzeit mit einem Tippen übernehmen.
 10. **Eigene Mahlzeit:** Skyr mit Haferflocken und Beeren anlegen, am nächsten Tag beim Frühstück mit einem Tippen eintragen. Danach eine Zutat nur für diesen Tag ändern.
 11. **Von Hand:** Etwas nur mit Name und Makros eintragen.
@@ -17,3 +17,4 @@ Vorher: Profil › Daten exportieren. Danach die App öffnen und „Jetzt aktual
 13. **Allergie:** Eine Allergie angeben und ein passendes Produkt öffnen. Erscheint die Warnung?
 14. **Backup:** Exportieren, dann dieselbe Datei importieren. Die Vorschau nennt „Tage mit Ernährung“, nichts ist doppelt.
 15. **Dashboard:** Karte „Ernährung heute“ stimmt mit dem Tab überein, auch im hellen Modus lesbar.
+16. **Dashboard bearbeiten:** Ganz unten „Dashboard bearbeiten“ antippen. Eine Karte entfernen, wieder hinzufügen, am Griff und durch kurzes Halten verschieben. Nach einem Neustart ist alles noch so.

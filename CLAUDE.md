@@ -80,6 +80,7 @@ Untere Navigationsleiste, jederzeit erreichbar, mit fünf Bereichen: **Dashboard
 Wichtigste Infos auf einen Blick, möglichst ohne Scrollen. Wächst mit den Stufen:
 - v1: heutiges Trainingsprogramm, letztes Training, Trainingskonstanz der Woche, aktuelle Ziele, Hinweis auf anstehenden Deload, Backup-Erinnerung
 - Spätere Stufen ergänzen eigene Karten (siehe deren Dateien).
+- Leo kann das Dashboard selbst bearbeiten (Wunsch vom 16.12.2026): Karten entfernen, wieder hinzufügen und verschieben. Hinweise auf Deload und Backup sowie ein laufendes Training bleiben immer sichtbar. Neue Karten in `src/domain/widgets.ts` eintragen.
 
 ---
 
