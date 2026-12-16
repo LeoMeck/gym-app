@@ -3,6 +3,7 @@ import { Dumbbell, House, RefreshCw, UserRound } from 'lucide-react'
 import { Component, useEffect, useState, type ReactNode } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { db, NeuereDatenError, oeffneDb, rohKopie, schreibeKatalog } from './db/db'
+import { Rahmen } from './ui/rahmen'
 import { cx, gehe, Karte, Knopf, Laedt, melde, Meldungen, tue, useRoute } from './ui/kit'
 import { dateiName, teileDatei } from './seiten/Backup'
 import Dashboard from './seiten/Dashboard'
@@ -27,7 +28,7 @@ async function rohExport() {
 }
 function FehlerSeite({ titel, text }: { titel: string; text: string }) {
   return (
-    <div className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-4 px-5">
+    <div className="mx-auto flex min-h-(--app-h) max-w-xl flex-col justify-center gap-4 px-5">
       <h1 className="text-3xl font-bold">{titel}</h1><p className="text-grau">{text}</p>
       <Knopf icon={RefreshCw} onClick={() => location.reload()}>App neu laden</Knopf>
       <Knopf art="neben" onClick={() => void tue(rohExport)}>Notfallkopie der Daten sichern</Knopf>
@@ -87,6 +88,7 @@ function Haupt() {
 }
 
 export default function App() {
+  const route = useRoute()
   const [stand, setStand] = useState<'laedt' | 'bereit' | 'neuer' | 'fehler'>('laedt')
   useEffect(() => {
     void (async () => {
@@ -101,10 +103,12 @@ export default function App() {
   return (
     <Grenze ganz>
       <Meldungen />
+      <Rahmen route={route}>
       {stand === 'bereit' && <><Update /><Haupt /></>}
       {stand === 'laedt' && <Laedt />}
       {stand === 'neuer' && <FehlerSeite titel="App ist veraltet" text="Deine Daten stammen aus einer neueren Version der App. Lade die App neu, damit sie sich aktualisiert. Deine Daten wurden nicht verändert." />}
       {stand === 'fehler' && <FehlerSeite titel="Speicher nicht erreichbar" text="Die App kann deine gespeicherten Daten gerade nicht öffnen. Schließe sie ganz und öffne sie neu. Prüfe auch, ob auf dem Gerät noch Speicher frei ist und ob du nicht im privaten Modus bist. Deine Daten wurden nicht verändert." />}
+      </Rahmen>
     </Grenze>
   )
 }

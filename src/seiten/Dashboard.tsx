@@ -3,7 +3,7 @@ import { CalendarClock, Check, CircleCheck, Clock, Database, Dumbbell, Layers, P
 import { useState } from 'react'
 import { backupStatus } from '../db/backup'
 import { aktiverPlan, fertigeSessions, ladeBlock, ladeProfil, laufendeSession, naechsterTagIndex, passeDeloadAn, starteTraining, werteAus } from '../db/repo'
-import { datumKurz, montag, plusTage, tagAnzeige, tagStr, vorTagen } from '../domain/datum'
+import { datumKurz, gruss, montag, plusTage, tagAnzeige, tagStr, vorTagen } from '../domain/datum'
 import type { BlockInfo } from '../domain/deload'
 import { tagMinuten } from '../domain/planer'
 import { MUSKEL_NAME, ZIEL_NAME, type Plan } from '../domain/types'
@@ -30,8 +30,6 @@ export function DeloadSheet({ plan, block, onClose }: { plan: Plan; block: Block
     </Sheet>
   )
 }
-
-const gruss = () => { const h = new Date().getHours(); return h < 5 ? 'Gute Nacht' : h < 11 ? 'Guten Morgen' : h < 18 ? 'Hallo' : 'Guten Abend' }
 
 export default function Dashboard() {
   const d = useLiveQuery(async () => {

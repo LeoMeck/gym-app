@@ -16,7 +16,7 @@
 - Stand 16.12.2026: Alle 77 Tests und der automatische Durchlauf waren beim letzten Code-Stand grün.
 - Leos Test am 16.12.2026: Flugmodus, Weitermachen nach Wegwischen, Export und Import funktionieren auf dem iPhone.
 - Reihenfolge ab hier:
-  1. Plan für v1.1 wurde Leo am 16.12.2026 gezeigt. **Auf seine Freigabe warten**, dann die 7 Pakete aus `docs/v1.1.md` nacheinander bauen. Noch kein Paket begonnen.
+  1. Leo hat den Plan und das Veröffentlichen nach jedem Paket am 16.12.2026 freigegeben. Pakete aus `docs/v1.1.md` nacheinander bauen. Fertig: Paket 1. Als Nächstes: Paket 2.
   2. Nach jedem Paket: Tests, Build, Durchlauf, Commit. Vor dem Push Leo sagen, was veröffentlicht wird.
   3. Wenn v1.1 passt, legt Leo `docs/v2.md` ab und sagt „Starte v2“. Vorher nichts von v2 bauen.
 - Lokale Commits, die nur Notizen ändern, können noch ungepusht sein. Sie gehen mit der nächsten Korrektur mit.
@@ -24,7 +24,7 @@
 ## Fehlt noch / Einschränkungen
 - Stimmungsbilder aus der Design-Referenz sind durch Verläufe ersetzt.
 - Pausentimer gibt nur Ton, solange die App offen ist. Vibration bietet Safari auf dem iPhone nicht an.
-- Darstellung auf dem iPhone: Navigationsleiste sitzt nach erneutem Öffnen teils zu hoch, Unschärfe oben beginnt zu früh (Paket 1).
+- Paket 1 (Navigationsleiste, Unschärfe oben) ist nur am Rechner geprüft. Leo muss auf dem iPhone bestätigen, dass die Leiste nach erneutem Öffnen unten bleibt. Umsetzung: `src/ui/rahmen.tsx`, `--app-h` in `src/index.css`.
 
 ## Bekannte Fehler
 - keine offenen. Behoben am 15.12.2026: Bei sehr schnellem Feldwechsel landete eine Zahl im falschen Feld (Test im Durchlauf).

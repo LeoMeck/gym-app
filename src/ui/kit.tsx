@@ -2,13 +2,14 @@ import { Check, ChevronRight, Minus, Play, Plus, X, type LucideIcon } from 'luci
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { AppFehler } from '../db/repo'
 import { kg } from '../domain/progression'
+import { nachOben, sperreRollen } from './rahmen'
 
 export const cx = (...x: (string | false | null | undefined)[]) => x.filter(Boolean).join(' ')
 
 // ---------- Navigation über den Hash, damit Zurück-Geste und GitHub Pages funktionieren ----------
 const abo = (f: () => void) => { addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }
 export const useRoute = () => useSyncExternalStore(abo, () => location.hash.replace(/^#\/?/, '') || 'dashboard')
-export const gehe = (r: string, ersetzen = false) => { if (ersetzen) location.replace(`#/${r}`); else location.hash = `/${r}`; scrollTo(0, 0) }
+export const gehe = (r: string, ersetzen = false) => { if (ersetzen) location.replace(`#/${r}`); else location.hash = `/${r}`; nachOben() }
 
 // ---------- Meldungen ----------
 interface Meldung { id: number; text: string; art: 'fehler' | 'ok' }
@@ -43,7 +44,7 @@ export function Meldungen() {
 // ---------- Bausteine ----------
 export function Seite({ titel, ober, rechts, children, zurueck }: { titel: string; ober?: string; rechts?: ReactNode; children: ReactNode; zurueck?: string }) {
   return (
-    <div className="auf mx-auto max-w-xl px-4 pb-32 pt-[calc(env(safe-area-inset-top)+1rem)]">
+    <div className="auf mx-auto max-w-xl px-4 pb-32 pt-[calc(env(safe-area-inset-top)+1.25rem)]">
       {zurueck && <button onClick={() => gehe(zurueck)} className="-ml-2 flex min-h-11 items-center gap-1 pr-4 text-akzent"><ChevronRight className="rotate-180" size={22} />Zurück</button>}
       <header className="mb-5 flex items-end justify-between gap-3">
         <div className="min-w-0">{ober && <p className="text-grau">{ober}</p>}<h1 className="text-3xl font-bold leading-tight">{titel}</h1></div>
@@ -159,11 +160,10 @@ export function Sheet({ titel, onClose, children }: { titel: string; onClose: ()
   useEffect(() => {
     const vorher = document.activeElement as HTMLElement | null
     ref.current?.focus()
-    const alt = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
+    const loese = sperreRollen()
     const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     addEventListener('keydown', k)
-    return () => { document.body.style.overflow = alt; removeEventListener('keydown', k); vorher?.focus?.() }
+    return () => { loese(); removeEventListener('keydown', k); vorher?.focus?.() }
     // eslint-disable-next-line
   }, [])
   return (

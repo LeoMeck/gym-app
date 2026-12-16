@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { db, setzeMeta } from '../db/db'
 import { speichereProfil } from '../db/repo'
 import { gehe, Knopf, Laedt, tue } from '../ui/kit'
+import { nachOben } from '../ui/rahmen'
 import { ABSCHNITTE, alsDaten, LEER, type Entwurf } from './Angaben'
 import { ImportDialog } from './Backup'
 
@@ -16,7 +17,7 @@ export default function Onboarding() {
 
   if (stand === undefined) return <Laedt />
   if (stand === null) return (
-    <div className="mx-auto flex min-h-dvh max-w-xl flex-col justify-end gap-4 bg-[radial-gradient(ellipse_at_50%_15%,#2a2350_0%,transparent_60%)] px-5 pb-[calc(env(safe-area-inset-bottom)+2rem)]">
+    <div className="mx-auto flex min-h-(--app-h) max-w-xl flex-col justify-end gap-4 bg-[radial-gradient(ellipse_at_50%_15%,#2a2350_0%,transparent_60%)] px-5 pb-[calc(env(safe-area-inset-bottom)+2rem)]">
       <div className="mb-auto mt-[24dvh] grid size-20 place-items-center rounded-3xl bg-akzent text-black"><Dumbbell size={40} /></div>
       <h1 className="text-4xl font-bold">Dein Trainingsplan, Satz für Satz.</h1>
       <p className="mb-4 text-lg text-grau">Alles bleibt auf diesem Gerät. Kein Konto, keine Cloud.</p>
@@ -29,12 +30,12 @@ export default function Onboarding() {
   const a = ABSCHNITTE[schritt]
   const letzter = schritt === ABSCHNITTE.length - 1
   const weiter = async () => {
-    if (!letzter) { setStand({ ...stand, schritt: schritt + 1 }); scrollTo(0, 0); return }
+    if (!letzter) { setStand({ ...stand, schritt: schritt + 1 }); nachOben(); return }
     const d = alsDaten(entwurf)
     if (await tue(() => speichereProfil(d.daten, d.ziele, d.geraete))) { await db.meta.delete('onboarding'); gehe('plan-wahl', true) }
   }
   return (
-    <div className="mx-auto min-h-dvh max-w-xl px-4 pb-36 pt-[calc(env(safe-area-inset-top)+1rem)]">
+    <div className="mx-auto min-h-(--app-h) max-w-xl px-4 pb-36 pt-[calc(env(safe-area-inset-top)+1.25rem)]">
       <div className="mb-5 h-1.5 overflow-hidden rounded-full bg-karte2" role="progressbar" aria-label="Fortschritt" aria-valuemin={1} aria-valuemax={ABSCHNITTE.length} aria-valuenow={schritt + 1}><div className="h-full rounded-full bg-akzent transition-all" style={{ width: `${((schritt + 1) / ABSCHNITTE.length) * 100}%` }} /></div>
       <p className="text-grau">Schritt {schritt + 1} von {ABSCHNITTE.length}</p>
       <h1 className="mb-5 text-3xl font-bold">{a.titel}</h1>

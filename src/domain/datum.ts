@@ -12,3 +12,6 @@ export const vorTagen = (iso: string, jetzt = new Date()): string => {
   const n = tageZwischen(new Date(iso), jetzt)
   return n <= 0 ? 'heute' : n === 1 ? 'gestern' : `vor ${n} Tagen`
 }
+
+/** Begrüßung nach der Uhrzeit des Geräts. */
+export const gruss = (d = new Date()): string => { const h = d.getHours(); return h >= 5 && h < 12 ? 'Guten Morgen' : h >= 12 && h < 18 ? 'Guten Tag' : 'Guten Abend' }

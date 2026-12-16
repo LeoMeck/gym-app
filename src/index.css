@@ -22,13 +22,25 @@
 }
 
 @layer base {
-html { background: var(--color-grund); color: var(--color-text); -webkit-text-size-adjust: 100%; }
-body { font-family: var(--font-sans); margin: 0; min-height: 100dvh; overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; line-height: 1.4; }
+/* Installiert gibt es keine Browserleisten: 100vh ist dort die volle Höhe und ändert sich nicht. Im Browser zählt der sichtbare Teil. */
+:root { --app-h: 100dvh; }
+@media (display-mode: standalone) { :root { --app-h: 100vh; } }
+html { background: var(--color-grund); color: var(--color-text); -webkit-text-size-adjust: 100%; height: 100%; overflow: hidden; }
+body { font-family: var(--font-sans); margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; line-height: 1.4; }
 button { touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 input, textarea, select { font-size: max(1rem, 16px); }
 input[type='number']::-webkit-inner-spin-button { appearance: none; }
 :focus-visible { outline: 2px solid var(--color-akzent); outline-offset: 2px; }
 h1, h2, h3 { text-wrap: balance; }
+#root { position: relative; height: var(--app-h); overflow: hidden; transform: translateZ(0); }
+}
+
+/* Weicher Übergang hinter Uhrzeit und Akku. Endet mit dem Statusbereich, damit Überschriften scharf bleiben. */
+.statusschleier {
+  position: absolute; inset: 0 0 auto; z-index: 5; pointer-events: none; height: env(safe-area-inset-top);
+  background: linear-gradient(to bottom, var(--color-grund) 35%, transparent);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent); mask-image: linear-gradient(to bottom, #000 45%, transparent);
 }
 
 @keyframes auf { from { opacity: 0; transform: translateY(8px); } }

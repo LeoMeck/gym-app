@@ -19,15 +19,15 @@ try {
   for (const channel of ['msedge', 'chrome']) { try { browser = await chromium.launch({ channel }); break } catch { /* nächster Browser */ } }
   assert.ok(browser, 'Weder Edge noch Chrome gefunden')
   const { defaultBrowserType: _, ...iphone } = devices['iPhone 14']
-  const ctx = await browser.newContext({ ...iphone, acceptDownloads: true, locale: 'de-DE', timezoneId: 'Europe/Berlin' })
+  const ctx = await browser.newContext({ ...iphone, viewport: { width: 390, height: 844 }, acceptDownloads: true, locale: 'de-DE', timezoneId: 'Europe/Berlin' })
   const fehler = []
-  const neueSeite = async () => { const p = await ctx.newPage(); p.setDefaultTimeout(7000); p.on('pageerror', (e) => fehler.push(String(e))); p.on('console', (m) => m.type() === 'error' && fehler.push(m.text())); return p }
+  const neueSeite = async () => { const p = await ctx.newPage(); p.setDefaultTimeout(7000); const cdp = await ctx.newCDPSession(p); await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59, topMax: 59, bottom: 34, bottomMax: 34 } }); p.on('pageerror', (e) => fehler.push(String(e))); p.on('console', (m) => m.type() === 'error' && fehler.push(m.text())); return p }
   let p = await neueSeite()
   const start = new Date(); start.setHours(10, 0, 0, 0)
   await p.clock.install({ time: start })
   const klick = (name, exact = true) => p.getByRole('button', { name, exact }).first().click()
   const bild = async (n) => { if (process.env.E2E_BILDER) { await p.waitForTimeout(400); await p.screenshot({ path: path.join(process.env.E2E_BILDER, `${n}.png`) }) } }
-  const schritt = async (name, f) => { try { await f() } catch (e) { console.log(`FEHLER bei: ${name}\n${p.url()}\n${await p.evaluate(() => document.body.innerText).catch(() => '(Seite nicht lesbar)')}\nMeldungen: ${fehler.join(' | ')}`); await bild('fehler'); throw e } console.log(`ok  ${name}`); const quer = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); assert.ok(quer <= 0, `${name}: Seite ist ${quer}px zu breit`) }
+  const schritt = async (name, f) => { try { await f() } catch (e) { console.log(`FEHLER bei: ${name}\n${p.url()}\n${await p.evaluate(() => document.body.innerText).catch(() => '(Seite nicht lesbar)')}\nMeldungen: ${fehler.join(' | ')}`); await bild('fehler'); throw e } console.log(`ok  ${name}`); const quer = await p.evaluate(() => Math.max(document.documentElement.scrollWidth - innerWidth, ...[...document.querySelectorAll('#rollbereich')].map((r) => r.scrollWidth - r.clientWidth))); assert.ok(quer <= 0, `${name}: Seite ist ${quer}px zu breit`) }
   const weiterUm = async (tage) => { start.setDate(start.getDate() + tage); await p.clock.setSystemTime(start); await p.reload() }
 
   await schritt('Einrichtung mit Unterbrechung', async () => {
@@ -176,6 +176,22 @@ try {
     await klick('Training beenden'); await klick('Training verwerfen'); await klick('Endgültig löschen')
     await klick('Training starten')
     await klick('Training beenden'); await klick('Training verwerfen'); await klick('Endgültig löschen')
+  })
+  await schritt('Navigationsleiste bleibt unten', async () => {
+    const rand = () => p.evaluate(() => ({ unten: innerHeight - document.querySelector('nav[aria-label=Hauptnavigation]').getBoundingClientRect().bottom, fenster: document.documentElement.scrollHeight - innerHeight, roll: document.getElementById('rollbereich').scrollTop }))
+    await p.getByRole('button', { name: 'Profil', exact: true }).click()
+    await p.getByText('Alle Daten löschen').waitFor()
+    assert.deepEqual(await rand(), { unten: 0, fenster: 0, roll: 0 })
+    await p.evaluate(() => document.getElementById('rollbereich').scrollTo(0, 300))
+    assert.deepEqual(await rand(), { unten: 0, fenster: 0, roll: 300 })
+    await bild('gerollt')
+    await p.reload()
+    await p.getByText('Alle Daten löschen').waitFor()
+    assert.equal((await rand()).unten, 0)
+    await p.evaluate(() => document.getElementById('rollbereich').scrollTo(0, 300))
+    await p.getByRole('button', { name: 'Dashboard', exact: true }).click()
+    await p.getByText('Letztes Training').waitFor()
+    assert.deepEqual(await rand(), { unten: 0, fenster: 0, roll: 0 })
   })
   await schritt('Plan bearbeiten', async () => {
     await p.getByRole('button', { name: 'Training', exact: true }).click()

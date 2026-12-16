@@ -7,6 +7,7 @@ import { datumKurz } from '../domain/datum'
 import { kg } from '../domain/progression'
 import type { SessionSatz } from '../domain/types'
 import { Bestaetigung, cx, eingabeStil, gehe, Karte, Knopf, Laedt, melde, Segment, Sheet, Stepper, tue } from '../ui/kit'
+import { nachOben } from '../ui/rahmen'
 import { tonVorbereiten, uhr, useBildschirmAn, usePausentimer } from '../ui/timer'
 import { bereich, saetzeText, satzText, UebungInfo, UebungWaehlen } from '../ui/uebung'
 
@@ -42,7 +43,7 @@ export default function Live() {
   const letztes = verlauf?.id === u.uebungId ? verlauf.v[0] : undefined
   const alleFertig = laufend.uebungen.every((x) => x.status === 'uebersprungen' || x.saetze.every((y) => y.fertig))
   const naechste = [...laufend.uebungen.keys()].map((i) => (index + 1 + i) % laufend.uebungen.length).find((i) => i !== index && laufend.uebungen[i].status === 'offen' && laufend.uebungen[i].saetze.some((x) => !x.fertig))
-  const wechsle = (i: number) => { setGewaehlt(null); werte.current = null; void tue(() => repo.setzeAktuelleUebung(s.id, i)); scrollTo(0, 0) }
+  const wechsle = (i: number) => { setGewaehlt(null); werte.current = null; void tue(() => repo.setzeAktuelleUebung(s.id, i)); nachOben() }
   const zeitWort = u.zeit ? 'Sekunden' : 'Wiederholungen'
 
   const aktuell = (x: SessionSatz): repo.SatzWerte => (werte.current?.id === x.id ? werte.current.w : { gewicht: x.gewicht, wdh: x.wdh, rir: x.rir })
@@ -71,7 +72,7 @@ export default function Live() {
   })
 
   if (s.pausiertSeit) return (
-    <div className="mx-auto flex min-h-dvh max-w-xl flex-col justify-end gap-4 px-5 pb-[calc(env(safe-area-inset-bottom)+2rem)]">
+    <div className="mx-auto flex min-h-(--app-h) max-w-xl flex-col justify-end gap-4 px-5 pb-[calc(env(safe-area-inset-bottom)+2rem)]">
       <div className="mb-auto mt-[28dvh] text-center"><p className="text-grau">{s.tagName}</p><h1 className="text-4xl font-bold">Pausiert</h1><p className="mt-2 text-2xl text-grau"><Dauer s={s} /></p></div>
       <Knopf icon={Play} onClick={() => void tue(() => repo.setzeFort(s.id))}>Weiter trainieren</Knopf>
       <Knopf art="neben" onClick={() => gehe('dashboard')}>Zum Dashboard</Knopf>

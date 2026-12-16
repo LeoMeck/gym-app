@@ -8,6 +8,7 @@ import { erstellePlan, frequenz, planVarianten, tagMinuten, wochenVolumen, type 
 import { kg } from '../domain/progression'
 import { MUSKEL_NAME, MUSKELN, type Muskel } from '../domain/types'
 import { Bestaetigung, Chip, cx, eingabeStil, gehe, Karte, Knopf, Laedt, melde, Segment, Seite, Sheet, tue } from '../ui/kit'
+import { nachOben } from '../ui/rahmen'
 import { bereich, QuellenLinks, UebungInfo } from '../ui/uebung'
 
 const dauer = (p: PlanEntwurf) => { const m = p.tage.map((t) => tagMinuten(t.uebungen)); const a = Math.min(...m), b = Math.max(...m); return a === b ? `${a} min` : `${a}–${b} min` }
@@ -81,7 +82,7 @@ export default function PlanWahl() {
     gehe('dashboard', true)
   })
   if (wahl) return (
-    <div className="auf mx-auto max-w-xl px-4 pb-40 pt-[calc(env(safe-area-inset-top)+1rem)]">
+    <div className="auf mx-auto max-w-xl px-4 pb-40 pt-[calc(env(safe-area-inset-top)+1.25rem)]">
       <p className="text-grau">{wahl.tage.length} Tage pro Woche · {dauer(wahl)}</p>
       <h1 className="mb-4 text-3xl font-bold leading-tight">{wahl.name}</h1>
       <div className="flex flex-col gap-4">
@@ -96,12 +97,12 @@ export default function PlanWahl() {
         ))}
         <Karte><h2 className="mb-3 font-semibold">Wochensätze</h2><VolumenTabelle tage={wahl.tage} ziel={wahl.ziel} /></Karte>
       </div>
-      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-rand bg-grund/95 px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-3 backdrop-blur"><div className="mx-auto flex max-w-xl gap-3"><Knopf art="neben" className="!w-auto" onClick={() => { setWahl(null); scrollTo(0, 0) }}>Zurück</Knopf><Knopf onClick={() => (p.aktiv ? setFrage(true) : nimm())}>Diesen Plan nehmen</Knopf></div></div>
+      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-rand bg-grund/95 px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-3 backdrop-blur"><div className="mx-auto flex max-w-xl gap-3"><Knopf art="neben" className="!w-auto" onClick={() => { setWahl(null); nachOben() }}>Zurück</Knopf><Knopf onClick={() => (p.aktiv ? setFrage(true) : nimm())}>Diesen Plan nehmen</Knopf></div></div>
       {frage && <Bestaetigung titel="Plan wechseln?" text={`„${p.aktiv!.plan.name}“ kommt ins Archiv. Deine bisherigen Trainings bleiben unverändert.`} ja="Plan wechseln" onJa={nimm} onClose={() => setFrage(false)} />}
       {info && <UebungInfo id={info} kontext={e} onClose={() => setInfo(null)} />}
     </div>
   )
-  const zeige = (x: PlanEntwurf) => { setWahl(x); scrollTo(0, 0) }
+  const zeige = (x: PlanEntwurf) => { setWahl(x); nachOben() }
   return (
     <Seite titel="Wähle deinen Plan" ober="Passend zu deinen Angaben" zurueck={p.aktiv ? 'training' : undefined}>
       <Segment label="Trainingstage" wert={n} optionen={[2, 3, 4, 5, 6].map((x) => [x, `${x} T.`])} onChange={setTage} />
