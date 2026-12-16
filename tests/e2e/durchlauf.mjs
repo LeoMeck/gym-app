@@ -314,6 +314,28 @@ try {
     await klick('Überspringen')
     await p.getByRole('button', { name: /^Deload/ }).waitFor({ state: 'detached' })
   })
+  await schritt('Muskeln am Körper gewichten', async () => {
+    await p.goto(`${URL_}#/profil/prioritaeten`)
+    const hinten = p.getByRole('group', { name: 'Körper von hinten' })
+    const tippe = async (g, n) => { const b = await g.getByRole('button', { name: n }).locator('path').first().boundingBox(); await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2) }
+    await tippe(hinten, /^Gesäß/)
+    await p.getByRole('radiogroup', { name: 'Gesäß' }).getByRole('radio', { name: 'Hoch' }).click()
+    await tippe(p.getByRole('group', { name: 'Körper von vorn' }), /^Brust/)
+    await p.getByRole('radiogroup', { name: 'Brust' }).getByRole('radio', { name: 'Aus' }).click()
+    await tippe(hinten, /^Trizeps/)
+    await p.getByRole('radiogroup', { name: 'Trizeps' }).getByRole('radio', { name: 'Erhalt' }).click()
+    await bild('koerper')
+    await p.evaluate(() => document.getElementById('rollbereich').scrollTo(0, 9999))
+    await bild('koerper-unten')
+    await klick('Speichern')
+    await klick('Neue Pläne ansehen')
+    await klick(/Empfehlung/, false)
+    await p.getByText('Wochensätze', { exact: true }).waitFor()
+    const brust = (await namen()).filter((n) => /bankdrücken|Brustpresse|Butterfly|Fliegende/i.test(n) && !/Reverse/i.test(n))
+    assert.deepEqual(brust, [], 'Brust ist ausgeschlossen')
+    await p.getByText('Wochensätze', { exact: true }).evaluate((z) => z.scrollIntoView())
+    await bild('wochensaetze')
+  })
   await schritt('Alle Profilbereiche öffnen', async () => {
     for (const r of ['koerper', 'erfahrung', 'ziele', 'zeit', 'prioritaeten', 'einschraenkungen', 'vorlieben']) { await p.goto(`${URL_}#/profil/${r}`); await p.getByRole('button', { name: 'Speichern' }).waitFor() }
     for (const r of ['quellen', 'datenschutz', 'einstellungen', 'training', 'plan', 'plan-wahl']) { await p.goto(`${URL_}#/${r}`); await p.getByRole('heading', { level: 1 }).waitFor(); await bild(r) }

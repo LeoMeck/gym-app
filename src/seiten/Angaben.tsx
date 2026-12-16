@@ -4,8 +4,9 @@ import { UEBUNG } from '../data/uebungen'
 import { planEingabe } from '../db/repo'
 import { WOCHENTAGE } from '../domain/datum'
 import { LEVEL_TEXT, levelVorschlag } from '../domain/level'
-import { LEVEL_NAME, MUSKEL_NAME, MUSKELN, REGION_NAME, REGIONEN, ZIEL_NAME, ZIELE, type Erfahrung, type Level, type Prioritaet, type ProfilDaten, type Ziel } from '../domain/types'
+import { LEVEL_NAME, MUSKEL_NAME, MUSKELN, REGION_NAME, REGIONEN, ZIEL_NAME, ZIELE, type Erfahrung, type Level, type Muskel, type Prioritaet, type ProfilDaten, type Ziel } from '../domain/types'
 import { Chip, cx, eingabeStil, Feld, Karte, Knopf, Segment, ZahlFeld } from '../ui/kit'
+import { Koerper as KoerperBild, type Aussehen } from '../ui/koerper'
 import { QuellenLinks, UebungWaehlen } from '../ui/uebung'
 
 /** Während der Eingabe dürfen Zahlen fehlen. */
@@ -74,11 +75,30 @@ function Zeit({ e, set }: P) {
     <Feld label="Deload-Wochen" hinweis="Alle 5 bis 8 Wochen eine leichtere Woche, je nach Level. Der Nutzen ist nicht klar belegt, viele planen sie zur Erholung ein. Du kannst jede einzeln verschieben oder überspringen."><Segment label="Deload-Wochen" wert={e.deload ? 'ja' : 'nein'} optionen={[['ja', 'Ja'], ['nein', 'Nein']]} onChange={(x) => set({ deload: x === 'ja' })} /></Feld>
   </>
 }
+const PRIO: { id: Prioritaet; kurz: string; text: string; aussehen: Aussehen }[] = [
+  { id: 'aus', kurz: 'Aus', text: 'Keine gezielten Übungen. Nebenbei arbeitet der Muskel trotzdem mit.', aussehen: { fill: 'transparent', stroke: 'var(--color-grau)', strich: '3 3' } },
+  { id: 'weniger', kurz: 'Erhalt', text: 'Wenige Sätze, die den Muskel halten.', aussehen: { fill: 'color-mix(in srgb, var(--color-grau) 55%, var(--color-karte2))' } },
+  { id: 'normal', kurz: 'Normal', text: 'Übliches Volumen für dein Level.', aussehen: { fill: 'color-mix(in srgb, var(--color-akzent) 48%, var(--color-karte2))' } },
+  { id: 'prioritaet', kurz: 'Hoch', text: 'Mehr Wochensätze und ein Platz weiter vorn im Training.', aussehen: { fill: 'var(--color-akzent)', stroke: 'color-mix(in srgb, var(--color-akzent) 60%, white)' } },
+]
+const PRIO_VON = Object.fromEntries(PRIO.map((p) => [p.id, p])) as Record<Prioritaet, (typeof PRIO)[number]>
+const Farbfeld = ({ p }: { p: Prioritaet }) => { const a = PRIO_VON[p].aussehen; return <svg viewBox="0 0 16 16" className="size-4 shrink-0" aria-hidden><circle cx="8" cy="8" r="6.8" fill={a.fill} stroke={a.stroke ?? 'none'} strokeWidth="1.4" strokeDasharray={a.strich} /></svg> }
+
 function Prioritaeten({ e, set }: P) {
-  const opt: [Prioritaet, string][] = [['aus', 'Aus'], ['weniger', 'Erhalt'], ['normal', 'Normal'], ['prioritaet', 'Hoch']]
+  const [m, setM] = useState<Muskel>('brust')
+  const p = PRIO_VON[e.prioritaeten[m]]
+  const gleich = MUSKELN.every((x) => e.prioritaeten[x] === 'normal')
   return <>
-    <p className="text-grau">„Hoch“ bringt mehr Wochensätze und einen Platz weiter vorn. „Erhalt“ hält den Muskel mit wenigen Sätzen. „Aus“ heißt: keine gezielten Übungen. Nebenbei arbeitet der Muskel trotzdem mit.</p>
-    {MUSKELN.map((m) => <Feld key={m} label={MUSKEL_NAME[m]}><Segment label={MUSKEL_NAME[m]} wert={e.prioritaeten[m]} optionen={opt} onChange={(p) => set({ prioritaeten: { ...e.prioritaeten, [m]: p } })} /></Feld>)}
+    <p className="-mb-2 text-grau">Tippe einen Muskel an und wähle, wie wichtig er dir ist.</p>
+    <KoerperBild gewaehlt={m} onWahl={setM} aussehen={(x) => PRIO_VON[e.prioritaeten[x]].aussehen} sagt={(x) => PRIO_VON[e.prioritaeten[x]].kurz} />
+    <Karte className="sticky bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] z-5 !p-3 shadow-2xl">
+      <p className="mb-2 text-lg font-semibold" aria-live="polite">{MUSKEL_NAME[m]}</p>
+      <Segment label={MUSKEL_NAME[m]} wert={e.prioritaeten[m]} optionen={PRIO.map((x) => [x.id, x.kurz])} onChange={(x) => set({ prioritaeten: { ...e.prioritaeten, [m]: x } })} />
+      <p className="mt-2 text-[0.95rem] text-grau">{p.text}</p>
+    </Karte>
+    <div className="grid grid-cols-2 gap-2">{MUSKELN.map((x) => <button key={x} aria-pressed={m === x} onClick={() => setM(x)} className={cx('flex min-h-14 items-center gap-2.5 rounded-2xl border px-3 py-1.5 text-left', m === x ? 'border-text' : 'border-rand bg-karte')}><Farbfeld p={e.prioritaeten[x]} /><span className="min-w-0 leading-tight"><span className="block">{MUSKEL_NAME[x]}</span><span className="block text-[0.9rem] text-grau">{PRIO_VON[e.prioritaeten[x]].kurz}</span></span></button>)}</div>
+    {MUSKELN.every((x) => e.prioritaeten[x] === 'aus') && <p role="alert" className="text-rot">Mindestens ein Muskel muss im Plan bleiben.</p>}
+    {!gleich && <Knopf art="neben" onClick={() => set({ prioritaeten: LEER.prioritaeten })}>Alle auf Normal</Knopf>}
   </>
 }
 function Einschraenkungen({ e, set }: P) {
