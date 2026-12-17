@@ -20,6 +20,7 @@ import Onboarding from './seiten/Onboarding'
 import PlanBearbeiten from './seiten/PlanBearbeiten'
 import PlanWahl from './seiten/PlanWahl'
 import Profil, { Datenschutz, EinstellungenSeite, ProfilAbschnitt, QuellenSeite } from './seiten/Profil'
+import { Mahlzeitenplan, Rezept, RezeptBearbeiten, Rezepte } from './seiten/Rezepte'
 import Training, { TrainingDetail } from './seiten/Training'
 
 /** Eigene Datei, weil nur diese Seite die Diagramme braucht. Der Service Worker speichert sie trotzdem für offline. */
@@ -29,7 +30,7 @@ const Fortschritt = lazy(() => import('./seiten/Fortschritt'))
 const BEREICHE = [
   { id: 'dashboard', name: 'Dashboard', icon: House, ton: 'lila', unter: [] as string[] },
   { id: 'training', name: 'Training', icon: Dumbbell, ton: 'orange', unter: ['verlauf'] },
-  { id: 'ernaehrung', name: 'Ernährung', icon: Apple, ton: 'gruen', unter: ['ernaehrung-ziele'] },
+  { id: 'ernaehrung', name: 'Ernährung', icon: Apple, ton: 'gruen', unter: ['ernaehrung-ziele', 'rezepte', 'rezept', 'mahlzeitenplan'] },
   { id: 'fortschritt', name: 'Fortschritt', icon: ChartLine, ton: 'pink', unter: ['berichte', 'bericht'] },
   { id: 'profil', name: 'Profil', icon: UserRound, ton: 'blau', unter: ['einstellungen', 'quellen', 'datenschutz'] },
 ]
@@ -60,7 +61,7 @@ class Grenze extends Component<{ children: ReactNode; ganz?: boolean }, { fehler
 }
 
 function Inhalt({ route }: { route: string }) {
-  const [a, b] = route.split('/')
+  const [a, b, c, d, e] = route.split('/')
   switch (a) {
     case 'training': return <Training />
     case 'verlauf': return <TrainingDetail id={b ?? ''} neu={false} />
@@ -71,6 +72,10 @@ function Inhalt({ route }: { route: string }) {
     case 'ernaehrung': return <Ernaehrung />
     case 'ernaehrung-ziele': return <ErnaehrungZiele />
     case 'ernaehrung-angaben': return <ErnaehrungAngaben />
+    case 'rezepte': return <Rezepte art={b} tag={c} />
+    case 'rezept': return <Rezept id={b ?? ''} portionen={c} art={d} tag={e} />
+    case 'rezept-bearbeiten': return b === 'aus' ? <RezeptBearbeiten ausId={c} /> : <RezeptBearbeiten id={b} />
+    case 'mahlzeitenplan': return <Mahlzeitenplan />
     case 'fortschritt': return <Suspense fallback={<Laedt />}><Fortschritt teil={b} /></Suspense>
     case 'berichte': return <Berichte />
     case 'bericht': return <Bericht montag={b ?? ''} />
@@ -96,7 +101,7 @@ function Farben() {
   useLayoutEffect(() => {
     // Dashboard und Live-Training haben einen eigenen Kopf, dort stört der Farbschein im Hintergrund
     document.documentElement.toggleAttribute('data-schlicht', a === 'dashboard' || a === 'live')
-    document.documentElement.dataset.ton = BEREICHE.find((x) => x.id === a || x.unter.includes(a))?.ton ?? (a.startsWith('ernaehrung') ? 'gruen' : 'orange')
+    document.documentElement.dataset.ton = BEREICHE.find((x) => x.id === a || x.unter.includes(a))?.ton ?? (/^(ernaehrung|rezept)/.test(a) ? 'gruen' : 'orange')
   }, [a])
   useEffect(() => { if (e) setzeFarben(e.thema, e.akzent) }, [e])
   return null
@@ -130,7 +135,7 @@ function Haupt() {
   const bereich = BEREICHE.find((x) => x.id === a || x.unter.includes(a))
   return <>
     <Grenze key={route}><main><Inhalt route={route} /></main></Grenze>
-    {bereich && !(a === 'profil' && b) && !(bereich.id === 'ernaehrung' && ohneErnaehrung !== false) && (
+    {bereich && !(a === 'profil' && b) && !(a.startsWith('ernaehrung') && ohneErnaehrung !== false) && (
       <nav aria-label="Hauptnavigation" className="fixed inset-x-0 bottom-0 z-10 border-t border-rand bg-grund/95 pb-[var(--unten)] backdrop-blur">
         <div className="mx-auto flex max-w-xl">{BEREICHE.map(({ id, name, icon: I }) => { const an = bereich.id === id; return <button key={id} aria-current={an ? 'page' : undefined} onClick={() => gehe(id)} className={cx('flex min-h-16 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[min(0.85rem,3.5vw)]', an ? 'font-semibold text-akzent' : 'text-grau')}><I size={24} strokeWidth={an ? 2.3 : 1.8} aria-hidden />{name}</button> })}</div>
       </nav>

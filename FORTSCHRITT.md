@@ -8,7 +8,7 @@
 - [x] Tab Fortschritt mit Diagrammen
 - [x] Wochenbericht
 - [x] Kalorienanpassung
-- [ ] Rezepte und Mahlzeitenplanung
+- [x] Rezepte und Mahlzeitenplanung (`src/seiten/Rezepte.tsx`, `src/db/rezepte.ts`)
 - [ ] Browser-Durchlauf erweitern, Testliste fürs iPhone
 
 ## Erledigt

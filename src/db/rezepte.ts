@@ -77,12 +77,14 @@ export async function loescheRezept(id: string): Promise<void> {
   })
 }
 const pruefePortionen = (n: number) => { if (!portionenZahl.safeParse(n).success) throw new AppFehler('Möglich sind 0,5 bis 20 Portionen.') }
-export async function trageRezeptEin(tag: string, art: MahlzeitArt, id: string, portionen: number): Promise<void> {
+/** Ist das Rezept für diese Mahlzeit noch offen geplant, gilt die Planung damit als gegessen. */
+export async function trageRezeptEin(tag: string, art: MahlzeitArt, id: string, portionen: number, planErledigen = true): Promise<void> {
   pruefePortionen(portionen)
   const r = await ladeRezept(id)
   if (!r) throw new AppFehler('Dieses Rezept gibt es nicht mehr.')
   const mengen = fuerPortionen(r, portionen), gruppe = { id: neueId(), name: r.name }
   await fuegeHinzu(tag, art, r.zutaten.map((z, i) => ({ ...alsZutat(z), menge: mengen[i], gruppe })))
+  if (planErledigen) { const p = await db.meal_plans.where('tag').equals(tag).filter((x) => x.recipeId === id && x.art === art && !x.eingetragenAt).first(); if (p) await db.meal_plans.update(p.id, { eingetragenAt: jetzt(), updatedAt: jetzt() }) }
   await db.recipes.update(id, { anzahl: r.anzahl + 1, zuletztAt: jetzt(), updatedAt: jetzt() })
 }
 
@@ -103,5 +105,5 @@ export async function planGegessen(id: string): Promise<void> {
   const p = await db.meal_plans.get(id)
   if (!p || p.eingetragenAt) return
   if (!(await db.meal_plans.where('id').equals(id).filter((x) => !x.eingetragenAt).modify({ eingetragenAt: jetzt(), updatedAt: jetzt() }))) return
-  try { await trageRezeptEin(p.tag, p.art, p.recipeId, p.portionen) } catch (e) { await db.meal_plans.update(id, { eingetragenAt: null }); throw e }
+  try { await trageRezeptEin(p.tag, p.art, p.recipeId, p.portionen, false) } catch (e) { await db.meal_plans.update(id, { eingetragenAt: null }); throw e }
 }

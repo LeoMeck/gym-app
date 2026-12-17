@@ -1,16 +1,18 @@
 import { useLiveQuery } from '../db/live'
-import { CalendarDays, ChevronLeft, ChevronRight, Globe, Heart, Pencil, Plus, Repeat, Search, SlidersHorizontal, Trash2 } from 'lucide-react'
+import { CalendarDays, ChevronLeft, ChevronRight, CookingPot, Globe, Heart, Pencil, Plus, Repeat, Search, SlidersHorizontal, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import {
-  aendereMenge, eigeneMahlzeiten, fuegeHinzu, haeufigeMahlzeiten, ladeLebensmittel, ladeTag, letzteMenge, loescheEintrag, loescheGruppe, loescheLebensmittel, lokaleLebensmittel, merkeProdukt, produktId, setzeFavorit, speichereEigenes, speichereMahlzeit, trageEigeneEin, trageEin, trageMahlzeitEin, werteVon, zutatAus, type Lebensmittel,
+  aendereMenge, eigeneMahlzeiten, fuegeHinzu, haeufigeMahlzeiten, ladeLebensmittel, ladeTag, letzteMenge, loescheEintrag, loescheGruppe, loescheLebensmittel, lokaleLebensmittel, merkeProdukt, produktId, setzeFavorit, speichereEigenes, speichereMahlzeit, trageEigeneEin, trageEin, trageMahlzeitEin, werteVon, zutatAus, type Lebensmittel, type Tag, type Ziele,
 } from '../db/ernaehrung'
 import { ladeProdukt, suche, type Fund } from '../db/off'
+import { ladePlanung, ladePruefer, ladeRezepte, planGegessen, trageRezeptEin } from '../db/rezepte'
 import type { Makros } from '../domain/bedarf'
 import { ausTag, plusTage, tagAnzeige, tagStr } from '../domain/datum'
 import type { Ton } from '../domain/farben'
 import type { LebensmittelDaten, MahlzeitEintrag, Zutat } from '../domain/ernaehrung'
 import { fuerEintrag, ganzzahl, istVollstaendig, MAHLZEIT_NAME, mengeText, pruefeNaehrwerte, summe, warnungen, type Einheit, type EintragEinheit, type MahlzeitArt, type Pruefling, type Unvollstaendig, type Vorlieben } from '../domain/naehrwerte'
 import { kg } from '../domain/progression'
+import { jePortion, schlageVor, zielFuerMahlzeit } from '../domain/rezepte'
 import { makroText, Tagesstand, WarnListe, ZurueckKnopf } from '../ui/ernaehrung'
 import { Bestaetigung, Chip, cx, eingabeStil, Feld, fehlerText, gehe, Karte, Knopf, Laedt, melde, Segment, Sheet, Stepper, tue, ZahlFeld } from '../ui/kit'
 import { entwurfZutat, MahlzeitEditor, VonHand, type Entwurf } from './EigeneMahlzeit'
@@ -62,7 +64,7 @@ function Produktangaben({ l }: { l: Offen }) {
 // ---------- Lebensmittel ansehen und eintragen ----------
 type Auswahl = { fund: Fund } | { lokal: Lebensmittel }
 interface Vorlage { l?: Offen; name?: string; id?: string }
-function Detail({ a, v, tag, art, onZutat, onFertig, onAnpassen, onZurueck }: { a: Auswahl; v: Vorlieben; tag: string; art: MahlzeitArt; /** gesetzt: nicht eintragen, sondern als Zutat übernehmen */ onZutat?: (z: Zutat) => void; onFertig: () => void; onAnpassen: (l: Vorlage) => void; onZurueck: () => void }) {
+function Detail({ a, v, tag, art, onZutat, zutatText = 'Zur Mahlzeit hinzufügen', onFertig, onAnpassen, onZurueck }: { a: Auswahl; v: Vorlieben; tag: string; art: MahlzeitArt; /** gesetzt: nicht eintragen, sondern als Zutat übernehmen */ onZutat?: (z: Zutat) => void; zutatText?: string; onFertig: () => void; onAnpassen: (l: Vorlage) => void; onZurueck: () => void }) {
   const lokal = 'lokal' in a ? a.lokal : null
   const [fund, setFund] = useState('fund' in a ? a.fund : null)
   const [laedt, setLaedt] = useState('fund' in a)
@@ -97,7 +99,7 @@ function Detail({ a, v, tag, art, onZutat, onFertig, onAnpassen, onZurueck }: { 
     {luecke && <p className="text-[0.95rem] text-bernstein">Die vollständigen Angaben zu Allergenen und Spuren ließen sich nicht laden. Prüfe bei Allergien die Packung.</p>}
     {istVollstaendig(l.pro100) ? menge !== null && <>
       <MengeWahl einheit={l.einheit} portionen={l.portionen} menge={menge} setMenge={setMenge} pro100={l.pro100} />
-      <Knopf icon={Plus} onClick={() => void tue(async () => { if (onZutat) return onZutat(await zutatAus(await sichern(), menge)); await trageEin(tag, art, await sichern(), menge); melde(`${l.name} eingetragen.`); onFertig() })}>{onZutat ? 'Zur Mahlzeit hinzufügen' : 'Eintragen'}</Knopf>
+      <Knopf icon={Plus} onClick={() => void tue(async () => { if (onZutat) return onZutat(await zutatAus(await sichern(), menge)); await trageEin(tag, art, await sichern(), menge); melde(`${l.name} eingetragen.`); onFertig() })}>{onZutat ? zutatText : 'Eintragen'}</Knopf>
     </> : <p className="text-grau">Damit kann die App nicht rechnen. Ergänze die fehlenden Werte von der Packung, dann wird daraus ein eigenes Lebensmittel.</p>}
     <Knopf art={voll ? 'neben' : 'haupt'} icon={Pencil} onClick={() => onAnpassen({ l, id: eigen ? lokal!.id : undefined })}>{!voll ? 'Werte ergänzen' : eigen ? 'Lebensmittel bearbeiten' : 'Werte korrigieren'}</Knopf>
     <Produktangaben l={l} />
@@ -147,7 +149,8 @@ function Zeile({ name, marke, text, warn, onClick }: { name: string; marke: stri
     </button>
   )
 }
-function Hinzufuegen({ tag, art, v, onClose }: { tag: string; art: MahlzeitArt; v: Vorlieben; onClose: () => void }) {
+/** Mit onZutat wird nichts eingetragen, sondern eine Zutat für ein Rezept ausgewählt. */
+export function Hinzufuegen({ tag, art, v, onZutat, onClose }: { tag: string; art: MahlzeitArt; v: Vorlieben; onZutat?: (z: Zutat) => void; onClose: () => void }) {
   const [q, setQ] = useState('')
   const [wahl, setWahl] = useState<Auswahl | null>(null)
   const [eigen, setEigen] = useState<Vorlage | null>(null)
@@ -156,14 +159,17 @@ function Hinzufuegen({ tag, art, v, onClose }: { tag: string; art: MahlzeitArt; 
   // Was nur aus einer eigenen Mahlzeit besteht, steht schon dort
   const haeufig = useLiveQuery(() => haeufigeMahlzeiten(art, tag), [art, tag])?.filter((h) => !h.eintraege[0].gruppe || h.eintraege.some((e) => e.gruppe?.id !== h.eintraege[0].gruppe!.id))
   const eigene = useLiveQuery(() => eigeneMahlzeiten(q), [q])
+  // Ohne Suche nur Lieblingsrezepte, damit die Liste kurz bleibt
+  const rezepte = useLiveQuery(async () => { const w = q.trim().toLowerCase(), p = await ladePruefer(v); return (await ladeRezepte()).filter((r) => (w ? r.name.toLowerCase().includes(w) : r.favorit)).slice(0, 5).map((r) => ({ r, warn: p(r).some((x) => x.art === 'allergie' || x.art === 'form' || x.art === 'ungemocht') })) }, [q, v])
   const [entwurf, setEntwurf] = useState<Entwurf | null>(null)
   /** Suche läuft gerade für eine Zutat der eigenen Mahlzeit */
-  const [zutat, setZutat] = useState(false)
+  const [zutat, setZutat] = useState(!!onZutat)
   const [hand, setHand] = useState<{ key?: string } | null>(null)
   const [verwerfen, setVerwerfen] = useState<(() => void) | null>(null)
   const frage = (f: () => void) => (entwurf?.geaendert ? setVerwerfen(() => f) : f())
   const neueSuche = () => { setQ(''); setNetz(null) }
   const nimm = (z: Zutat, key?: string) => {
+    if (onZutat) return onZutat(z)
     setEntwurf((e) => e && { ...e, geaendert: true, zutaten: key ? e.zutaten.map((x) => (x.key === key ? { ...x, z } : x)) : [...e.zutaten, entwurfZutat(z)] })
     setWahl(null); setHand(null); setZutat(false); neueSuche()
   }
@@ -191,11 +197,11 @@ function Hinzufuegen({ tag, art, v, onClose }: { tag: string; art: MahlzeitArt; 
       {verwerfen && <Bestaetigung titel="Änderungen verwerfen?" text="Die eigene Mahlzeit ist noch nicht gespeichert." ja="Verwerfen" gefahr onJa={verwerfen} onClose={() => setVerwerfen(null)} />}
       {eigen ? <Eigenes vor={eigen} onZurueck={() => setEigen(null)} onFertig={(l) => { setEigen(null); setWahl({ lokal: l }) }} />
         : hand ? <VonHand vor={entwurf?.zutaten.find((x) => x.key === hand.key)?.z} merkbar={!entwurf} knopf={!entwurf ? 'Eintragen' : hand.key ? 'Übernehmen' : 'Zur Mahlzeit hinzufügen'} onZurueck={() => setHand(null)} onFertig={(z, merken) => (entwurf ? nimm(z, hand.key) : vonHand(z, merken))} />
-        : wahl ? <Detail onZutat={zutat ? (z) => nimm(z) : undefined} key={'fund' in wahl ? wahl.fund.code : wahl.lokal.id} a={wahl} v={v} tag={tag} art={art} onFertig={onClose} onAnpassen={setEigen} onZurueck={() => setWahl(null)} />
+        : wahl ? <Detail onZutat={zutat ? (z) => nimm(z) : undefined} zutatText={onZutat && 'Zum Rezept hinzufügen'} key={'fund' in wahl ? wahl.fund.code : wahl.lokal.id} a={wahl} v={v} tag={tag} art={art} onFertig={onClose} onAnpassen={setEigen} onZurueck={() => setWahl(null)} />
         : entwurf && !zutat ? <MahlzeitEditor e={entwurf} setE={setEntwurf} onSuchen={() => { neueSuche(); setZutat(true) }} onHand={(key) => setHand({ key })} onZurueck={() => frage(() => setEntwurf(null))}
           onGespeichert={(id, sofort) => { if (id && sofort) return eintragen(id, entwurf.name.trim()); if (id) melde('Mahlzeit gespeichert.'); setEntwurf(null) }} />
         : <>
-          {zutat && <ZurueckKnopf onClick={() => { neueSuche(); setZutat(false) }} text="Zurück zur Mahlzeit" />}
+          {zutat && !onZutat && <ZurueckKnopf onClick={() => { neueSuche(); setZutat(false) }} text="Zurück zur Mahlzeit" />}
           <form onSubmit={(e) => { e.preventDefault(); void starte() }} className="flex gap-2" role="search">
             <label className={cx(eingabeStil, 'flex min-w-0 flex-1 items-center gap-2')}><Search size={18} className="shrink-0 text-grau" aria-hidden /><input aria-label="Lebensmittel suchen" enterKeyHint="search" autoCorrect="off" value={q} onChange={(e) => { setQ(e.target.value); setNetz(null) }} placeholder="z. B. Magerquark" className="min-h-12 w-full min-w-0 bg-transparent outline-none" /></label>
             <button type="submit" disabled={such.length < 2 || sucht} className="min-h-12 shrink-0 rounded-2xl bg-akzent px-4 font-semibold text-auf-akzent disabled:opacity-40">Suchen</button>
@@ -206,6 +212,16 @@ function Hinzufuegen({ tag, art, v, onClose }: { tag: string; art: MahlzeitArt; 
                 <div key={m.id} className="flex items-center gap-1 border-t border-rand first-of-type:border-0">
                   <button aria-label={`${m.name} eintragen`} onClick={() => void tue(() => eintragen(m.id, m.name))} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 py-2 text-left"><Plus size={20} className="shrink-0 text-akzent" aria-hidden /><span className="min-w-0 flex-1"><span className="block truncate font-semibold">{m.name}</span><span className="block truncate text-[0.95rem] text-grau">{ganzzahl(summe(m.zutaten.map(werteVon)).kcal)} kcal · {makroText(summe(m.zutaten.map(werteVon)))}</span></span></button>
                   <button aria-label={`${m.name} bearbeiten`} onClick={() => setEntwurf({ id: m.id, name: m.name, zutaten: m.zutaten.map(entwurfZutat), geaendert: false })} className="grid size-12 shrink-0 place-items-center text-grau"><Pencil size={20} /></button>
+                </div>
+              ))}
+            </Karte>
+          )}
+          {!zutat && !!rezepte?.length && (
+            <Karte className="!py-2"><h3 className="pt-1 font-semibold">{such ? 'Rezepte' : 'Lieblingsrezepte'}</h3>
+              {rezepte.map(({ r, warn: w }) => (
+                <div key={r.id} className="flex items-center gap-1 border-t border-rand first-of-type:border-0">
+                  <button aria-label={`${r.name}, 1 Portion eintragen`} onClick={() => void tue(async () => { await trageRezeptEin(tag, art, r.id, 1); melde(`${r.name} eingetragen.`); onClose() })} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 py-2 text-left"><Plus size={20} className="shrink-0 text-akzent" aria-hidden /><span className="min-w-0 flex-1"><span className="block truncate font-semibold">{r.name}</span><span className={cx('block truncate text-[0.95rem]', w ? 'text-bernstein' : 'text-grau')}>{w ? 'Passt nicht zu deinen Angaben' : `1 Portion · ${ganzzahl(jePortion(r).kcal)} kcal · ${ganzzahl(jePortion(r).protein)} g Protein`}</span></span></button>
+                  <button aria-label={`${r.name} ansehen`} onClick={() => gehe(`rezept/${r.id}/1/${art}/${tag}`)} className="grid size-12 shrink-0 place-items-center text-grau"><ChevronRight size={20} /></button>
                 </div>
               ))}
             </Karte>
@@ -227,6 +243,7 @@ function Hinzufuegen({ tag, art, v, onClose }: { tag: string; art: MahlzeitArt; 
           {netz?.funde?.length === 0 && <p className="text-grau">Nichts gefunden. Versuch einen kürzeren Namen oder lege das Lebensmittel selbst an.</p>}
           {!netz && such.length > 1 && <p className="text-[0.95rem] text-grau">Tippe auf „Suchen“, um bei Open Food Facts nachzusehen.</p>}
           {!such && lokal?.length === 0 && <p className="text-grau">Suche nach einem Lebensmittel oder lege ein eigenes an. Was du einmal einträgst, bleibt auf dem Gerät und ist auch ohne Internet da.</p>}
+          {!zutat && <Knopf art="neben" icon={CookingPot} onClick={() => gehe(`rezepte/${art}/${tag}`)}>Rezept auswählen</Knopf>}
           {!zutat && <Knopf art="neben" icon={Plus} onClick={() => setEntwurf({ name: such, zutaten: [], geaendert: false })}>Eigene Mahlzeit anlegen</Knopf>}
           {!zutat && <Knopf art="neben" icon={Pencil} onClick={() => setHand({})}>Von Hand eintragen</Knopf>}
           <Knopf art="neben" icon={Plus} onClick={() => setEigen({ name: such })}>Eigenes Lebensmittel anlegen</Knopf>
@@ -279,11 +296,31 @@ function Eintraege({ es, onEintrag, onGruppe }: { es: MahlzeitEintrag[]; onEintr
     return <TagZeile key={e.id} name={e.gruppe.name} text={g.length === 1 && e.name === e.gruppe.name ? mengeText(e.menge, e.einheit) : g.map((x) => x.name).join(', ')} kcal={summe(g.map(werteVon)).kcal} onClick={() => onGruppe(e.gruppe!.id)} loesche={() => loescheGruppe(e.mealId, e.gruppe!.id)} />
   })}</div>
 }
+/** Rezepte, die zu den noch offenen Makros von heute passen */
+function Vorschlaege({ t }: { t: Tag & { z: Ziele } }) {
+  const rest: Makros = { kcal: t.ziele.kcal - t.summe.kcal, protein: Math.max(0, t.ziele.protein - t.summe.protein), kh: Math.max(0, t.ziele.kh - t.summe.kh), fett: Math.max(0, t.ziele.fett - t.summe.fett) }
+  const leer = t.mahlzeiten.filter((m) => m.art !== 'snack' && !m.eintraege.length).map((m) => m.art)
+  // Vergangene Mahlzeiten ohne Eintrag wurden wahrscheinlich ausgelassen
+  const h = new Date().getHours(), offen = leer.filter((a) => a === 'abend' || (a === 'mittag' ? h < 16 : h < 11)), art = offen[0] ?? 'snack'
+  const { ziel, teiler } = zielFuerMahlzeit(rest, offen.length)
+  const [mehr, setMehr] = useState(false)
+  const v = useLiveQuery(async () => schlageVor(ziel, await ladeRezepte(), await ladePruefer(t.z.angaben)), [ziel.kcal, ziel.protein, ziel.kh, ziel.fett, t.z.angaben])
+  if (!v?.length) return null
+  return (
+    <Karte className="!py-3"><h2 className="text-lg font-semibold">Passt zu deinen offenen Makros</h2>
+      <p className="text-[0.95rem] text-grau">{teiler > 1 ? `Für ${MAHLZEIT_NAME[art]} etwa ${ganzzahl(ziel.kcal)} kcal. Der Rest des Tages ist auf ${teiler} Mahlzeiten verteilt.` : `Noch offen: ${ganzzahl(rest.kcal)} kcal, ${makroText(rest)}`}</p>
+      {v.slice(0, mehr ? 5 : 2).map((x) => <button key={x.rezept.id} onClick={() => gehe(`rezept/${x.rezept.id}/${x.portionen}/${art}`)} className="flex min-h-14 w-full items-center gap-3 border-t border-rand py-2 text-left first-of-type:mt-2"><span className="min-w-0 flex-1"><span className="block font-semibold">{x.rezept.name}</span><span className="block text-[0.95rem] text-grau">{mengeText(x.portionen, 'portion')} · {ganzzahl(x.werte.kcal)} kcal · {makroText(x.werte)}</span></span><ChevronRight size={20} className="shrink-0 text-grau" aria-hidden /></button>)}
+      {!mehr && v.length > 2 && <button onClick={() => setMehr(true)} className="min-h-11 text-akzent">Mehr Vorschläge</button>}
+    </Karte>
+  )
+}
+
 export default function Ernaehrung() {
   const heute = useHeute()
   const [gewaehlt, setGewaehlt] = useState<string | null>(null)
   const tag = gewaehlt ?? heute
   const t = useLiveQuery(() => ladeTag(tag, heute), [tag, heute])
+  const plan = useLiveQuery(() => ladePlanung(tag, 1), [tag])
   const [neu, setNeu] = useState<MahlzeitArt | null>(null)
   const [eintrag, setEintrag] = useState<MahlzeitEintrag | null>(null)
   const [gruppe, setGruppe] = useState<string | null>(null)
@@ -312,8 +349,11 @@ export default function Ernaehrung() {
               <button aria-label={`${MAHLZEIT_NAME[m.art]} hinzufügen`} onClick={() => setNeu(m.art)} className="grid size-12 shrink-0 place-items-center rounded-full bg-akzent/15 text-akzent"><Plus size={24} /></button>
             </div>
             {m.eintraege.length > 0 && <Eintraege es={m.eintraege} onEintrag={setEintrag} onGruppe={setGruppe} />}
+            {plan?.filter((p) => p.art === m.art && !p.eingetragenAt).map((p) => <div key={p.id} className="mt-2 flex items-center gap-3 border-t border-rand pt-2"><button onClick={() => gehe(`rezept/${p.recipeId}/${p.portionen}/${p.art}/${tag}`)} className="min-h-11 min-w-0 flex-1 text-left"><span className="block text-[0.9rem] text-grau">Geplant · {mengeText(p.portionen, 'portion')}</span><span className="block truncate">{p.name}</span></button><Knopf klein art="neben" aria-label={`${p.name} eintragen`} onClick={() => void tue(async () => { await planGegessen(p.id); melde(`${p.name} eingetragen.`) })}>Eintragen</Knopf></div>)}
           </Karte></div>
         ))}
+        {tag === heute && <Vorschlaege t={t} />}
+        <div className="grid grid-cols-2 gap-3"><Knopf art="neben" icon={CookingPot} className="!px-2 !text-base" onClick={() => gehe('rezepte')}>Rezepte</Knopf><Knopf art="neben" icon={CalendarDays} className="!px-2 !text-base" onClick={() => gehe('mahlzeitenplan')}>Mahlzeitenplan</Knopf></div>
         <Knopf art="neben" icon={SlidersHorizontal} onClick={() => gehe('ernaehrung-ziele')}>Ziele und Berechnung</Knopf>
       </div>
       {kalender && <KalenderSheet tag={tag} heute={heute} onWahl={(x) => { setGewaehlt(x >= heute ? null : x); setKalender(false) }} onClose={() => setKalender(false)} />}
