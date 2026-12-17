@@ -317,6 +317,35 @@ try {
     assert.equal(await p.getByRole('button', { name: /^(Skyr-Bowl|Riegel)/ }).count(), 0)
     await tab('Dashboard')
   })
+  await schritt('Rezept ansehen, einplanen, mit einem Tippen eintragen, eigenes anlegen', async () => {
+    const d = p.getByRole('dialog')
+    await tab('Ernährung'); await p.getByText('Passt zu deinen offenen Makros').waitFor(); await bild('rez-vorschlag')
+    await klick('Rezepte'); await p.getByRole('heading', { name: 'Rezepte', exact: true }).waitFor(); await bild('rez-liste')
+    await p.getByLabel('Rezept suchen').fill('chili'); await klick(/^Chili con Carne/, false)
+    await p.getByText('468 kcal', { exact: true }).waitFor()
+    await klick('Portionen erhöhen'); await p.getByText('702 kcal', { exact: true }).waitFor()
+    await klick('Lieblingsrezept'); await bild('rez-detail')
+    await klick('Einplanen'); await d.getByRole('button', { name: 'Heute' }).click(); await d.getByRole('button', { name: 'Morgen' }).click(); await d.getByRole('button', { name: 'Einplanen' }).click(); await d.waitFor({ state: 'detached' })
+    await p.goto(`${URL_}#/mahlzeitenplan`); await p.getByText('Chili con Carne').nth(1).waitFor(); await bild('rez-plan')
+    await klick('Chili con Carne eintragen'); await p.getByText('Gegessen').waitFor()
+    await tab('Ernährung'); await klick(/^Chili con Carne/, false); await klick('Ganze Mahlzeit löschen'); await klick('Löschen'); await d.waitFor({ state: 'detached' })
+    await p.getByRole('button', { name: /^Chili con Carne/ }).waitFor({ state: 'detached' })
+    await p.goto(`${URL_}#/rezept-bearbeiten`)
+    await p.getByLabel('Name', { exact: true }).fill('Testbrei'); await p.getByLabel('Dauer').fill('5'); await p.getByLabel('Ergibt Portionen').fill('2')
+    await klick('Zutat hinzufügen'); await d.getByLabel('Lebensmittel suchen').fill('hafer'); await d.getByRole('button', { name: /^Haferflocken/ }).first().click(); await klick('Zum Rezept hinzufügen'); await d.waitFor({ state: 'detached' })
+    await p.getByLabel('Haferflocken', { exact: true }).fill('200'); await p.getByLabel('Zubereitung').fill('Kochen.\nEssen.')
+    await bild('rez-neu'); await klick('Speichern')
+    await p.getByRole('heading', { name: 'Testbrei' }).waitFor(); await p.getByText('379 kcal', { exact: true }).waitFor()
+    await tab('Dashboard')
+  })
+  await schritt('Gewicht eintragen, Dashboard und Tab Fortschritt', async () => {
+    const d = p.getByRole('dialog')
+    await klick('Gewicht eintragen'); await d.getByLabel('Körpergewicht', { exact: true }).fill('82,4'); await klick('Speichern'); await d.waitFor({ state: 'detached' })
+    await p.getByText('82,4 kg').first().waitFor()
+    await tab('Fortschritt'); await p.getByRole('heading', { name: 'Fortschritt', exact: true }).waitFor(); await p.getByText('82,4 kg').first().waitFor(); await bild('fort-koerper')
+    for (const n of ['Training', 'Ernährung', 'Körper']) { await p.getByRole('radio', { name: n, exact: true }).click(); await p.waitForTimeout(300); await bild(`fort-${n}`) }
+    await tab('Dashboard')
+  })
   await schritt('Dashboard bearbeiten: entfernen, hinzufügen, verschieben', async () => {
     const reihe = () => p.locator('[data-widget]').evaluateAll((x) => x.map((y) => y.dataset.widget).join())
     const warte = async (soll) => { for (let i = 0; i < 40 && (await reihe()) !== soll; i++) await p.waitForTimeout(50); assert.equal(await reihe(), soll) }
@@ -330,6 +359,8 @@ try {
       await t('touchEnd'); await p.waitForTimeout(150)
     }
     await klick('Dashboard bearbeiten')
+    await warte('training,ernaehrung,gewicht,fortschritt,ziel,letztes')
+    await klick('Körpergewicht entfernen'); await klick('Trainingsfortschritt entfernen')
     await warte('training,ernaehrung,ziel,letztes')
     await bild('dash-bearbeiten')
     await zieh('ernaehrung', -230); await warte('ernaehrung,training,ziel,letztes')
@@ -340,6 +371,7 @@ try {
     assert.equal(await p.getByText('Ernährung heute').count(), 0)
     await p.reload(); await klick('Dashboard bearbeiten'); await warte('training,letztes')
     await klick('Ernährung hinzufügen'); await klick('Ziel und Trainingswoche hinzufügen'); await warte('training,letztes,ernaehrung,ziel')
+    await klick('Körpergewicht hinzufügen'); await klick('Trainingsfortschritt hinzufügen'); await warte('training,letztes,ernaehrung,ziel,gewicht,fortschritt')
     await klick('Fertig'); await p.getByText('Ernährung heute').waitFor(); await bild('dash-fertig')
   })
   await schritt('Offline: Start und ganzes Training ohne Netz', async () => {
@@ -537,6 +569,9 @@ try {
     const b = JSON.parse(await readFile(datei, 'utf8'))
     assert.equal(b.daten.sessions.length, 3)
     assert.equal(b.daten.meal_items.length, 2)
+    assert.equal(b.daten.weight_entries.length, 1)
+    assert.ok(b.daten.recipes.some((r) => r.name === 'Testbrei'))
+    assert.equal(b.daten.meal_plans.length, 2)
     await p.getByText('Backup fällig').waitFor({ state: 'detached' })
   })
   await schritt('Alles löschen und wiederherstellen', async () => {
@@ -555,6 +590,8 @@ try {
     await bild('import')
     await klick('Jetzt importieren')
     await p.getByText('Letztes Training').waitFor()
+    await p.getByRole('button', { name: 'Dashboard bearbeiten' }).waitFor()
+    await p.goto(`${URL_}#/rezepte`); await p.getByText('Testbrei').waitFor(); await p.goto(`${URL_}#/dashboard`)
   })
   await schritt('Deload nach 6 Trainingswochen', async () => {
     let gefunden = false
@@ -580,6 +617,13 @@ try {
     await bild('deload')
     await klick('Überspringen')
     await p.getByRole('button', { name: /^Deload/ }).waitFor({ state: 'detached' })
+  })
+  await schritt('Wochenbericht der letzten Trainingswoche', async () => {
+    await klick(/^Wochenbericht/, false)
+    await p.getByRole('heading', { name: 'Wochenbericht', exact: true }).waitFor(); await p.getByText('Für die nächste Woche').waitFor(); await bild('bericht')
+    await klick('Neu rechnen')
+    await tab('Dashboard'); await p.getByText('Letztes Training').waitFor()
+    assert.equal(await p.getByRole('button', { name: /^Wochenbericht/ }).count(), 0, 'gelesener Bericht wird nicht mehr gemeldet')
   })
   await schritt('Muskeln am Körper gewichten', async () => {
     await p.goto(`${URL_}#/profil/prioritaeten`)
@@ -638,7 +682,7 @@ try {
     await p.getByRole('radio', { name: 'Bunt', exact: true }).waitFor(); await p.waitForTimeout(200)
     assert.deepEqual(await farben(), ['bunt', '#6fc6ff', 'dark'])
     assert.equal(await p.getByRole('radiogroup', { name: 'Akzentfarbe' }).count(), 0)
-    for (const r of ['einstellungen', 'dashboard', 'training', 'ernaehrung', 'profil', 'live', 'plan', 'ernaehrung-ziele']) { await p.goto(`${URL_}#/${r}`); await p.waitForTimeout(400); await bild(`bunt-${r}`) }
+    for (const r of ['einstellungen', 'dashboard', 'training', 'ernaehrung', 'profil', 'live', 'plan', 'ernaehrung-ziele', 'fortschritt', 'fortschritt/training', 'rezepte', 'mahlzeitenplan']) { await p.goto(`${URL_}#/${r}`); await p.waitForTimeout(400); await bild(`bunt-${r}`) }
     await p.goto(`${URL_}#/einstellungen`)
     await p.getByRole('radio', { name: 'Dunkel' }).click()
     await p.waitForTimeout(200); assert.deepEqual(await farben(), ['dunkel', '#9d8cff', 'dark'])
@@ -646,9 +690,10 @@ try {
   })
   await schritt('Alle Profilbereiche öffnen', async () => {
     for (const r of ['koerper', 'erfahrung', 'ziele', 'zeit', 'prioritaeten', 'einschraenkungen', 'vorlieben']) { await p.goto(`${URL_}#/profil/${r}`); await p.getByRole('button', { name: 'Speichern' }).waitFor() }
-    for (const r of ['quellen', 'datenschutz', 'einstellungen', 'training', 'ernaehrung', 'ernaehrung-ziele', 'ernaehrung-angaben', 'plan', 'plan-wahl']) { await p.goto(`${URL_}#/${r}`); await p.getByRole('heading', { level: 1 }).waitFor(); await bild(r) }
+    for (const r of ['quellen', 'datenschutz', 'einstellungen', 'training', 'ernaehrung', 'ernaehrung-ziele', 'ernaehrung-angaben', 'plan', 'plan-wahl', 'fortschritt', 'fortschritt/training', 'fortschritt/ernaehrung', 'berichte', 'rezepte', 'mahlzeitenplan', 'rezept-bearbeiten']) { await p.goto(`${URL_}#/${r}`); await p.getByRole('heading', { level: 1 }).waitFor(); await bild(r) }
   })
-  const klein = await p.evaluate(() => [...document.querySelectorAll('button')].filter((b) => { const r = b.getBoundingClientRect(); return r.width && (r.height < 43.5 || r.width < 43.5) }).map((b) => b.innerText || b.ariaLabel))
+  const klein = []
+  for (const r of ['plan-wahl', 'dashboard', 'ernaehrung', 'fortschritt', 'fortschritt/training', 'berichte', 'rezepte', 'mahlzeitenplan', 'rezept-bearbeiten']) { await p.goto(`${URL_}#/${r}`); await p.waitForTimeout(400); klein.push(...await p.evaluate(() => [...document.querySelectorAll('button')].filter((b) => { const r = b.getBoundingClientRect(); return r.width && (r.height < 43.5 || r.width < 43.5) }).map((b) => `${location.hash} ${b.innerText || b.ariaLabel}`))) }
   assert.deepEqual(klein, [], 'zu kleine Touch-Flächen')
   assert.deepEqual(fehler.filter((f) => !/ERR_INTERNET_DISCONNECTED|Failed to load resource/.test(f)), [])
   console.log('Alles in Ordnung.')

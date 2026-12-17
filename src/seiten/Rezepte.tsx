@@ -5,7 +5,7 @@ import { db } from '../db/db'
 import { ladeErnaehrung, ladeZiele } from '../db/ernaehrung'
 import { useLiveQuery } from '../db/live'
 import { entfernePlanung, ladePlanung, ladePruefer, ladeRezept, ladeRezepte, loescheRezept, plane, planGegessen, setzeRezeptFavorit, speichereRezept, trageRezeptEin } from '../db/rezepte'
-import { ausTag, plusTage, tagAnzeige, tagStr, WOCHENTAGE, wochentag } from '../domain/datum'
+import { ausTag, plusTage, tagAnzeige, tagStr, WOCHENTAGE, wocheText, wochentag } from '../domain/datum'
 import type { Ton } from '../domain/farben'
 import { ganzzahl, MAHLZEIT_NAME, MAHLZEITEN, mengeText, summe, type MahlzeitArt, type Vorlieben } from '../domain/naehrwerte'
 import { alleKategorien, fuerPortionen, gesamt, jePortion, KATEGORIE_NAME, KATEGORIEN, mal, type Kategorie, type PlanMahlzeit, type RezeptVoll } from '../domain/rezepte'
@@ -137,8 +137,9 @@ export function Mahlzeitenplan() {
   if (!d) return <Laedt />
   const rund = 'grid size-11 shrink-0 place-items-center rounded-full bg-karte2'
   return (
-    <Seite titel="Mahlzeitenplan" ober={`${tagAnzeige(von)} bis ${tagAnzeige(plusTage(von, 6))}`} zurueck="ernaehrung" rechts={<div className="flex gap-1.5"><button aria-label="Woche davor" className={rund} onClick={() => setVon(plusTage(von, -7))}><ChevronLeft size={22} /></button><button aria-label="Woche danach" className={rund} onClick={() => setVon(plusTage(von, 7))}><ChevronRight size={22} /></button></div>}>
-      {von !== heute && <button onClick={() => setVon(heute)} className="-mt-4 min-h-11 self-start pr-4 text-akzent">Zurück zu heute</button>}
+    <Seite titel="Mahlzeitenplan" zurueck="ernaehrung">
+      <div className="-mt-2 flex items-center justify-between gap-3"><p className="min-w-0 text-grau">{wocheText(von)}</p><div className="flex gap-1.5"><button aria-label="Woche davor" className={rund} onClick={() => setVon(plusTage(von, -7))}><ChevronLeft size={22} /></button><button aria-label="Woche danach" className={rund} onClick={() => setVon(plusTage(von, 7))}><ChevronRight size={22} /></button></div></div>
+      {von !== heute && <button onClick={() => setVon(heute)} className="-mt-2 min-h-11 self-start pr-4 text-akzent">Zurück zu heute</button>}
       {Array.from({ length: 7 }, (_, i) => plusTage(von, i)).map((t) => {
         const ps = d.plan.filter((p) => p.tag === t), m = summe(ps.flatMap((p) => { const r = d.rezepte.get(p.recipeId); return r ? [mal(jePortion(r), p.portionen)] : [] }))
         return (

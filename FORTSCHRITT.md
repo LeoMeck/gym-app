@@ -9,7 +9,15 @@
 - [x] Wochenbericht
 - [x] Kalorienanpassung
 - [x] Rezepte und Mahlzeitenplanung (`src/seiten/Rezepte.tsx`, `src/db/rezepte.ts`)
-- [ ] Browser-Durchlauf erweitern, Testliste fürs iPhone
+- [x] Browser-Durchlauf erweitert, Testliste in `docs/testliste-iphone-v3.md`
+
+**Es fehlt:** Veröffentlichung (erst nach Leos Freigabe) und der Test auf dem iPhone.
+
+**Bekannte Einschränkungen**
+- Eigene Mahlzeiten (aus v2) und Rezepte gibt es nebeneinander. „Als Rezept übernehmen“ legt eine Kopie an, die Mahlzeit bleibt.
+- Gelöschte mitgelieferte Rezepte kommen wieder, wenn alle Daten gelöscht und danach ein Backup importiert wird.
+- Wochenberichte entstehen beim Öffnen der App, nicht im Hintergrund.
+- `npm audit` meldet 4 mittlere Schwachstellen, alle in Bauwerkzeugen (workbox-build), nicht in der App selbst. Die angebotene Reparatur wäre ein Rückschritt auf eine ältere Version.
 
 ## Erledigt
 - Recherche mit Quellen (`docs/recherche-v1.md`, in der App unter Profil › Quellen)
@@ -21,7 +29,7 @@
 - Automatischer Durchlauf im Browser mit iPhone-Größe, inklusive Offline-Training (`npm run e2e`)
 
 ## Nächster Schritt (hier weitermachen)
-Den ersten offenen Punkt aus „v3: Stand der Schritte“ bauen, testen, committen.
+Auf Leos Freigabe warten, dann pushen. Danach Rückmeldungen vom iPhone umsetzen. v4 erst auf Ansage.
 
 ## v2 (Vorgaben: `docs/v2.md`)
 - Bedarf: `src/domain/bedarf.ts`. Produktprüfung und Warnungen: `src/domain/naehrwerte.ts`. Speicherung: `src/db/ernaehrung.ts`. Open Food Facts: `src/db/off.ts`. Bildschirme: `src/seiten/Ernaehrung.tsx`, `ErnaehrungAngaben.tsx`.
@@ -35,12 +43,12 @@ Den ersten offenen Punkt aus „v3: Stand der Schritte“ bauen, testen, committ
 - Kalender in der Ernährung (`src/ui/kalender.tsx`), auf dem iPhone noch nicht geprüft.
 - Dashboard bearbeitbar (`src/ui/widgets.tsx`, `src/domain/widgets.ts`, gespeichert in `settings.dashboard`). Am Rechner getestet, auf dem iPhone noch nicht.
 - Einträge löschen durch Wischen nach links: Mülleimer antippen oder über die Mitte schieben (`src/ui/wischen.tsx`). Im Browser mit Touch-Gesten getestet, auf dem iPhone noch nicht.
-- „Häufige Mahlzeiten“ entstehen aus früheren Einträgen. Rezepte kommen erst in v3.
+- „Häufige Mahlzeiten“ entstehen aus früheren Einträgen.
 - Lücke: Unverpackte Lebensmittel (Obst, Fleisch, Reis gekocht) sind bei Open Food Facts ungenau. Dafür eigene Lebensmittel anlegen.
 
 ## Stand
 - Online: https://leomeck.github.io/gym-app/ (Repository https://github.com/LeoMeck/gym-app, öffentlich, von Leo freigegeben).
-- 182 Tests und der automatische Durchlauf sind grün.
+- v3 liegt nur lokal. 226 Tests und der automatische Durchlauf sind grün.
 - Zuletzt veröffentlicht (17.12.2026): Übungen nur im eigenen Tag verschieben, Pfeile als Symbol, Export/Import-Symbole getauscht, leere Nährwert-Balken heller.
 - Schlägt auf GitHub nur der Schritt „deploy-pages“ fehl, war es am 16.12.2026 eine Störung dort. Ein neuer Push hat geholfen. Bei v2 trat dasselbe zweimal auf („No artifacts named github-pages“, obwohl das Paket da war). Der Ablauf versucht es deshalb jetzt bis zu dreimal mit Wartezeit.
 
