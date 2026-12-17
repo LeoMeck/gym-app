@@ -344,6 +344,17 @@ try {
     await p.getByText('82,4 kg').first().waitFor()
     await tab('Fortschritt'); await p.getByRole('heading', { name: 'Fortschritt', exact: true }).waitFor(); await p.getByText('82,4 kg').first().waitFor(); await bild('fort-koerper')
     for (const n of ['Training', 'Ernährung', 'Körper']) { await p.getByRole('radio', { name: n, exact: true }).click(); await p.waitForTimeout(300); await bild(`fort-${n}`) }
+    // Beim Wechsel bleibt der Kopf stehen: kein Neuaufbau, kein Sprung, kein leerer Bereich (von Leo gemeldet am 17.12.2026)
+    for (const n of ['Training', 'Ernährung', 'Körper']) {
+      const r = await p.evaluate(async (n) => {
+        const wahl = () => document.querySelector('[role=radiogroup][aria-label=Bereich]'), kopf = wahl(), y = kopf.getBoundingClientRect().top, rest = () => kopf.parentElement.lastElementChild.childElementCount
+        let sprung = 0, leer = false, neu = false
+        ;[...kopf.children].find((b) => b.textContent === n).click()
+        for (let i = 0; i < 30; i++) { await new Promise((r) => requestAnimationFrame(r)); neu ||= wahl() !== kopf; sprung = Math.max(sprung, Math.abs((wahl()?.getBoundingClientRect().top ?? 999) - y)); leer ||= !rest() || !!kopf.parentElement.querySelector('[role=status]') }
+        return { sprung, leer, neu, an: kopf.querySelector('[aria-checked=true]').textContent }
+      }, n)
+      assert.deepEqual(r, { sprung: 0, leer: false, neu: false, an: n })
+    }
     await tab('Dashboard')
   })
   await schritt('Dashboard bearbeiten: entfernen, hinzufügen, verschieben', async () => {

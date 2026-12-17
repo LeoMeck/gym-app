@@ -1,5 +1,5 @@
 import { ChevronRight, FileText, Plus, Trophy } from 'lucide-react'
-import { useState } from 'react'
+import { useDeferredValue, useMemo, useState } from 'react'
 import { UEBUNG } from '../data/uebungen'
 import { ladeBerichte } from '../db/bericht'
 import { db } from '../db/db'
@@ -20,8 +20,8 @@ import { REKORD_NAME } from '../domain/rekorde'
 import type { Rekord } from '../domain/types'
 import { Balken, DiagrammKarte, Verlauf, zahl } from '../ui/diagramm'
 import { KoerperSheet, tagName } from '../ui/gewicht'
-import { KalorienKarte, Zielverlauf } from '../ui/kalorien'
-import { cx, eingabeStil, gehe, Karte, Knopf, Laedt, melde, Segment, Seite, tue, ZeilenKarte } from '../ui/kit'
+import { KalorienKarte, ladeKalorien, Zielverlauf } from '../ui/kalorien'
+import { cx, eingabeStil, gehe, Karte, Knopf, Laedt, melde, Segment, Seite, tue, wechsle, ZeilenKarte } from '../ui/kit'
 
 const ZEITRAEUME = { '4w': '4 Wochen', '3m': '3 Monate', alles: 'Alles' } as const
 type Zeitraum = keyof typeof ZEITRAEUME
@@ -39,14 +39,14 @@ function Kachel({ wert, text, gut }: { wert: string; text: string; gut?: boolean
 // ---------- Körper ----------
 /** Weicht der Schnitt so viele kg vom Profil ab, passt die Berechnung der Ziele nicht mehr. Geändert wird nur auf Knopfdruck. */
 const PROFIL_ABWEICHUNG = 2
-function ProfilHinweis({ schnittKg }: { schnittKg: number }) {
-  const d = useLiveQuery(async () => {
+async function ladeProfilHinweis(schnittKg: number | null) {
     const p = (await ladeProfil())?.profil, z = await ladeZiele()
-    if (!p || Math.abs(p.gewichtKg - schnittKg) < PROFIL_ABWEICHUNG) return null
+    if (!p || schnittKg === null || Math.abs(p.gewichtKg - schnittKg) < PROFIL_ABWEICHUNG) return null
     const neu = z && !z.angaben.eigeneZiele ? berechneBedarf({ koerper: { ...p, gewichtKg: Math.round(schnittKg * 10) / 10 }, ...z.angaben, ...(await ladeTraining(p)) }).ziele.kcal : null
-    return { profil: p.gewichtKg, alt: z?.ziele.kcal ?? null, neu }
-  }, [schnittKg])
-  if (!d) return null
+    return { schnittKg, profil: p.gewichtKg, alt: z?.ziele.kcal ?? null, neu }
+}
+function ProfilHinweis({ d }: { d: NonNullable<Awaited<ReturnType<typeof ladeProfilHinweis>>> }) {
+  const { schnittKg } = d
   return (
     <Karte ton="bernstein">
       <p className="font-semibold text-bernstein">Gewicht im Profil ist veraltet</p>
@@ -72,16 +72,15 @@ function Eintraege({ titel, xs, einheit, onWahl }: { titel: string; xs: { tag: s
     </Karte>
   )
 }
-function Koerper({ z, heute }: { z: Zeitraum; heute: string }) {
-  const d = useLiveQuery(async () => ({ w: await ladeGewichte(), f: await ladeKoerperfett(), richtung: (await ladeZiele())?.bedarf.richtung ?? null }))
+const ladeKoerper = async () => { const w = await ladeGewichte(); return { w, f: await ladeKoerperfett(), richtung: (await ladeZiele())?.bedarf.richtung ?? null, hinweis: await ladeProfilHinweis(schnitt7(w, tagStr(new Date()))) } }
+function Koerper({ d, z, heute }: { d: Awaited<ReturnType<typeof ladeKoerper>>; z: Zeitraum; heute: string }) {
   const [sheet, setSheet] = useState<{ art: 'gewicht' | 'fett'; tag?: string } | null>(null)
-  if (!d) return <Laedt />
   const { w, f } = d, von = startTag(z, heute, w[0]?.tag), s = schnitt7(w, heute), diff = wochenDiff(w, heute), t = trend(w, heute, 28), l = w.at(-1)
   const vonF = startTag(z, heute, f[0]?.tag), fett = imZeitraum(f, vonF, heute)
   const reihe = imZeitraum(w, von, heute).length ? gewichtsReihe(w, von, heute).flatMap((p) => (p.kg === null && p.schnitt === null ? [{ tag: p.tag, punkt: null, linie: null }] : [{ tag: p.tag, punkt: p.kg, linie: p.schnitt }])) : []
   return <>
     <Knopf icon={Plus} onClick={() => setSheet({ art: 'gewicht' })}>Gewicht eintragen</Knopf>
-    {s !== null && <ProfilHinweis schnittKg={s} />}
+    {d.hinweis && <ProfilHinweis d={d.hinweis} />}
     {l && <div className="grid grid-cols-2 gap-3">
       <Kachel wert={`${kgText(l.kg)} kg`} text={tagName(l.tag, heute)} /><Kachel wert={s !== null ? `${kgText(s)} kg` : 'Zu wenig Daten'} text="7-Tage-Schnitt" />
       <Kachel wert={diff !== null ? `${diffText(diff)} kg` : 'Zu wenig Daten'} text="zur Vorwoche" /><Kachel wert={t ? `${diffText(t.proWoche, 2)} kg` : 'Zu wenig Daten'} text="pro Woche im Trend" />
@@ -131,10 +130,8 @@ function Uebungsverlauf({ ts, z, heute }: { ts: TrainingDaten[]; z: Zeitraum; he
 }
 
 const rekordText = (r: Rekord) => (r.typ === 'gewicht' ? `${kg(r.gewicht)} kg × ${r.wdh}` : r.typ === 'wdh' ? `${r.wdh}${UEBUNG[r.uebungId]?.zeit ? ' s' : r.gewicht > 0 ? ` × ${kg(r.gewicht)} kg` : ' Wdh.'}` : `${zahl(r.wert, r.typ === 'e1rm' ? 1 : 0)} kg`)
-function Rekorde({ z, heute }: { z: Zeitraum; heute: string }) {
-  const rs = useLiveQuery(() => db.personal_records.filter((r) => !r.ausgangswert).toArray())
+function Rekorde({ rs, z, heute }: { rs: Rekord[]; z: Zeitraum; heute: string }) {
   const [n, setN] = useState(6)
-  if (!rs) return null
   // Je Übung und Art nur der jeweils beste Wert
   const beste = [...Map.groupBy(rs, (r) => `${r.uebungId} ${r.typ}`).values()].map((x) => x.reduce((a, b) => (b.wert > a.wert ? b : a)))
   const von = startTag(z, heute), xs = beste.filter((r) => z === 'alles' || tagStr(new Date(r.datum)) >= von).sort((a, b) => b.datum.localeCompare(a.datum))
@@ -147,10 +144,9 @@ function Rekorde({ z, heute }: { z: Zeitraum; heute: string }) {
   )
 }
 type WochenMass = 'volumen' | 'trainings' | 'wdh'
-function Training({ z, heute }: { z: Zeitraum; heute: string }) {
-  const d = useLiveQuery(async () => ({ ts: await ladeTrainingsdaten(), soll: (await aktiverPlan())?.tage.length ?? (await ladeProfil())?.profil.tageProWoche ?? 3 }))
+const ladeTrainingTeil = async () => ({ ts: await ladeTrainingsdaten(), soll: (await aktiverPlan())?.tage.length ?? (await ladeProfil())?.profil.tageProWoche ?? 3, rekorde: await db.personal_records.filter((r) => !r.ausgangswert).toArray() })
+function Training({ d, z, heute }: { d: Awaited<ReturnType<typeof ladeTrainingTeil>>; z: Zeitraum; heute: string }) {
   const [mass, setMass] = useState<WochenMass>('volumen')
-  if (!d) return <Laedt />
   const { ts, soll } = d
   if (!ts.length) return <Karte><p className="text-lg font-semibold">Noch kein Training</p><p className="mt-1 text-grau">Nach deinem ersten beendeten Training siehst du hier Kraft, Volumen, Rekorde und wie regelmäßig du trainierst.</p></Karte>
   // Nur ganze Wochen. Wochen vor dem allerersten Training zählen nicht als verpasst.
@@ -175,16 +171,15 @@ function Training({ z, heute }: { z: Zeitraum; heute: string }) {
         <p className="text-[0.9rem] text-grau">{mass === 'volumen' && 'Volumen ist Gewicht mal Wiederholungen. '}Der letzte Balken ist die laufende Woche.</p>
       </div>
     </DiagrammKarte>
-    <Rekorde z={z} heute={heute} />
+    <Rekorde rs={d.rekorde} z={z} heute={heute} />
   </>
 }
 
 // ---------- Ernährung ----------
 const MAKRO: [keyof Makros, string, string][] = [['kcal', 'Kalorien', 'kcal'], ['protein', 'Protein', 'g'], ['kh', 'Kohlenhydrate', 'g'], ['fett', 'Fett', 'g']]
-function Essen({ z, heute }: { z: Zeitraum; heute: string }) {
-  const d = useLiveQuery(async () => ({ tage: await ladeEssenstage(), ziele: await ladeZiele() }))
+const ladeEssen = async () => ({ tage: await ladeEssenstage(), ziele: await ladeZiele(), kalorien: await ladeKalorien() })
+function Essen({ d, z, heute }: { d: Awaited<ReturnType<typeof ladeEssen>>; z: Zeitraum; heute: string }) {
   const [was, setWas] = useState<keyof Makros>('kcal')
-  if (!d) return <Laedt />
   if (!d.ziele) return <Karte><p className="text-lg font-semibold">Ernährung ist noch nicht eingerichtet</p><p className="mb-3 mt-1 text-grau">Danach vergleicht die App hier, was du isst, mit deinen Zielen.</p><Knopf onClick={() => gehe('ernaehrung')}>Einrichten</Knopf></Karte>
   const jetzt = d.ziele.ziele, ziel = (t: EssenTag) => t.ziele ?? jetzt
   // Der laufende Tag ist noch nicht fertig und zählt deshalb nicht mit
@@ -209,8 +204,8 @@ function Essen({ z, heute }: { z: Zeitraum; heute: string }) {
         </div>
       </DiagrammKarte>
     </>}
-    <KalorienKarte />
-    <Zielverlauf />
+    <KalorienKarte d={d.kalorien.anpassung} />
+    <Zielverlauf d={d.kalorien} />
   </>
 }
 
@@ -222,13 +217,19 @@ export default function Fortschritt({ teil }: { teil?: string }) {
   const t: Teil = teil && Object.hasOwn(TEILE, teil) ? (teil as Teil) : 'koerper'
   const [z, setZ] = useState<Zeitraum>(letzterZeitraum)
   const b = useLiveQuery(async () => (await ladeBerichte())[0] ?? null)
+  // Alle drei Teile liegen bereit, damit der Wechsel ohne Ladepause und ohne nachrutschende Karten geht
+  const koerper = useLiveQuery(ladeKoerper), training = useLiveQuery(ladeTrainingTeil), essen = useLiveQuery(ladeEssen)
   const heute = tagStr(new Date()), neu = b && !b.gelesen
+  // Der angetippte Knopf reagiert sofort, die Diagramme zeichnet React direkt danach
+  const zt = useDeferredValue(t), zz = useDeferredValue(z)
+  const inhalt = useMemo(() => (zt === 'koerper' ? koerper && <Koerper d={koerper} z={zz} heute={heute} /> : zt === 'training' ? training && <Training d={training} z={zz} heute={heute} /> : essen && <Essen d={essen} z={zz} heute={heute} />), [zt, zz, heute, koerper, training, essen])
+  if (b === undefined) return <Laedt />
   return (
     <Seite titel="Fortschritt">
       <ZeilenKarte icon={FileText} ton={neu ? 'akzent' : undefined} ober={neu ? 'Neuer Wochenbericht' : 'Wochenberichte'} titel={b ? wocheText(b.montag) : 'Noch keiner'} text={b ? undefined : 'Erscheint montags, wenn die Woche davor Einträge hat'} onClick={() => gehe(neu ? `bericht/${b.montag}` : 'berichte')} />
-      <Segment label="Bereich" wert={t} optionen={Object.entries(TEILE) as [Teil, string][]} onChange={(x) => gehe(`fortschritt/${x}`, true)} />
+      <Segment label="Bereich" wert={t} optionen={Object.entries(TEILE) as [Teil, string][]} onChange={(x) => wechsle(`fortschritt/${x}`)} />
       <Segment label="Zeitraum" wert={z} optionen={Object.entries(ZEITRAEUME) as [Zeitraum, string][]} onChange={(x) => { letzterZeitraum = x; setZ(x) }} />
-      {t === 'koerper' ? <Koerper z={z} heute={heute} /> : t === 'training' ? <Training z={z} heute={heute} /> : <Essen z={z} heute={heute} />}
+      {inhalt ? <div key={zt} className="blende flex flex-col gap-4">{inhalt}</div> : <Laedt />}
     </Seite>
   )
 }

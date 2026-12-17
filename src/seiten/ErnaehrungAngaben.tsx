@@ -6,7 +6,7 @@ import { ladeProfil } from '../db/repo'
 import { ALLTAGE, ALLTAG_NAME, BERUFE, BERUF_NAME, ERNAEHRUNGSZIELE, ERNAEHRUNGSZIEL_NAME, pruefeEigeneZiele, zielAusTraining, type Makros } from '../domain/bedarf'
 import type { ErnaehrungDaten } from '../domain/ernaehrung'
 import { ALLERGEN_IDS, ALLERGENE, ERNAEHRUNGSFORMEN, FORM_NAME, ganzzahl } from '../domain/naehrwerte'
-import { KalorienKarte, Zielverlauf } from '../ui/kalorien'
+import { KalorienTeil } from '../ui/kalorien'
 import { Chip, cx, eingabeStil, Feld, gehe, Karte, Knopf, Laedt, melde, Segment, Seite, Sheet, tue, ZahlFeld } from '../ui/kit'
 import { QuellenLinks } from '../ui/uebung'
 
@@ -99,8 +99,7 @@ export function ErnaehrungZiele() {
       {bedarf.hinweise.map((h) => <Karte key={h} ton="bernstein"><p>{h}</p></Karte>)}
       <Knopf onClick={() => gehe('ernaehrung')}>Zur Tagesübersicht</Knopf>
       <div className="grid grid-cols-2 gap-3"><Knopf art="neben" className="!px-3" onClick={() => setOffen(true)}>Ziele anpassen</Knopf><Knopf art="neben" className="!px-3" onClick={() => gehe('ernaehrung-angaben')}>Angaben ändern</Knopf></div>
-      <KalorienKarte />
-      <Zielverlauf />
+      <KalorienTeil />
       <h2 className="mt-2 text-2xl font-bold">So wird gerechnet</h2>
       {eigen && <p className="-mt-2 text-grau">Das wäre der berechnete Vorschlag. Es gelten deine eigenen Ziele.</p>}
       {bedarf.schritte.map((s) => <Karte key={s.titel}><p className="flex justify-between gap-3 text-lg font-semibold"><span>{s.titel}</span><span className="whitespace-nowrap">{s.wert}</span></p><p className="mt-1 text-[0.95rem] text-grau">{s.text}</p>{s.quellen && <QuellenLinks ids={s.quellen} />}</Karte>)}

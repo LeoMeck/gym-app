@@ -9,6 +9,8 @@ export const cx = (...x: (string | false | null | undefined)[]) => x.filter(Bool
 // ---------- Navigation über den Hash, damit Zurück-Geste und GitHub Pages funktionieren ----------
 const abo = (f: () => void) => { addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }
 export const useRoute = () => useSyncExternalStore(abo, () => location.hash.replace(/^#\/?/, '') || 'dashboard')
+/** Wechselt einen Teil derselben Seite: ohne neuen Verlaufseintrag und ohne nach oben zu springen */
+export const wechsle = (r: string) => location.replace(`#/${r}`)
 export const gehe = (r: string, ersetzen = false) => { if (ersetzen) location.replace(`#/${r}`); else location.hash = `/${r}`; nachOben() }
 
 // ---------- Meldungen ----------

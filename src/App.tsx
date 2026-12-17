@@ -49,8 +49,12 @@ function FehlerSeite({ titel, text }: { titel: string; text: string }) {
     </div>
   )
 }
-class Grenze extends Component<{ children: ReactNode; ganz?: boolean }, { fehler: boolean }> {
+/** Die Teile von „Fortschritt“ gehören zu einer Seite: Kopf, Auswahl und Scrollstand bleiben beim Wechsel stehen. */
+const seiteVon = (route: string) => (route.split('/')[0] === 'fortschritt' ? 'fortschritt' : route)
+class Grenze extends Component<{ children: ReactNode; ganz?: boolean; route?: string }, { fehler: boolean }> {
   state = { fehler: false }
+  // Ein Fehler in einem Teil der Seite darf nach dem Wechsel nicht stehen bleiben
+  componentDidUpdate(vorher: { route?: string }) { if (this.state.fehler && vorher.route !== this.props.route) this.setState({ fehler: false }) }
   static getDerivedStateFromError() { return { fehler: true } }
   componentDidCatch(e: unknown) { console.error(e) }
   render() {
@@ -134,7 +138,7 @@ function Haupt() {
   const [a, b] = route.split('/')
   const bereich = BEREICHE.find((x) => x.id === a || x.unter.includes(a))
   return <>
-    <Grenze key={route}><main><Inhalt route={route} /></main></Grenze>
+    <Grenze key={seiteVon(route)} route={route}><main><Inhalt route={route} /></main></Grenze>
     {bereich && !(a === 'profil' && b) && !(a.startsWith('ernaehrung') && ohneErnaehrung !== false) && (
       <nav aria-label="Hauptnavigation" className="fixed inset-x-0 bottom-0 z-10 border-t border-rand bg-grund/95 pb-[var(--unten)] backdrop-blur">
         <div className="mx-auto flex max-w-xl">{BEREICHE.map(({ id, name, icon: I }) => { const an = bereich.id === id; return <button key={id} aria-current={an ? 'page' : undefined} onClick={() => gehe(id)} className={cx('flex min-h-16 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[min(0.85rem,3.5vw)]', an ? 'font-semibold text-akzent' : 'text-grau')}><I size={24} strokeWidth={an ? 2.3 : 1.8} aria-hidden />{name}</button> })}</div>
@@ -160,7 +164,7 @@ export default function App() {
   return (
     <Grenze ganz>
       <Meldungen />
-      <Rahmen route={route}>
+      <Rahmen route={seiteVon(route)}>
       {stand === 'bereit' && <><Farben /><ZielWaechter /><BerichtWaechter /><Update /><Haupt /></>}
       {stand === 'laedt' && <Laedt />}
       {stand === 'neuer' && <FehlerSeite titel="App ist veraltet" text="Deine Daten stammen aus einer neueren Version der App. Lade die App neu, damit sie sich aktualisiert. Deine Daten wurden nicht verändert." />}

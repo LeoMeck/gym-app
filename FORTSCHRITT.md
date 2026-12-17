@@ -49,7 +49,7 @@ Rückmeldungen vom iPhone umsetzen. v4 erst auf Ansage.
 ## Stand
 - Online: https://leomeck.github.io/gym-app/ (Repository https://github.com/LeoMeck/gym-app, öffentlich, von Leo freigegeben).
 - 226 Tests und der automatische Durchlauf sind grün.
-- Zuletzt veröffentlicht (17.12.2026): v3 mit Fortschritt, Wochenbericht, Kalorienanpassung, Rezepten und Mahlzeitenplan.
+- Zuletzt veröffentlicht (17.12.2026): v3, danach sauberer Wechsel zwischen Körper, Training und Ernährung im Tab Fortschritt (Kopf bleibt stehen, Daten aller drei Teile liegen bereit).
 - Schlägt auf GitHub nur der Schritt „deploy-pages“ fehl, war es am 16.12.2026 eine Störung dort. Ein neuer Push hat geholfen. Bei v2 trat dasselbe zweimal auf („No artifacts named github-pages“, obwohl das Paket da war). Der Ablauf versucht es deshalb jetzt bis zu dreimal mit Wartezeit.
 
 ## Fehlt noch / Einschränkungen

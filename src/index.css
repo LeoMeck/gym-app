@@ -111,6 +111,8 @@ body { overflow: clip; }
 @keyframes auf { from { opacity: 0; transform: translateY(8px); } }
 @keyframes hoch { from { transform: translateY(100%); } }
 .auf { animation: auf 0.22s ease-out; }
+@keyframes blende { from { opacity: 0; } }
+.blende { animation: blende 0.16s ease-out; }
 .hoch { animation: hoch 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 /* Außerhalb der Ebenen, damit es die Tailwind-Klassen schlägt */

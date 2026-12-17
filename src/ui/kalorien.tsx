@@ -9,8 +9,15 @@ import { makroText } from './ernaehrung'
 import { IconKreis, Karte, Knopf, melde, tue } from './kit'
 import { QuellenLinks } from './uebung'
 
-export function KalorienKarte() {
-  const d = useLiveQuery(() => ladeAnpassung())
+export const ladeKalorien = async () => ({ anpassung: await ladeAnpassung(), ziele: await ladeZielverlauf(), antworten: await ladeEmpfehlungen() })
+export type KalorienDaten = Awaited<ReturnType<typeof ladeKalorien>>
+/** Für Seiten, die die Daten nicht selbst laden */
+export function KalorienTeil() {
+  const d = useLiveQuery(ladeKalorien)
+  return d ? <><KalorienKarte d={d.anpassung} /><Zielverlauf d={d} /></> : null
+}
+
+export function KalorienKarte({ d }: { d: KalorienDaten['anpassung'] }) {
   const [offen, setOffen] = useState(false)
   if (!d) return null
   const { pruefung: p, ziele } = d, n = p.nachher
@@ -27,10 +34,9 @@ export function KalorienKarte() {
   )
 }
 
-export function Zielverlauf() {
-  const d = useLiveQuery(async () => ({ ziele: await ladeZielverlauf(), antworten: await ladeEmpfehlungen() }))
+export function Zielverlauf({ d }: { d: Pick<KalorienDaten, 'ziele' | 'antworten'> }) {
   const [mehr, setMehr] = useState(false)
-  if (!d || (d.ziele.length < 2 && !d.antworten.length)) return null
+  if (d.ziele.length < 2 && !d.antworten.length) return null
   return (
     <Karte>
       <h2 className="text-lg font-semibold">Deine Ziele im Verlauf</h2>
