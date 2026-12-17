@@ -1,5 +1,5 @@
 // Bearbeitungsansicht des Dashboards: Karten per × entfernen, am Griff oder nach kurzem Halten verschieben.
-import { GripVertical, Plus, X } from 'lucide-react'
+import { ArrowUpDown, Plus, X } from 'lucide-react'
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { umsortiert, WIDGET_NAME, WIDGETS, zielplatz, type Widget } from '../domain/widgets'
 import { cx, Karte, Knopf } from './kit'
@@ -73,13 +73,13 @@ export function WidgetEditor({ liste, onChange, inhalt, onFertig }: { liste: Wid
   }
   const fehlend = WIDGETS.filter((w) => !liste.includes(w))
   return <>
-    <p className="text-grau">Zum Verschieben am Griff ziehen oder die Karte kurz halten.</p>
+    <p className="text-grau">Zum Verschieben an den Pfeilen ziehen oder die Karte kurz halten.</p>
     <div ref={huelle} className="relative flex flex-col" style={{ gap: ABSTAND }}>
       {liste.map((w, i) => (
         <div key={w} data-widget={w} onContextMenu={(c) => c.preventDefault()} style={{ transform: zug ? `translateY(${schub(i)}px)` : undefined }}
           className={cx('relative flex select-none items-stretch [-webkit-touch-callout:none]', zug && (i === zug.von ? 'z-10 opacity-90' : 'transition-transform duration-150'))}>
           <div className="min-w-0 flex-1" onPointerDown={druecke(i)}><div inert className={cx('pointer-events-none rounded-[1.375rem]', zug?.von === i && 'shadow-2xl ring-2 ring-akzent')}>{inhalt(w)}</div></div>
-          <button aria-label={`${WIDGET_NAME[w]} verschieben`} onPointerDown={(p) => { if (!p.button) starte(i, p.clientY) }} onKeyDown={taste(i)} className="-mr-3 grid w-11 shrink-0 touch-none place-items-center text-grau"><GripVertical size={24} aria-hidden /></button>
+          <button aria-label={`${WIDGET_NAME[w]} verschieben`} onPointerDown={(p) => { if (!p.button) starte(i, p.clientY) }} onKeyDown={taste(i)} className="-mr-3 grid w-11 shrink-0 touch-none place-items-center text-grau"><ArrowUpDown size={24} aria-hidden /></button>
           <button aria-label={`${WIDGET_NAME[w]} entfernen`} onClick={() => onChange(liste.filter((y) => y !== w))} className="absolute -left-4 -top-4 grid size-11 place-items-center"><span className="grid size-7 place-items-center rounded-full bg-[#c9252d] text-white shadow-lg"><X size={17} strokeWidth={3} aria-hidden /></span></button>
         </div>
       ))}

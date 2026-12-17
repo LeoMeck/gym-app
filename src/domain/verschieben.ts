@@ -1,15 +1,13 @@
 /**
- * Verschiebt eine Übung innerhalb eines Tages oder in einen anderen. Das Original bleibt unverändert.
- * null, wenn sich nichts ändert oder es nicht geht: Ein Tag darf nicht leer werden und keine Übung doppelt enthalten.
+ * Verschiebt eine Übung innerhalb ihres Tages (Wunsch von Leo: nicht in andere Tage). Das Original bleibt unverändert.
+ * null, wenn sich nichts ändert. Plätze außerhalb des Tages landen am Anfang oder Ende.
  */
-export function verschiebe<U extends { uebungId: string }, T extends { uebungen: U[] }>(tage: T[], [vt, vu]: [number, number], [nt, nu]: [number, number]): T[] | null {
-  const x = tage[vt]?.uebungen[vu]
-  if (!x || !tage[nt]) return null
-  if (vt !== nt && (tage[vt].uebungen.length === 1 || tage[nt].uebungen.some((y) => y.uebungId === x.uebungId))) return null
-  const neu = tage.map((t) => ({ ...t, uebungen: [...t.uebungen] }))
-  neu[vt].uebungen.splice(vu, 1)
-  const ziel = Math.max(0, Math.min(nu, neu[nt].uebungen.length))
-  if (vt === nt && ziel === vu) return null
-  neu[nt].uebungen.splice(ziel, 0, x)
-  return neu
+export function verschiebe<U, T extends { uebungen: U[] }>(tage: T[], tag: number, von: number, nach: number): T[] | null {
+  const alt = tage[tag]?.uebungen
+  if (!alt || von < 0 || von >= alt.length) return null
+  const ziel = Math.max(0, Math.min(nach, alt.length - 1))
+  if (ziel === von) return null
+  const uebungen = [...alt]
+  uebungen.splice(ziel, 0, ...uebungen.splice(von, 1))
+  return tage.map((t, i) => (i === tag ? { ...t, uebungen } : t))
 }

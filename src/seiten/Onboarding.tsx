@@ -1,4 +1,4 @@
-import { Dumbbell, Upload } from 'lucide-react'
+import { Dumbbell, Download } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { db, setzeMeta } from '../db/db'
 import { speichereProfil } from '../db/repo'
@@ -22,7 +22,7 @@ export default function Onboarding() {
       <h1 className="text-4xl font-bold">Dein Trainingsplan, Satz für Satz.</h1>
       <p className="mb-4 text-lg text-grau">Alles bleibt auf diesem Gerät. Kein Konto, keine Cloud.</p>
       <Knopf onClick={() => setStand({ schritt: 0, entwurf: LEER })}>Neu starten</Knopf>
-      <Knopf art="neben" icon={Upload} onClick={() => setImportieren(true)}>Backup importieren</Knopf>
+      <Knopf art="neben" icon={Download} onClick={() => setImportieren(true)}>Backup importieren</Knopf>
       {importieren && <ImportDialog onClose={() => setImportieren(false)} />}
     </div>
   )

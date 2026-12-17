@@ -1,6 +1,6 @@
 // Trainingstage eines Plans bearbeiten: antippen zum Ändern, lange drücken oder Griff ziehen zum Verschieben.
 // Wird vor der Übernahme eines Vorschlags (PlanWahl) und für den laufenden Plan (PlanBearbeiten) genutzt.
-import { GripVertical, Info, Plus, Replace, Trash2 } from 'lucide-react'
+import { ArrowUpDown, Info, Plus, Replace, Trash2 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { UEBUNG } from '../data/uebungen'
 import { tagMinuten, vorgabeFuer, type EntwurfTag, type EntwurfUebung, type PlanEingabe } from '../domain/planer'
@@ -54,14 +54,13 @@ export function PlanEditor({ tage, onChange, e }: { tage: EntwurfTag[]; onChange
     const h = huelle.current, z = live.current
     if (!h || !z) return
     const oben = h.getBoundingClientRect().top
-    if (schwebt.current) schwebt.current.style.top = `${finger.current.y - oben - finger.current.versatz}px`
     const y = finger.current.y - oben
-    const karten = [...h.querySelectorAll<HTMLElement>('[data-tag]')]
-    let t = karten.findIndex((k) => y < k.offsetTop + k.offsetHeight)
-    if (t < 0) t = karten.length - 1
-    const u = [...karten[t].querySelectorAll<HTMLElement>('[data-zeile]')].filter((x, i) => !(t === z.t && i === z.u) && x.offsetTop + x.offsetHeight / 2 < y).length
-    const neu = verschiebe(z.tage, [z.t, z.u], [t, u])
-    if (neu) zeige({ t, u, tage: neu })
+    // Nur die Zeilen des eigenen Tages zählen, die Übung bleibt auch sichtbar in ihrem Tag
+    const zeilen = [...h.querySelectorAll<HTMLElement>('[data-tag]')[z.t].querySelectorAll<HTMLElement>('[data-zeile]')]
+    if (schwebt.current) schwebt.current.style.top = `${Math.max(zeilen[0].offsetTop, Math.min(y - finger.current.versatz, zeilen[zeilen.length - 1].offsetTop))}px`
+    const u = zeilen.filter((x, i) => i !== z.u && x.offsetTop + x.offsetHeight / 2 < y).length
+    const neu = verschiebe(z.tage, z.t, z.u, u)
+    if (neu) zeige({ t: z.t, u, tage: neu })
   }
 
   const starte = (t: number, u: number, y: number, zeile: HTMLElement) => {
@@ -109,7 +108,7 @@ export function PlanEditor({ tage, onChange, e }: { tage: EntwurfTag[]; onChange
     const r = x.key === 'ArrowUp' ? -1 : x.key === 'ArrowDown' ? 1 : 0
     if (!r) return
     x.preventDefault()
-    const neu = verschiebe(tage, [t, u], [t, u + r])
+    const neu = verschiebe(tage, t, u, u + r)
     if (neu) onChange(neu)
   }
 
@@ -118,7 +117,7 @@ export function PlanEditor({ tage, onChange, e }: { tage: EntwurfTag[]; onChange
   const inhalt = (x: EntwurfUebung) => <><span>{UEBUNG[x.uebungId].name}</span><span className="shrink-0 text-[0.95rem] text-grau">{x.saetze} × {bereich(x, UEBUNG[x.uebungId].zeit)}</span></>
   return (
     <div ref={huelle} className="relative flex flex-col gap-4">
-      <p className="-mb-1 text-[0.95rem] text-grau">Antippen zum Ändern oder Tauschen. Zum Verschieben lange drücken und ziehen, auch in einen anderen Tag.</p>
+      <p className="-mb-1 text-[0.95rem] text-grau">Antippen zum Ändern oder Tauschen. Zum Verschieben lange drücken und ziehen.</p>
       {zeilen.map((t, ti) => (
         <div key={ti} data-tag>
           <Karte>
@@ -126,7 +125,7 @@ export function PlanEditor({ tage, onChange, e }: { tage: EntwurfTag[]; onChange
             {t.uebungen.map((x, ui) => (
               <div key={x.uebungId} data-zeile={`${ti}-${x.uebungId}`} className={cx('flex items-center border-t border-rand [-webkit-touch-callout:none]', zug && zug.t === ti && zug.u === ui && 'opacity-25')}>
                 <button className="flex min-h-13 min-w-0 flex-1 items-center justify-between gap-3 py-2 text-left" onPointerDown={druecke(ti, ui)} onContextMenu={(c) => c.preventDefault()} onClick={() => { if (!klickSperre.current) setEdit([ti, ui]) }}>{inhalt(x)}</button>
-                <button aria-label={`${UEBUNG[x.uebungId].name} verschieben`} className="-mr-3 grid h-13 w-11 shrink-0 touch-none place-items-center text-grau" onPointerDown={(p) => { if (!p.button) starte(ti, ui, p.clientY, p.currentTarget.closest<HTMLElement>('[data-zeile]')!) }} onKeyDown={taste(ti, ui)}><GripVertical size={20} aria-hidden /></button>
+                <button aria-label={`${UEBUNG[x.uebungId].name} verschieben`} className="-mr-3 grid h-13 w-11 shrink-0 touch-none place-items-center text-grau" onPointerDown={(p) => { if (!p.button) starte(ti, ui, p.clientY, p.currentTarget.closest<HTMLElement>('[data-zeile]')!) }} onKeyDown={taste(ti, ui)}><ArrowUpDown size={20} aria-hidden /></button>
               </div>
             ))}
             <Knopf klein art="text" icon={Plus} className="mt-1 !px-0" onClick={() => setWahl({ t: ti, u: null })}>Übung hinzufügen</Knopf>

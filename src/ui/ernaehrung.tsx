@@ -10,7 +10,7 @@ function Balken({ name, ist, ziel, farbe }: { name: string; ist: number; ziel: n
     <div data-ton={farbe} className="min-w-0 flex-1">
       <p className="truncate text-[0.9rem] text-grau">{name}</p>
       <p className="whitespace-nowrap font-semibold tabular-nums">{ganzzahl(ist)}<span className="text-[0.85rem] font-normal text-grau"> / {ganzzahl(ziel)} g</span></p>
-      <div role="progressbar" aria-label={name} aria-valuemin={0} aria-valuemax={ziel} aria-valuenow={Math.round(ist)} className="mt-1.5 h-2 overflow-hidden rounded-full bg-karte2"><div className="h-full rounded-full bg-akzent transition-[width] duration-500" style={{ width: `${anteil * 100}%` }} /></div>
+      <div role="progressbar" aria-label={name} aria-valuemin={0} aria-valuemax={ziel} aria-valuenow={Math.round(ist)} className="mt-1.5 h-2 overflow-hidden rounded-full bg-leer"><div className="h-full rounded-full bg-akzent transition-[width] duration-500" style={{ width: `${anteil * 100}%` }} /></div>
     </div>
   )
 }

@@ -5,6 +5,7 @@
   --color-grund: #16161b;
   --color-karte: #202027;
   --color-karte2: #2c2c35;
+  --color-leer: #40404c; /* leerer Teil der Nährwert-Balken */
   --color-rand: #3b3b46;
   --color-text: #f5f5f8;
   --color-grau: #b2b2bf;
@@ -32,6 +33,7 @@ html[data-thema='hell'] {
   --color-grund: #f3f3f8;
   --color-karte: #ffffff;
   --color-karte2: #e9e9f1;
+  --color-leer: #e9e9f1;
   --color-rand: #d5d5e0;
   --color-text: #14141b;
   --color-grau: #595968;
@@ -52,6 +54,7 @@ html[data-thema='bunt'] {
   --color-grund: #15112b;
   --color-karte: #211b3d;
   --color-karte2: #322a56;
+  --color-leer: #4a4078;
   --color-rand: #453b70;
   --color-text: #f7f5ff;
   --color-grau: #c0b9da;

@@ -100,6 +100,20 @@ try {
     await ziehe(vorher[1], vorher[3], 'finger')
     assert.deepEqual((await namen()).slice(0, 4), [vorher[0], vorher[2], vorher[3], vorher[1]])
     assert.equal(await p.getByRole('dialog').count(), 0, 'Ziehen darf nichts öffnen')
+    // Weit nach unten gezogen bleibt die Übung in ihrem Tag, auf dem letzten Platz
+    const tage = () => p.locator('[data-tag]').evaluateAll((k) => k.map((t) => [...t.querySelectorAll('[data-zeile] button:first-child > span:first-child')].map((s) => s.textContent)))
+    const t0 = await tage()
+    const start = await p.locator('[data-zeile]').first().boundingBox()
+    await p.mouse.move(start.x + start.width - 8, start.y + start.height / 2); await p.mouse.down()
+    const tag2 = await p.locator('[data-tag]').nth(1).boundingBox()
+    for (let i = 1; i <= 8; i++) { await p.mouse.move(start.x + 200, start.y + ((tag2.y + 200 - start.y) * i) / 8); await p.waitForTimeout(16) }
+    await bild('ziehen-grenze')
+    await p.mouse.up(); await p.waitForTimeout(150)
+    const [erste, ...rest] = t0[0]
+    assert.deepEqual(await tage(), [[...rest, erste], ...t0.slice(1)])
+    await p.getByRole('button', { name: `${erste} verschieben` }).first().focus()
+    for (const _ of rest) await p.keyboard.press('ArrowUp')
+    assert.deepEqual(await tage(), t0)
     reihenfolge = await namen()
     await klick('Diesen Plan nehmen')
     await starteTraining()

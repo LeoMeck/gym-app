@@ -27,7 +27,7 @@ export async function teileDatei(text: string, name: string): Promise<boolean> {
 export function ExportKnopf({ art = 'haupt' }: { art?: 'haupt' | 'neben' }) {
   // Der Inhalt liegt schon bereit: iOS erlaubt das Teilen nur direkt nach dem Antippen.
   const text = useLiveQuery(async () => JSON.stringify(await erstelleBackup()), [])
-  return <Knopf art={art} icon={Download} disabled={!text} onClick={() => void tue(async () => { if (await teileDatei(text!, dateiName())) { await merkeExport(); melde('Backup erstellt.') } else melde('Export abgebrochen. Es wurde nichts gesichert.', 'fehler') })}>Daten exportieren</Knopf>
+  return <Knopf art={art} icon={Upload} disabled={!text} onClick={() => void tue(async () => { if (await teileDatei(text!, dateiName())) { await merkeExport(); melde('Backup erstellt.') } else melde('Export abgebrochen. Es wurde nichts gesichert.', 'fehler') })}>Daten exportieren</Knopf>
 }
 
 export function ImportDialog({ onClose }: { onClose: () => void }) {
@@ -51,7 +51,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
         {stand.v.ersetzt > 0 && <p className="text-bernstein">Bestehende Einträge werden ersetzt. Exportiere vorher deinen aktuellen Stand, wenn du ihn behalten willst.</p>}
         <Knopf onClick={() => void tue(async () => { await importiere(stand.b); melde('Backup importiert.'); onClose(); gehe('dashboard', true) })}>Jetzt importieren</Knopf>
       </>}
-      <Knopf art={stand ? 'neben' : 'haupt'} icon={Upload} onClick={() => ref.current?.click()}>{stand ? 'Andere Datei' : 'Datei auswählen'}</Knopf>
+      <Knopf art={stand ? 'neben' : 'haupt'} icon={Download} onClick={() => ref.current?.click()}>{stand ? 'Andere Datei' : 'Datei auswählen'}</Knopf>
     </Sheet>
   )
 }
@@ -63,7 +63,7 @@ export function BackupBereich() {
     <Karte>
       <h2 className="text-xl font-bold">Backup</h2>
       <p className="mb-4 mt-1 text-grau">{s?.letzter ? `Letztes Backup: ${vorTagen(s.letzter)}.` : 'Noch kein Backup erstellt.'} Deine Daten liegen nur auf diesem Gerät. Speichere die Datei am besten in „Dateien“ oder iCloud Drive.</p>
-      <div className="flex flex-col gap-3"><ExportKnopf /><Knopf art="neben" icon={Upload} onClick={() => setImp(true)}>Daten importieren</Knopf></div>
+      <div className="flex flex-col gap-3"><ExportKnopf /><Knopf art="neben" icon={Download} onClick={() => setImp(true)}>Daten importieren</Knopf></div>
       {imp && <ImportDialog onClose={() => setImp(false)} />}
     </Karte>
   )
