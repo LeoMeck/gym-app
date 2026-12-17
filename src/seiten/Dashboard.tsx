@@ -1,10 +1,11 @@
 import { useLiveQuery } from '../db/live'
-import { Apple, LayoutDashboard, CalendarClock, Check, ChevronRight, CircleCheck, Clock, Database, Dumbbell, Layers, Play, Target, TrendingUp, type LucideIcon } from 'lucide-react'
+import { Apple, LayoutDashboard, CalendarClock, Check, ChevronRight, CircleCheck, Clock, Database, Dumbbell, FileText, Flame, Layers, Play, Target, TrendingUp, type LucideIcon } from 'lucide-react'
 import { Fragment, useState, type ReactNode } from 'react'
 import { backupStatus } from '../db/backup'
+import { ladeAnpassung, ladeBerichte } from '../db/bericht'
 import { ladeTag } from '../db/ernaehrung'
 import { aendereEinstellungen, aktiverPlan, fertigeSessions, ladeBlock, ladeEinstellungen, ladeProfil, laufendeSession, naechsterTagIndex, passeDeloadAn, werteAus } from '../db/repo'
-import { ausTag, datumKurz, gruss, montag, naechsterTermin, plusTage, tagAnzeige, tagStr, vorTagen, WOCHENTAGE, wochentag } from '../domain/datum'
+import { ausTag, datumKurz, gruss, montag, naechsterTermin, plusTage, tagAnzeige, tagStr, vorTagen, WOCHENTAGE, wocheText, wochentag } from '../domain/datum'
 import type { BlockInfo } from '../domain/deload'
 import { tagMinuten } from '../domain/planer'
 import { MUSKEL_NAME, ZIEL_NAME, type Plan } from '../domain/types'
@@ -36,9 +37,9 @@ export function DeloadSheet({ plan, block, onClose }: { plan: Plan; block: Block
   )
 }
 
-/** Schmale, dezente Hinweiszeile */
-function Hinweis({ icon: I, titel, text, onClick }: { icon: LucideIcon; titel: string; text: string; onClick: () => void }) {
-  return <button onClick={onClick} className="flex min-h-12 w-full items-center gap-2.5 rounded-2xl border border-bernstein/30 bg-bernsteinkarte px-4 py-2 text-left"><I size={18} className="shrink-0 text-bernstein" aria-hidden /><span className="min-w-0 flex-1 leading-tight"><span className="font-semibold text-bernstein">{titel}</span> <span className="text-[0.9rem] text-grau">{text}</span></span><ChevronRight size={18} className="shrink-0 text-grau" aria-hidden /></button>
+/** Schmale, dezente Hinweiszeile. gut: eine Neuigkeit, sonst etwas zum Erledigen */
+function Hinweis({ icon: I, titel, text, gut, onClick }: { icon: LucideIcon; titel: string; text: string; gut?: boolean; onClick: () => void }) {
+  return <button onClick={onClick} className={cx('flex min-h-12 w-full items-center gap-2.5 rounded-2xl border px-4 py-2 text-left', gut ? 'border-akzent/40 bg-akzentkarte' : 'border-bernstein/30 bg-bernsteinkarte')}><I size={18} className={cx('shrink-0', gut ? 'text-akzent' : 'text-bernstein')} aria-hidden /><span className="min-w-0 flex-1 leading-tight"><span className={cx('font-semibold', gut ? 'text-akzent' : 'text-bernstein')}>{titel}</span> <span className="text-[0.9rem] text-grau">{text}</span></span><ChevronRight size={18} className="shrink-0 text-grau" aria-hidden /></button>
 }
 
 export default function Dashboard() {
@@ -51,6 +52,7 @@ export default function Dashboard() {
       letztes: fertig[0] ? await werteAus(fertig[0].id) : null,
     }
   })
+  const neu = useLiveQuery(async () => { const b = (await ladeBerichte())[0], a = await ladeAnpassung(); return { bericht: b && !b.gelesen ? b.montag : null, kalorien: a?.pruefung.nachher ? a.pruefung.titel : null } })
   const [starte, startFrage] = useTrainingStart(d?.fertig ?? [])
   const [deload, setDeload] = useState(false)
   const [backup, setBackup] = useState(false)
@@ -113,6 +115,8 @@ export default function Dashboard() {
         {laufend && !d.sichtbar.includes('training') && mitTon('training')}
         {d.sichtbar.map((w) => <Fragment key={w}>{mitTon(w)}</Fragment>)}
         {block && (block.phase === 'deload' || block.wochenBisDeload === 1) && <Hinweis icon={CalendarClock} titel={block.phase === 'deload' ? 'Deload-Woche' : 'Deload steht an'} text={block.phase === 'deload' ? 'Diese Woche leichter trainieren.' : `Ab Montag, ${tagAnzeige(block.deloadMontag)}`} onClick={() => setDeload(true)} />}
+        {neu?.bericht && <Hinweis gut icon={FileText} titel="Wochenbericht" text={wocheText(neu.bericht)} onClick={() => gehe(`bericht/${neu.bericht}`)} />}
+        {neu?.kalorien && <Hinweis gut icon={Flame} titel="Kalorien anpassen?" text={neu.kalorien} onClick={() => gehe('fortschritt/ernaehrung')} />}
         {d.backup.faellig && <Hinweis icon={Database} titel="Backup fällig" text={d.backup.letzter ? `zuletzt ${vorTagen(d.backup.letzter)}` : 'noch nie gesichert'} onClick={() => setBackup(true)} />}
         <Knopf klein art="text" icon={LayoutDashboard} onClick={() => { setEntwurf(d.sichtbar) }}>Dashboard bearbeiten</Knopf>
         </>}

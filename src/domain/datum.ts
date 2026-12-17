@@ -8,6 +8,8 @@ export const tageZwischen = (von: Date, bis: Date): number => Math.round((ausTag
 export const datumKurz = (iso: string): string => new Date(iso).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' })
 export const datumLang = (iso: string): string => new Date(iso).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 export const tagAnzeige = (s: string): string => ausTag(s).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })
+/** Woche ab Montag, z. B. „7. bis 13. Dezember“ */
+export const wocheText = (mo: string): string => { const so = plusTage(mo, 6); return mo.slice(0, 7) === so.slice(0, 7) ? `${ausTag(mo).getDate()}. bis ${tagAnzeige(so)}` : `${tagAnzeige(mo)} bis ${tagAnzeige(so)}` }
 export const vorTagen = (iso: string, jetzt = new Date()): string => {
   const n = tageZwischen(new Date(iso), jetzt)
   return n <= 0 ? 'heute' : n === 1 ? 'gestern' : `vor ${n} Tagen`

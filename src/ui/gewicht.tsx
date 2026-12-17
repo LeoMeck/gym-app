@@ -78,7 +78,7 @@ export function FortschrittKarte({ zeigeLeer }: { zeigeLeer: boolean }) {
   const woche = wochenWerte(ts, heute, heute)[0]
   const vol = `Diese Woche ${ganzzahl(woche.volumen)} kg bewegt`
   const diff = p.length > 1 ? p.at(-1)!.e1rm! - p[0].e1rm! : null
-  return <ZeilenKarte icon={TrendingUp} ober={p.length ? `${UEBUNG[id!].name}, geschätztes Maximum` : 'Trainingsfortschritt'} onClick={() => gehe('fortschritt/training')}
-    titel={p.length ? `${kgText(p.at(-1)!.e1rm!)} kg` : vol}
+  return <ZeilenKarte icon={TrendingUp} ober={p.length ? `${ts.flatMap((t) => t.uebungen).findLast((u) => u.uebungId === id)!.name}` : 'Trainingsfortschritt'} onClick={() => gehe('fortschritt/training')}
+    titel={p.length ? `${kgText(p.at(-1)!.e1rm!)} kg geschätztes 1RM` : vol}
     text={p.length ? <>{diff !== null && <span className={diff > 0 ? 'block text-gruen' : 'block'}>{diffText(diff)} kg seit {tagAnzeige(p[0].tag)}</span>}{vol}</> : `${woche.trainings} ${woche.trainings === 1 ? 'Training' : 'Trainings'} diese Woche`} />
 }

@@ -107,12 +107,12 @@ describe('Wochenberichte speichern', () => {
   it('nimmt beendete Trainings auf', async () => {
     const mo = plusTage(montag(new Date()), -7)
     const b = { createdAt: 'a', updatedAt: 'a' }
-    await db.sessions.put({ ...b, id: 's', status: 'fertig', startedAt: `${mo}T10:00:00.000Z`, endedAt: `${mo}T11:10:00.000Z`, tagName: 'A', deload: false, pausen: [], pausiertMs: 0 } as never)
+    await db.sessions.put({ ...b, id: 's', status: 'fertig', startedAt: `${mo}T10:00:00.000Z`, finishedAt: `${mo}T11:10:00.000Z`, tagName: 'A', deload: false, pausen: [], pausiertMs: 0 } as never)
     await db.session_exercises.put({ ...b, id: 'u', sessionId: 's', reihenfolge: 0, uebungId: 'bank', name: 'Bankdrücken', zeit: false } as never)
     for (const [i, fertig] of [true, true, false].entries()) await db.session_sets.put({ ...b, id: `x${i}`, sessionId: 's', sessionUebungId: 'u', reihenfolge: i, gewicht: 60, wdh: 10, rir: null, fertig } as never)
     expect((await fs.ladeTrainingsdaten())[0].uebungen[0].saetze).toHaveLength(2)
     await ber.erstelleFaelligeBerichte()
-    expect((await ber.ladeBericht(mo))!.zahlen).toMatchObject({ trainings: 1, volumen: 1200 })
+    expect((await ber.ladeBericht(mo))!.zahlen).toMatchObject({ trainings: 1, volumen: 1200, minuten: 70 })
   })
 })
 

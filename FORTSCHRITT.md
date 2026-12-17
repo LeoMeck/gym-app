@@ -5,9 +5,9 @@
 ## v3: Stand der Schritte
 - [x] Recherche (`docs/recherche-v3.md`), Tabellen, Migration auf Version 5, Backup, Berechnungen
 - [x] Gewicht erfassen, Dashboard-Karten „Körpergewicht“ und „Trainingsfortschritt“
-- [ ] Tab Fortschritt mit Diagrammen
-- [ ] Wochenbericht
-- [ ] Kalorienanpassung
+- [x] Tab Fortschritt mit Diagrammen
+- [x] Wochenbericht
+- [x] Kalorienanpassung
 - [ ] Rezepte und Mahlzeitenplanung
 - [ ] Browser-Durchlauf erweitern, Testliste fürs iPhone
 

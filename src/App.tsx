@@ -1,7 +1,8 @@
 import { useLiveQuery } from './db/live'
-import { Apple, Dumbbell, House, RefreshCw, UserRound } from 'lucide-react'
-import { Component, useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
+import { Apple, ChartLine, Dumbbell, House, RefreshCw, UserRound } from 'lucide-react'
+import { Component, lazy, Suspense, useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
+import { erstelleFaelligeBerichte } from './db/bericht'
 import { db, NeuereDatenError, oeffneDb, rohKopie, schreibeKatalog } from './db/db'
 import { aktualisiereHeute, ladeZiele } from './db/ernaehrung'
 import { ladeEinstellungen } from './db/repo'
@@ -10,6 +11,7 @@ import { setzeFarben } from './ui/farben'
 import { Rahmen } from './ui/rahmen'
 import { cx, gehe, Karte, Knopf, Laedt, melde, Meldungen, tue, useRoute } from './ui/kit'
 import { dateiName, teileDatei } from './seiten/Backup'
+import { Bericht, Berichte } from './seiten/Berichte'
 import Dashboard from './seiten/Dashboard'
 import Ernaehrung from './seiten/Ernaehrung'
 import { ErnaehrungAngaben, ErnaehrungZiele } from './seiten/ErnaehrungAngaben'
@@ -20,11 +22,15 @@ import PlanWahl from './seiten/PlanWahl'
 import Profil, { Datenschutz, EinstellungenSeite, ProfilAbschnitt, QuellenSeite } from './seiten/Profil'
 import Training, { TrainingDetail } from './seiten/Training'
 
+/** Eigene Datei, weil nur diese Seite die Diagramme braucht. Der Service Worker speichert sie trotzdem für offline. */
+const Fortschritt = lazy(() => import('./seiten/Fortschritt'))
+
 /** Hauptbereiche. Spätere Stufen ergänzen hier ihren Eintrag. */
 const BEREICHE = [
   { id: 'dashboard', name: 'Dashboard', icon: House, ton: 'lila', unter: [] as string[] },
   { id: 'training', name: 'Training', icon: Dumbbell, ton: 'orange', unter: ['verlauf'] },
   { id: 'ernaehrung', name: 'Ernährung', icon: Apple, ton: 'gruen', unter: ['ernaehrung-ziele'] },
+  { id: 'fortschritt', name: 'Fortschritt', icon: ChartLine, ton: 'pink', unter: ['berichte', 'bericht'] },
   { id: 'profil', name: 'Profil', icon: UserRound, ton: 'blau', unter: ['einstellungen', 'quellen', 'datenschutz'] },
 ]
 
@@ -65,6 +71,9 @@ function Inhalt({ route }: { route: string }) {
     case 'ernaehrung': return <Ernaehrung />
     case 'ernaehrung-ziele': return <ErnaehrungZiele />
     case 'ernaehrung-angaben': return <ErnaehrungAngaben />
+    case 'fortschritt': return <Suspense fallback={<Laedt />}><Fortschritt teil={b} /></Suspense>
+    case 'berichte': return <Berichte />
+    case 'bericht': return <Bericht montag={b ?? ''} />
     case 'profil': return b ? <ProfilAbschnitt key={b} id={b} /> : <Profil />
     case 'einstellungen': return <EinstellungenSeite />
     case 'quellen': return <QuellenSeite />
@@ -100,6 +109,17 @@ function ZielWaechter() {
   return null
 }
 
+/** Erstellt fehlende Wochenberichte beim Start und bei jeder Rückkehr in die App. */
+function BerichtWaechter() {
+  useEffect(() => {
+    const f = () => { if (document.visibilityState === 'visible') void erstelleFaelligeBerichte().catch(console.error) }
+    f()
+    document.addEventListener('visibilitychange', f)
+    return () => document.removeEventListener('visibilitychange', f)
+  }, [])
+  return null
+}
+
 function Haupt() {
   const route = useRoute()
   const ohneErnaehrung = useLiveQuery(async () => (await db.nutrition_goals.count()) === 0)
@@ -112,7 +132,7 @@ function Haupt() {
     <Grenze key={route}><main><Inhalt route={route} /></main></Grenze>
     {bereich && !(a === 'profil' && b) && !(bereich.id === 'ernaehrung' && ohneErnaehrung !== false) && (
       <nav aria-label="Hauptnavigation" className="fixed inset-x-0 bottom-0 z-10 border-t border-rand bg-grund/95 pb-[var(--unten)] backdrop-blur">
-        <div className="mx-auto flex max-w-xl">{BEREICHE.map(({ id, name, icon: I }) => { const an = bereich.id === id; return <button key={id} aria-current={an ? 'page' : undefined} onClick={() => gehe(id)} className={cx('flex min-h-16 flex-1 flex-col items-center justify-center gap-0.5 text-[0.85rem]', an ? 'font-semibold text-akzent' : 'text-grau')}><I size={24} strokeWidth={an ? 2.3 : 1.8} aria-hidden />{name}</button> })}</div>
+        <div className="mx-auto flex max-w-xl">{BEREICHE.map(({ id, name, icon: I }) => { const an = bereich.id === id; return <button key={id} aria-current={an ? 'page' : undefined} onClick={() => gehe(id)} className={cx('flex min-h-16 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[min(0.85rem,3.5vw)]', an ? 'font-semibold text-akzent' : 'text-grau')}><I size={24} strokeWidth={an ? 2.3 : 1.8} aria-hidden />{name}</button> })}</div>
       </nav>
     )}
   </>
@@ -136,7 +156,7 @@ export default function App() {
     <Grenze ganz>
       <Meldungen />
       <Rahmen route={route}>
-      {stand === 'bereit' && <><Farben /><ZielWaechter /><Update /><Haupt /></>}
+      {stand === 'bereit' && <><Farben /><ZielWaechter /><BerichtWaechter /><Update /><Haupt /></>}
       {stand === 'laedt' && <Laedt />}
       {stand === 'neuer' && <FehlerSeite titel="App ist veraltet" text="Deine Daten stammen aus einer neueren Version der App. Lade die App neu, damit sie sich aktualisiert. Deine Daten wurden nicht verändert." />}
       {stand === 'fehler' && <FehlerSeite titel="Speicher nicht erreichbar" text="Die App kann deine gespeicherten Daten gerade nicht öffnen. Schließe sie ganz und öffne sie neu. Prüfe auch, ob auf dem Gerät noch Speicher frei ist und ob du nicht im privaten Modus bist. Deine Daten wurden nicht verändert." />}
