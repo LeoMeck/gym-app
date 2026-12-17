@@ -1,6 +1,6 @@
 # Fortschritt
 
-**Aktuelle Stufe:** v2 (Ernährung) ist gebaut und am Rechner getestet (16.12.2026), von Leo zur Veröffentlichung freigegeben und hochgeladen. Auf dem iPhone noch nicht geprüft.
+**Aktuelle Stufe:** v2 (Ernährung) ist abgeschlossen und online. Leo hat den Stand am 17.12.2026 bestätigt. Als Nächstes kommt v3 (Fortschritt). Davon ist noch nichts gebaut.
 
 ## Erledigt
 - Recherche mit Quellen (`docs/recherche-v1.md`, in der App unter Profil › Quellen)
@@ -12,9 +12,10 @@
 - Automatischer Durchlauf im Browser mit iPhone-Größe, inklusive Offline-Training (`npm run e2e`)
 
 ## Nächster Schritt (hier weitermachen)
-1. Prüfen, ob v2 online ist (Tab „Ernährung“). Ein Push auf main veröffentlicht automatisch.
-2. Leo testet mit `docs/testliste-iphone-v2.md`. Befunde beheben, zuerst mit Test.
-3. Danach v2 in `CLAUDE.md` als abgeschlossen markieren. v3 erst, wenn Leo es sagt.
+1. Leo schickt `v3.md`. Datei als `docs/v3.md` ablegen und vollständig lesen.
+2. In `CLAUDE.md` v3 auf „aktuell“ setzen, Tests laufen lassen, kurzen Plan zeigen und auf Leos Bestätigung warten.
+3. Ein Push auf main veröffentlicht automatisch. Leo vorher fragen.
+4. Welche Punkte aus `docs/testliste-iphone-v2.md` Leo einzeln geprüft hat, ist nicht bekannt. Meldet er Befunde, zuerst mit Test beheben.
 
 ## v2 (Vorgaben: `docs/v2.md`)
 - Bedarf: `src/domain/bedarf.ts`. Produktprüfung und Warnungen: `src/domain/naehrwerte.ts`. Speicherung: `src/db/ernaehrung.ts`. Open Food Facts: `src/db/off.ts`. Bildschirme: `src/seiten/Ernaehrung.tsx`, `ErnaehrungAngaben.tsx`.
@@ -34,7 +35,7 @@
 ## Stand
 - Online: https://leomeck.github.io/gym-app/ (Repository https://github.com/LeoMeck/gym-app, öffentlich, von Leo freigegeben).
 - 182 Tests und der automatische Durchlauf sind grün.
-- Zuletzt veröffentlicht: Korrekturen für Leiste, Hochrutschen und Unschärfe auf dem iPhone, Häufigkeit statt Wochensätze, Rückfrage vor einem zweiten Training am selben Tag.
+- Zuletzt veröffentlicht (17.12.2026): Übungen nur im eigenen Tag verschieben, Pfeile als Symbol, Export/Import-Symbole getauscht, leere Nährwert-Balken heller.
 - Schlägt auf GitHub nur der Schritt „deploy-pages“ fehl, war es am 16.12.2026 eine Störung dort. Ein neuer Push hat geholfen. Bei v2 trat dasselbe zweimal auf („No artifacts named github-pages“, obwohl das Paket da war). Der Ablauf versucht es deshalb jetzt bis zu dreimal mit Wartezeit.
 
 ## Fehlt noch / Einschränkungen
