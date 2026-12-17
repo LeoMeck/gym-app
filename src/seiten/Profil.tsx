@@ -6,6 +6,7 @@ import { UEBUNG } from '../data/uebungen'
 import { db } from '../db/db'
 import { ladeZiele } from '../db/ernaehrung'
 import { aendereEinstellungen, aktiverPlan, ladeEinstellungen, ladeProfil, loescheAlles, setzeStufe, speichereProfil } from '../db/repo'
+import { schreibeGrundrezepte } from '../db/rezepte'
 import { ERNAEHRUNGSZIEL_NAME } from '../domain/bedarf'
 import { WOCHENTAGE } from '../domain/datum'
 import { AKZENTE, AKZENT_IDS } from '../domain/farben'
@@ -51,12 +52,12 @@ function AllesLoeschen({ onClose }: { onClose: () => void }) {
   return (
     <Sheet titel={zwei ? 'Letzte Bestätigung' : 'Alle Daten löschen?'} onClose={onClose}>
       {!zwei ? <>
-        <p className="text-grau">Profil, Pläne, Trainings, Rekorde und Ernährung werden von diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen. Erstelle vorher ein Backup.</p>
+        <p className="text-grau">Profil, Pläne, Trainings, Rekorde, Gewicht, Ernährung, eigene Rezepte und Wochenberichte werden von diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen. Erstelle vorher ein Backup.</p>
         <ExportKnopf /><Knopf art="gefahr" onClick={() => setZwei(true)}>Weiter zum Löschen</Knopf>
       </> : <>
         <p className="text-grau">Tippe LÖSCHEN ein, um alles endgültig zu entfernen.</p>
         <input aria-label="LÖSCHEN eintippen" className={eingabeStil} value={t} autoCapitalize="characters" autoCorrect="off" onChange={(e) => setT(e.target.value)} />
-        <Knopf art="gefahr" disabled={t.trim().toUpperCase() !== 'LÖSCHEN'} onClick={() => void tue(async () => { await loescheAlles(); localStorage.clear(); gehe('dashboard', true) })}>Endgültig löschen</Knopf>
+        <Knopf art="gefahr" disabled={t.trim().toUpperCase() !== 'LÖSCHEN'} onClick={() => void tue(async () => { await loescheAlles(); await schreibeGrundrezepte(); localStorage.clear(); gehe('dashboard', true) })}>Endgültig löschen</Knopf>
       </>}
       <Knopf art="neben" onClick={onClose}>Abbrechen</Knopf>
     </Sheet>
@@ -130,6 +131,7 @@ export function QuellenSeite() {
       {QUELLEN.map((q) => <Karte key={q.id}><p className="font-semibold">{q.aussage}</p><p className="mt-2 text-[0.95rem] text-grau">{q.autoren} ({q.jahr}). {q.titel}. {q.journal}.</p><a className="mt-1 inline-flex min-h-11 items-center break-all text-akzent underline underline-offset-2" href={`https://doi.org/${q.doi}`} target="_blank" rel="noreferrer">doi.org/{q.doi}</a></Karte>)}
       <h2 className="mt-2 text-2xl font-bold">Lebensmitteldaten</h2>
       <Karte><p>Die Produktdaten stammen von Open Food Facts, einer freien Datenbank, die Freiwillige pflegen. Sie steht unter der Open Database License (ODbL).</p>{[['openfoodfacts.org', 'https://world.openfoodfacts.org/'], ['Lizenz ODbL 1.0', 'https://opendatacommons.org/licenses/odbl/1-0/']].map(([t, u]) => <a key={u} className="mr-5 inline-flex min-h-11 items-center text-akzent underline underline-offset-2" href={u} target="_blank" rel="noreferrer">{t}</a>)}</Karte>
+      <Karte><p>Die Nährwerte unverpackter Grundzutaten und damit der mitgelieferten Rezepte stammen aus USDA FoodData Central (SR Legacy), einer gemeinfreien Datenbank des US-Landwirtschaftsministeriums. Sie liegen fest in der App.</p><a className="inline-flex min-h-11 items-center text-akzent underline underline-offset-2" href="https://fdc.nal.usda.gov/" target="_blank" rel="noreferrer">fdc.nal.usda.gov</a></Karte>
       <h2 className="mt-2 text-2xl font-bold">Praxisregeln</h2>
       <p className="-mt-2 text-grau">Sinnvolle Werte ohne direkten Studienbeleg.</p>
       {PRAXISREGELN.map((r) => <Karte key={r.titel}><p className="font-semibold">{r.titel}</p><p className="mt-1 text-grau">{r.text}</p></Karte>)}

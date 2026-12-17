@@ -46,7 +46,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
       {!stand && <p className="text-grau">Wähle die Datei „gym-app-backup-….json“. Vor dem Import siehst du, was darin steckt.</p>}
       {fehler && <p role="alert" className="rounded-2xl border border-rot/40 bg-rot/10 p-4 text-rot">{fehler}</p>}
       {stand && <>
-        <Karte><div className="flex flex-col gap-1">{z('Backup vom', datumLang(stand.v.datum))}{z('Trainings', stand.v.trainings)}{z('Sätze', stand.v.saetze)}{z('Pläne', stand.v.plaene)}{z('Tage mit Ernährung', stand.v.essenstage)}{stand.v.letztesTraining && z('Letztes Training', datumLang(stand.v.letztesTraining))}</div></Karte>
+        <Karte><div className="flex flex-col gap-1">{z('Backup vom', datumLang(stand.v.datum))}{z('Trainings', stand.v.trainings)}{z('Sätze', stand.v.saetze)}{z('Pläne', stand.v.plaene)}{z('Tage mit Ernährung', stand.v.essenstage)}{z('Gewichtseinträge', stand.v.wiegetage)}{z('Rezepte', stand.v.rezepte)}{stand.v.letztesTraining && z('Letztes Training', datumLang(stand.v.letztesTraining))}</div></Karte>
         <Karte><div className="flex flex-col gap-1">{z('Neue Einträge', stand.v.neu)}{z('Werden ersetzt (Backup ist neuer)', stand.v.ersetzt)}{z('Bleiben unverändert', stand.v.behalten)}</div></Karte>
         {stand.v.ersetzt > 0 && <p className="text-bernstein">Bestehende Einträge werden ersetzt. Exportiere vorher deinen aktuellen Stand, wenn du ihn behalten willst.</p>}
         <Knopf onClick={() => void tue(async () => { await importiere(stand.b); melde('Backup importiert.'); onClose(); gehe('dashboard', true) })}>Jetzt importieren</Knopf>

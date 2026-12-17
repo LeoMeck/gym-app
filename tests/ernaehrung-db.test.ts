@@ -198,7 +198,7 @@ describe('Backup und Migration mit Ernährung', () => {
       expect((await ern.ladeTag(HEUTE, HEUTE))!.summe.kcal).toBe(260)
     }
   })
-  it.each([1, 2, 3])('Datenbank-Version %i wird ohne Datenverlust erweitert', async (v) => {
+  it.each([1, 2, 3, 4])('Datenbank-Version %i wird ohne Datenverlust erweitert', async (v) => {
     const name = `mig-ernaehrung-${v}`
     await Dexie.delete(name)
     const a = new GymDb(name, MIGRATIONEN.slice(0, v))
@@ -208,8 +208,9 @@ describe('Backup und Migration mit Ernährung', () => {
     a.close()
     const n = new GymDb(name)
     await oeffneDb(n)
+    expect(await n.recipes.count()).toBe(0)
     for (const t of Object.keys(daten)) expect(await n.table(t).toArray()).toEqual(daten[t])
-    expect(await n.custom_meals.count()).toBe(0)
+    expect(await n.custom_meals.count()).toBe(v < 4 ? 0 : 1)
     expect((await letzteSicherung(name))?.version).toBe(v)
     n.close()
   })

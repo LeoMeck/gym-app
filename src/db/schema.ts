@@ -5,6 +5,8 @@ import { GERAET_NAME } from '../data/geraete'
 import { UEBUNG } from '../data/uebungen'
 import { ALLTAGE, BERUFE, ERNAEHRUNGSZIELE } from '../domain/bedarf'
 import { ALLERGEN_IDS, ERNAEHRUNGSFORMEN, MAHLZEITEN } from '../domain/naehrwerte'
+import { BERICHT_TEILE } from '../domain/fortschritt'
+import { KATEGORIEN } from '../domain/rezepte'
 import { WIDGETS } from '../domain/widgets'
 import { MUSKELN, NEBENMUSKELN, REGIONEN, ZIELE } from '../domain/types'
 
@@ -73,6 +75,15 @@ export const zutat = z.object(zutatFelder).refine(werteOk, 'Nährwerte zu hoch')
 export const eigeneMahlzeit = z.object({ name: z.string().trim().min(1).max(100), zutaten: z.array(zutat).min(1).max(50) })
 const nutzung = { favorit: z.boolean(), anzahl: ganz(0, 1000000), zuletztAt: zeit.nullable() }
 
+export const gewichtKg = z.number().min(35).max(300)
+export const koerperfettProzent = z.number().min(3).max(65)
+export const rezeptDaten = z.object({
+  name: z.string().trim().min(1).max(100), kategorien: z.array(z.enum(KATEGORIEN)).max(KATEGORIEN.length), minuten: ganz(1, 1440), portionen: ganz(1, 50), zubereitung: z.array(z.string().trim().min(1).max(1000)).max(50),
+})
+export const portionenZahl = z.number().min(0.5).max(20)
+const satz = z.string().max(2000)
+const nullbar = z.number().nullable()
+
 /** Tabellen, die gesichert werden. Reihenfolge = Schreibreihenfolge. */
 export const TABELLEN = {
   profile: profilDaten.extend(basis),
@@ -106,6 +117,16 @@ export const TABELLEN = {
   meals: z.object({ ...basis, tag, art: z.enum(MAHLZEITEN) }),
   custom_meals: eigeneMahlzeit.extend({ ...basis, ...nutzung }),
   meal_items: z.object({ ...basis, ...zutatFelder, mealId: id, tag, reihenfolge: ganz(0, 1000), gruppe: z.object({ id, name: z.string().min(1).max(100) }).optional() }).refine(werteOk, 'Nährwerte zu hoch'),
+  weight_entries: z.object({ ...basis, tag, kg: gewichtKg }),
+  body_fat_entries: z.object({ ...basis, tag, prozent: koerperfettProzent }),
+  recipes: rezeptDaten.extend({ ...basis, ...nutzung, grundrezept: z.boolean() }),
+  recipe_items: z.object({ ...basis, ...zutatFelder, recipeId: id, reihenfolge: ganz(0, 1000) }).refine(werteOk, 'Nährwerte zu hoch'),
+  meal_plans: z.object({ ...basis, tag, art: z.enum(MAHLZEITEN), recipeId: id, name: z.string().min(1).max(100), portionen: portionenZahl, eingetragenAt: zeit.nullable() }),
+  weekly_reports: z.object({
+    ...basis, montag: tag, gelesen: z.boolean(), zusammenfassung: satz, teile: z.array(z.object({ id: z.enum(BERICHT_TEILE), saetze: z.array(satz).max(30) })).max(BERICHT_TEILE.length),
+    zahlen: z.object({ trainings: ganz(0, 100), trainingsSoll: ganz(0, 50), minuten: z.number().min(0), volumen: z.number().min(0), gewichtSchnitt: nullbar, gewichtDiff: nullbar, wiegetage: ganz(0, 7), kcalSchnitt: nullbar, proteinSchnitt: nullbar, essenstage: ganz(0, 7) }),
+  }),
+  recommendations: z.object({ ...basis, art: z.literal('kalorien'), tag, richtung: z.enum(['mehr', 'weniger']), vorher: eigeneZiele, nachher: eigeneZiele, begruendung: z.array(satz).max(20), quellen: z.array(z.string().max(60)).max(20), status: z.enum(['angenommen', 'abgelehnt']) }),
 } as const
 export type TabellenName = keyof typeof TABELLEN
 export const TABELLEN_NAMEN = Object.keys(TABELLEN) as TabellenName[]

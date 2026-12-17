@@ -2,6 +2,8 @@ import Dexie, { type Table, type Transaction } from 'dexie'
 import { GERAETE } from '../data/geraete'
 import { UEBUNGEN } from '../data/uebungen'
 import type { EigeneMahlzeit, EigenesRow, ErnaehrungRow, Mahlzeit, MahlzeitEintrag, ProduktRow, TagesZiel } from '../domain/ernaehrung'
+import type { BerichtRow, EmpfehlungRow, GewichtRow, KoerperfettRow } from '../domain/fortschritt'
+import type { PlanMahlzeit, RezeptRow, RezeptZutat } from '../domain/rezepte'
 import type {
   Einstellungen, Geraet, Meta, NutzerGeraet, Plan, PlanTag, PlanUebung, Profil, Rekord, Session, SessionSatz, SessionUebung, UebungEinstellung, UebungRow, ZielRow,
 } from '../domain/types'
@@ -11,6 +13,13 @@ export interface Migration { stores: Record<string, string | null>; upgrade?: (t
 
 /** Ergänzt die neuen Felder; alles andere bleibt. Gilt für die Datenbank und für alte Backups. */
 export const profilV2 = (p: Record<string, unknown>): void => { p.wochentage ??= []; p.deload ??= true }
+
+/** Zeigt die neuen Karten aus v3 an. Wer sein Dashboard nie umgebaut hat, bekommt die neue Standardreihenfolge. */
+export const dashboardV3 = (e: Record<string, unknown>): void => {
+  if (!Array.isArray(e.dashboard)) return
+  const alt = e.dashboard as string[]
+  e.dashboard = alt.join() === 'training,ernaehrung,ziel,letztes' ? ['training', 'ernaehrung', 'gewicht', 'fortschritt', 'ziel', 'letztes'] : [...alt, ...['gewicht', 'fortschritt'].filter((w) => !alt.includes(w))]
+}
 
 /** Jede Schema-Version genau ein Eintrag. Bestehende Einträge nie ändern, nur neue anhängen. */
 export const MIGRATIONEN: Migration[] = [
@@ -28,6 +37,11 @@ export const MIGRATIONEN: Migration[] = [
   { stores: { food_products: 'id', custom_foods: 'id', meals: 'id, tag', meal_items: 'id, mealId, tag', daily_nutrition: 'id, tag', nutrition_goals: 'id' } },
   // v2: eigene Mahlzeiten
   { stores: { custom_meals: 'id' } },
+  // v3: Gewicht, Rezepte, Wochenberichte, Vorschläge
+  {
+    stores: { weight_entries: 'id, tag', body_fat_entries: 'id, tag', recipes: 'id', recipe_items: 'id, recipeId', meal_plans: 'id, tag', weekly_reports: 'id', recommendations: 'id' },
+    upgrade: (tx) => tx.table('settings').toCollection().modify(dashboardV3),
+  },
 ]
 export const SCHEMA_VERSION = MIGRATIONEN.length
 
@@ -54,6 +68,13 @@ export class GymDb extends Dexie {
   meal_items!: Table<MahlzeitEintrag, string>
   daily_nutrition!: Table<TagesZiel, string>
   nutrition_goals!: Table<ErnaehrungRow, string>
+  weight_entries!: Table<GewichtRow, string>
+  body_fat_entries!: Table<KoerperfettRow, string>
+  recipes!: Table<RezeptRow, string>
+  recipe_items!: Table<RezeptZutat, string>
+  meal_plans!: Table<PlanMahlzeit, string>
+  weekly_reports!: Table<BerichtRow, string>
+  recommendations!: Table<EmpfehlungRow, string>
 
   constructor(name = DB_NAME, migrationen = MIGRATIONEN) {
     super(name)

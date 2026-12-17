@@ -1,6 +1,15 @@
 # Fortschritt
 
-**Aktuelle Stufe:** v2 (Ernährung) ist abgeschlossen und online. Leo hat den Stand am 17.12.2026 bestätigt. Als Nächstes kommt v3 (Fortschritt). Davon ist noch nichts gebaut.
+**Aktuelle Stufe:** v3 (Fortschritt, Vorgaben in `docs/v3.md`), gestartet am 17.12.2026. **Nicht veröffentlichen, bis Leo es ausdrücklich sagt** (ein Push auf main veröffentlicht automatisch).
+
+## v3: Stand der Schritte
+- [x] Recherche (`docs/recherche-v3.md`), Tabellen, Migration auf Version 5, Backup, Berechnungen
+- [x] Gewicht erfassen, Dashboard-Karten „Körpergewicht“ und „Trainingsfortschritt“
+- [ ] Tab Fortschritt mit Diagrammen
+- [ ] Wochenbericht
+- [ ] Kalorienanpassung
+- [ ] Rezepte und Mahlzeitenplanung
+- [ ] Browser-Durchlauf erweitern, Testliste fürs iPhone
 
 ## Erledigt
 - Recherche mit Quellen (`docs/recherche-v1.md`, in der App unter Profil › Quellen)
@@ -12,10 +21,7 @@
 - Automatischer Durchlauf im Browser mit iPhone-Größe, inklusive Offline-Training (`npm run e2e`)
 
 ## Nächster Schritt (hier weitermachen)
-1. Leo schickt `v3.md`. Datei als `docs/v3.md` ablegen und vollständig lesen.
-2. In `CLAUDE.md` v3 auf „aktuell“ setzen, Tests laufen lassen, kurzen Plan zeigen und auf Leos Bestätigung warten.
-3. Ein Push auf main veröffentlicht automatisch. Leo vorher fragen.
-4. Welche Punkte aus `docs/testliste-iphone-v2.md` Leo einzeln geprüft hat, ist nicht bekannt. Meldet er Befunde, zuerst mit Test beheben.
+Den ersten offenen Punkt aus „v3: Stand der Schritte“ bauen, testen, committen.
 
 ## v2 (Vorgaben: `docs/v2.md`)
 - Bedarf: `src/domain/bedarf.ts`. Produktprüfung und Warnungen: `src/domain/naehrwerte.ts`. Speicherung: `src/db/ernaehrung.ts`. Open Food Facts: `src/db/off.ts`. Bildschirme: `src/seiten/Ernaehrung.tsx`, `ErnaehrungAngaben.tsx`.

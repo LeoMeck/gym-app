@@ -1,11 +1,11 @@
 import type { Ton } from './farben'
 
 /** Karten, die auf dem Dashboard liegen können. Reihenfolge = Standard. */
-export const WIDGETS = ['training', 'ernaehrung', 'ziel', 'letztes'] as const
+export const WIDGETS = ['training', 'ernaehrung', 'gewicht', 'fortschritt', 'ziel', 'letztes'] as const
 export type Widget = (typeof WIDGETS)[number]
-export const WIDGET_NAME: Record<Widget, string> = { training: 'Nächstes Training', ernaehrung: 'Ernährung', ziel: 'Ziel und Trainingswoche', letztes: 'Letztes Training' }
+export const WIDGET_NAME: Record<Widget, string> = { training: 'Nächstes Training', ernaehrung: 'Ernährung', gewicht: 'Körpergewicht', fortschritt: 'Trainingsfortschritt', ziel: 'Ziel und Trainingswoche', letztes: 'Letztes Training' }
 /** Farbton der Karte im bunten Modus */
-export const WIDGET_TON: Record<Widget, Ton> = { training: 'orange', ernaehrung: 'gruen', ziel: 'lila', letztes: 'blau' }
+export const WIDGET_TON: Record<Widget, Ton> = { training: 'orange', ernaehrung: 'gruen', gewicht: 'gelb', fortschritt: 'pink', ziel: 'lila', letztes: 'blau' }
 
 export function umsortiert<T>(liste: T[], von: number, nach: number): T[] {
   const n = [...liste], z = Math.max(0, Math.min(nach, n.length - 1))

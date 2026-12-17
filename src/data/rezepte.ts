@@ -1,0 +1,41 @@
+// Mitgelieferte Grundrezepte. Die Nährwerte stehen hier bewusst nicht, sie werden immer aus den Zutaten berechnet.
+// Salz, Gewürze, Kräuter und Wasser stehen nur in der Zubereitung.
+import type { RezeptDaten } from '../domain/rezepte'
+
+export interface Grundrezept extends RezeptDaten { id: string; /** [NDB-Nummer aus zutaten.ts, Gramm] */ zutaten: [number, number][] }
+export const GRUNDREZEPTE: Grundrezept[] = [
+  { id: 'porridge', name: 'Porridge mit Banane und Heidelbeeren', kategorien: ['fruehstueck', 'pre'], minuten: 10, portionen: 1, zutaten: [[8120, 60], [1079, 250], [9040, 120], [9050, 60], [19296, 10]],
+    zubereitung: ['Haferflocken mit der Milch und einer Prise Salz aufkochen.', 'Bei kleiner Hitze etwa 5 Minuten rühren, bis der Brei cremig ist.', 'Banane in Scheiben schneiden und mit Heidelbeeren und Honig darübergeben.'] },
+  { id: 'overnight-oats', name: 'Overnight Oats mit Joghurt und Erdbeeren', kategorien: ['fruehstueck', 'post'], minuten: 5, portionen: 1, zutaten: [[8120, 60], [1256, 200], [1079, 100], [9316, 120], [12006, 10]],
+    zubereitung: ['Haferflocken, Joghurt, Milch und Chiasamen in einem Glas verrühren.', 'Über Nacht in den Kühlschrank stellen.', 'Morgens die Erdbeeren darübergeben.'] },
+  { id: 'ruehrei-brot', name: 'Rührei mit Spinat und Vollkornbrot', kategorien: ['fruehstueck', 'abend'], minuten: 10, portionen: 1, zutaten: [[1123, 165], [11457, 50], [11529, 100], [18075, 100], [4582, 5]],
+    zubereitung: ['Eier mit Salz und Pfeffer verquirlen.', 'Spinat im heißen Öl kurz zusammenfallen lassen, Eier dazugeben und bei mittlerer Hitze stocken lassen.', 'Mit Tomaten und Brot servieren.'] },
+  { id: 'omelett', name: 'Gemüse-Omelett', kategorien: ['fruehstueck', 'abend'], minuten: 15, portionen: 1, zutaten: [[1123, 165], [11821, 100], [11260, 100], [11457, 30], [4582, 5]],
+    zubereitung: ['Paprika und Champignons klein schneiden und im Öl 4 Minuten anbraten.', 'Spinat kurz mitbraten.', 'Verquirlte, gewürzte Eier darübergießen und zugedeckt bei kleiner Hitze stocken lassen.'] },
+  { id: 'huettenkaese-brot', name: 'Vollkornbrot mit Hüttenkäse und Tomate', kategorien: ['fruehstueck', 'snack', 'post'], minuten: 5, portionen: 1, zutaten: [[18075, 100], [1016, 200], [11529, 100]],
+    zubereitung: ['Brot mit Hüttenkäse bestreichen.', 'Tomate in Scheiben darauflegen, mit Salz und Pfeffer würzen.'] },
+  { id: 'haehnchen-reis', name: 'Hähnchen mit Reis und Brokkoli', kategorien: ['mittag', 'abend', 'post'], minuten: 30, portionen: 2, zutaten: [[5062, 350], [20044, 150], [11090, 300], [11282, 90], [16123, 30], [4582, 10]],
+    zubereitung: ['Reis nach Packung kochen.', 'Hähnchen und Zwiebel in Würfel schneiden und im Öl 6 bis 8 Minuten braten, bis das Fleisch ganz durchgegart ist.', 'Brokkoli in Röschen 4 Minuten dämpfen, mit Sojasauce zum Fleisch geben und mit dem Reis servieren.'] },
+  { id: 'bolognese', name: 'Nudeln mit Rinderhack und Tomatensauce', kategorien: ['mittag', 'abend'], minuten: 35, portionen: 3, zutaten: [[20120, 300], [23557, 400], [11531, 800], [11124, 160], [11282, 90], [11215, 6], [4053, 10]],
+    zubereitung: ['Zwiebel, Knoblauch und Karotten fein würfeln und im Öl anbraten.', 'Hackfleisch dazugeben und krümelig durchbraten.', 'Tomaten zugeben, mit Salz, Pfeffer und Oregano 20 Minuten köcheln lassen.', 'Nudeln nach Packung kochen und mit der Sauce servieren.'] },
+  { id: 'chili', name: 'Chili con Carne', kategorien: ['mittag', 'abend'], minuten: 45, portionen: 4, zutaten: [[23557, 500], [16145, 500], [11172, 280], [11531, 800], [11821, 300], [11282, 180], [11215, 9], [4582, 10]],
+    zubereitung: ['Zwiebeln und Knoblauch im Öl anbraten, Hackfleisch dazugeben und durchbraten.', 'Gewürfelte Paprika, Tomaten, Kreuzkümmel, Chili und Salz zugeben und 25 Minuten köcheln lassen.', 'Bohnen und Mais unterrühren und 5 Minuten erhitzen.'] },
+  { id: 'dal', name: 'Linsen-Dal mit Reis', kategorien: ['mittag', 'abend'], minuten: 35, portionen: 3, zutaten: [[16144, 250], [20044, 180], [12118, 200], [11531, 400], [11457, 150], [11282, 90], [11215, 6], [4582, 10]],
+    zubereitung: ['Zwiebel und Knoblauch im Öl anbraten, Currypulver kurz mitrösten.', 'Linsen, Tomaten, Kokosmilch und 400 ml Wasser zugeben und 20 Minuten köcheln lassen.', 'Spinat unterrühren, mit Salz abschmecken und mit dem gekochten Reis servieren.'] },
+  { id: 'tofu-pfanne', name: 'Tofu-Gemüse-Pfanne mit Reis', kategorien: ['mittag', 'abend', 'post'], minuten: 25, portionen: 2, zutaten: [[16426, 300], [20044, 150], [11821, 150], [11090, 250], [11124, 80], [16123, 30], [4582, 10]],
+    zubereitung: ['Reis nach Packung kochen.', 'Tofu trocken tupfen, würfeln und im Öl rundum knusprig braten.', 'Gemüse klein schneiden, 6 Minuten mitbraten und mit Sojasauce ablöschen.'] },
+  { id: 'lachs', name: 'Ofenlachs mit Kartoffeln und Zucchini', kategorien: ['mittag', 'abend'], minuten: 45, portionen: 2, zutaten: [[15236, 300], [11352, 600], [11477, 400], [4053, 10], [9152, 15]],
+    zubereitung: ['Ofen auf 200 °C Ober- und Unterhitze vorheizen.', 'Kartoffeln und Zucchini in Stücke schneiden, mit Öl und Salz mischen. Die Kartoffeln 20 Minuten backen.', 'Zucchini und Lachs dazulegen, mit Zitronensaft beträufeln und 15 Minuten weiterbacken.'] },
+  { id: 'kabeljau', name: 'Kabeljau mit Kartoffelstampf und Erbsen', kategorien: ['mittag', 'abend'], minuten: 35, portionen: 2, zutaten: [[15015, 400], [11352, 600], [11312, 300], [1079, 100], [4053, 5]],
+    zubereitung: ['Kartoffeln schälen und 20 Minuten in Salzwasser kochen.', 'Kabeljau würzen und im Öl je Seite 3 bis 4 Minuten braten, bis er sich leicht zerteilen lässt.', 'Erbsen 4 Minuten kochen. Kartoffeln mit warmer Milch zerstampfen und würzen.'] },
+  { id: 'thunfisch-salat', name: 'Thunfisch-Bohnen-Salat', kategorien: ['mittag', 'abend'], minuten: 10, portionen: 1, zutaten: [[15121, 130], [16145, 125], [11172, 70], [11205, 150], [11529, 100], [11282, 30], [4053, 5], [9152, 15]],
+    zubereitung: ['Gurke, Tomate und Zwiebel klein schneiden.', 'Mit Thunfisch, Bohnen und Mais mischen.', 'Mit Öl, Zitronensaft, Salz und Pfeffer anmachen.'] },
+  { id: 'couscous', name: 'Couscous-Salat mit Kichererbsen und Feta', kategorien: ['mittag', 'abend'], minuten: 15, portionen: 2, zutaten: [[20028, 150], [16359, 240], [11205, 200], [11529, 200], [1019, 80], [4053, 10], [9152, 30]],
+    zubereitung: ['Couscous mit 200 ml kochendem Wasser übergießen und 5 Minuten quellen lassen.', 'Gurke und Tomaten würfeln und mit den Kichererbsen unterheben.', 'Mit Öl, Zitronensaft, Salz und Minze würzen und Feta darüberbröseln.'] },
+  { id: 'joghurt-mandeln', name: 'Joghurt mit Erdbeeren und Mandeln', kategorien: ['snack', 'fruehstueck'], minuten: 5, portionen: 1, zutaten: [[1256, 250], [9316, 120], [12061, 15], [19296, 10]],
+    zubereitung: ['Joghurt in eine Schale geben.', 'Erdbeeren, gehackte Mandeln und Honig darübergeben.'] },
+  { id: 'reiswaffeln', name: 'Reiswaffeln mit Erdnussmus und Banane', kategorien: ['snack', 'pre'], minuten: 5, portionen: 1, zutaten: [[19051, 24], [16397, 15], [9040, 120]],
+    zubereitung: ['Reiswaffeln mit Erdnussmus bestreichen.', 'Banane in Scheiben schneiden und darauflegen.'] },
+  { id: 'hafer-shake', name: 'Bananen-Hafer-Shake', kategorien: ['snack', 'pre', 'post'], minuten: 5, portionen: 1, zutaten: [[1079, 300], [9040, 120], [8120, 40], [16397, 15]],
+    zubereitung: ['Alle Zutaten in den Mixer geben.', 'Etwa eine Minute fein mixen und gleich trinken.'] },
+]

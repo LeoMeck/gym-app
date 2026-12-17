@@ -75,7 +75,8 @@ export async function lokaleLebensmittel(q = '', jetztMs = Date.now()): Promise<
   const alle: Lebensmittel[] = [...(await db.food_products.toArray()).map((x) => ({ ...x, eigen: false as const })), ...(await db.custom_foods.toArray()).map((x) => ({ ...x, eigen: true as const }))]
   const worte = einfach(q).split(' ').filter(Boolean)
   const punkte = (x: Lebensmittel) => (x.favorit ? 1e6 : 0) + (x.anzahl + 1) / (1 + (jetztMs - Date.parse(x.zuletztAt ?? x.createdAt)) / (7 * 864e5))
-  return alle.filter((x) => { const t = einfach(`${x.name} ${x.marke}`); return worte.every((w) => t.includes(w)) }).sort((a, b) => punkte(b) - punkte(a))
+  // Mitgelieferte Grundzutaten erst zeigen, wenn danach gesucht wird oder sie schon benutzt wurden
+  return alle.filter((x) => worte.length || x.favorit || x.anzahl > 0 || !x.id.startsWith('basis-')).filter((x) => { const t = einfach(`${x.name} ${x.marke}`); return worte.every((w) => t.includes(w)) }).sort((a, b) => punkte(b) - punkte(a))
 }
 
 const pruefeLebensmittel = (d: LebensmittelDaten): LebensmittelDaten => {

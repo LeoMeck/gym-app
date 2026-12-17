@@ -5,6 +5,7 @@ import { useRegisterSW } from 'virtual:pwa-register/react'
 import { db, NeuereDatenError, oeffneDb, rohKopie, schreibeKatalog } from './db/db'
 import { aktualisiereHeute, ladeZiele } from './db/ernaehrung'
 import { ladeEinstellungen } from './db/repo'
+import { schreibeGrundrezepte } from './db/rezepte'
 import { setzeFarben } from './ui/farben'
 import { Rahmen } from './ui/rahmen'
 import { cx, gehe, Karte, Knopf, Laedt, melde, Meldungen, tue, useRoute } from './ui/kit'
@@ -125,6 +126,7 @@ export default function App() {
       try {
         await oeffneDb()
         await schreibeKatalog()
+        await schreibeGrundrezepte()
         setStand('bereit')
         void navigator.storage?.persist?.().catch(() => false)
       } catch (e) { console.error(e); setStand(e instanceof NeuereDatenError ? 'neuer' : 'fehler') }

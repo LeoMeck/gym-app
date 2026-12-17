@@ -10,6 +10,7 @@ import { tagMinuten } from '../domain/planer'
 import { MUSKEL_NAME, ZIEL_NAME, type Plan } from '../domain/types'
 import { WIDGET_TON, type Widget } from '../domain/widgets'
 import { Tagesstand } from '../ui/ernaehrung'
+import { FortschrittKarte, GewichtKarte } from '../ui/gewicht'
 import { cx, gehe, Karte, IconKreis, Knopf, Laedt, melde, Ring, Sheet, tue, ZeilenKarte } from '../ui/kit'
 import { WidgetEditor } from '../ui/widgets'
 import { useTrainingStart } from '../ui/start'
@@ -85,6 +86,8 @@ export default function Dashboard() {
         ) : <Karte><p className="mb-3 text-xl font-bold">Noch kein Plan</p><Knopf onClick={() => gehe('plan-wahl')}>Plan auswählen</Knopf></Karte>,
     ernaehrung: d.essen ? <Karte className="!py-3" onClick={() => gehe('ernaehrung')}><Tagesstand klein summe={d.essen.summe} ziele={d.essen.ziele} ober="Ernährung heute" /></Karte>
           : <ZeilenKarte icon={Apple} titel="Ernährung einrichten" text="Kalorien und Makros berechnen lassen" onClick={() => gehe('ernaehrung')} />,
+    gewicht: <GewichtKarte />,
+    fortschritt: <FortschrittKarte zeigeLeer={!!entwurf} />,
     ziel: <Karte className="!py-3">
           <div className="flex items-center gap-3">
             <IconKreis icon={Target} />
@@ -97,7 +100,7 @@ export default function Dashboard() {
         </Karte>,
     letztes: letztes ? <ZeilenKarte icon={CircleCheck} ober="Letztes Training" titel={letztes.session.tagName} text={<>{datumKurz(letztes.session.startedAt)} · {letztes.dauerMin} min · {letztes.saetze} {letztes.saetze === 1 ? 'Satz' : 'Sätze'}{letztes.besser > 0 && <span className="flex items-center gap-1 text-gruen"><TrendingUp size={16} aria-hidden />{letztes.besser} von {letztes.bewertet} Übungen besser</span>}</>} onClick={() => gehe(`verlauf/${letztes.session.id}`)} /> : entwurf && <ZeilenKarte icon={CircleCheck} ober="Letztes Training" titel="Noch keins" text="Erscheint nach deinem ersten Training" />,
   }
-  const mitTon = (w: Widget) => karten[w] && <div data-ton={WIDGET_TON[w]}>{karten[w]}</div>
+  const mitTon = (w: Widget) => karten[w] && <div data-ton={WIDGET_TON[w]} className="empty:hidden">{karten[w]}</div>
   return (
     <div className="auf mx-auto max-w-xl pb-28">
       <header className="relative overflow-hidden px-5 pb-4 pt-(--oben)">

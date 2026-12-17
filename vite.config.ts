@@ -17,7 +17,7 @@ export default defineConfig({
         id: './',
         name: 'Gym-App',
         short_name: 'Gym-App',
-        description: 'Persönlicher Trainingsplan, Trainingstagebuch und Ernährung',
+        description: 'Persönlicher Trainingsplan, Trainingstagebuch, Ernährung und Fortschritt',
         lang: 'de',
         start_url: './',
         scope: './',
