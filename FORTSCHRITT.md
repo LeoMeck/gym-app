@@ -1,6 +1,6 @@
 # Fortschritt
 
-**Aktuelle Stufe:** v3 (Fortschritt, Vorgaben in `docs/v3.md`), gestartet am 17.12.2026. **Nicht veröffentlichen, bis Leo es ausdrücklich sagt** (ein Push auf main veröffentlicht automatisch).
+**Aktuelle Stufe:** v3 (Fortschritt, Vorgaben in `docs/v3.md`), gestartet am 17.12.2026. Veröffentlicht am 17.12.2026 (Leos Freigabe). Ein Push auf main veröffentlicht automatisch, weiterhin nur nach Leos Ansage.
 
 ## v3: Stand der Schritte
 - [x] Recherche (`docs/recherche-v3.md`), Tabellen, Migration auf Version 5, Backup, Berechnungen
@@ -11,7 +11,7 @@
 - [x] Rezepte und Mahlzeitenplanung (`src/seiten/Rezepte.tsx`, `src/db/rezepte.ts`)
 - [x] Browser-Durchlauf erweitert, Testliste in `docs/testliste-iphone-v3.md`
 
-**Es fehlt:** Veröffentlichung (erst nach Leos Freigabe) und der Test auf dem iPhone.
+**Es fehlt:** der Test auf dem iPhone.
 
 **Bekannte Einschränkungen**
 - Eigene Mahlzeiten (aus v2) und Rezepte gibt es nebeneinander. „Als Rezept übernehmen“ legt eine Kopie an, die Mahlzeit bleibt.
@@ -29,7 +29,7 @@
 - Automatischer Durchlauf im Browser mit iPhone-Größe, inklusive Offline-Training (`npm run e2e`)
 
 ## Nächster Schritt (hier weitermachen)
-Auf Leos Freigabe warten, dann pushen. Danach Rückmeldungen vom iPhone umsetzen. v4 erst auf Ansage.
+Rückmeldungen vom iPhone umsetzen. v4 erst auf Ansage.
 
 ## v2 (Vorgaben: `docs/v2.md`)
 - Bedarf: `src/domain/bedarf.ts`. Produktprüfung und Warnungen: `src/domain/naehrwerte.ts`. Speicherung: `src/db/ernaehrung.ts`. Open Food Facts: `src/db/off.ts`. Bildschirme: `src/seiten/Ernaehrung.tsx`, `ErnaehrungAngaben.tsx`.
@@ -48,8 +48,8 @@ Auf Leos Freigabe warten, dann pushen. Danach Rückmeldungen vom iPhone umsetzen
 
 ## Stand
 - Online: https://leomeck.github.io/gym-app/ (Repository https://github.com/LeoMeck/gym-app, öffentlich, von Leo freigegeben).
-- v3 liegt nur lokal. 226 Tests und der automatische Durchlauf sind grün.
-- Zuletzt veröffentlicht (17.12.2026): Übungen nur im eigenen Tag verschieben, Pfeile als Symbol, Export/Import-Symbole getauscht, leere Nährwert-Balken heller.
+- 226 Tests und der automatische Durchlauf sind grün.
+- Zuletzt veröffentlicht (17.12.2026): v3 mit Fortschritt, Wochenbericht, Kalorienanpassung, Rezepten und Mahlzeitenplan.
 - Schlägt auf GitHub nur der Schritt „deploy-pages“ fehl, war es am 16.12.2026 eine Störung dort. Ein neuer Push hat geholfen. Bei v2 trat dasselbe zweimal auf („No artifacts named github-pages“, obwohl das Paket da war). Der Ablauf versucht es deshalb jetzt bis zu dreimal mit Wartezeit.
 
 ## Fehlt noch / Einschränkungen
