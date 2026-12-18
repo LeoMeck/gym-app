@@ -6,7 +6,8 @@ import type { MuskelAlle } from './types'
 
 /** primaer/sekundaer: Stand beim Training (Kopie in der Session); fehlt er, gilt die Übungsdatenbank */
 export interface TrainingUebung { uebungId: string; name: string; zeit: boolean; saetze: Satz[]; primaer?: MuskelAlle[]; sekundaer?: MuskelAlle[] }
-export interface TrainingDaten { id: string; tag: string; startedAt: string; name: string; minuten: number; deload: boolean; uebungen: TrainingUebung[] }
+/** ausgelassen: Übungen, die übersprungen oder im Training getauscht wurden (IDs, soweit bekannt) */
+export interface TrainingDaten { id: string; tag: string; startedAt: string; name: string; minuten: number; deload: boolean; uebungen: TrainingUebung[]; ausgelassen?: string[] }
 
 /** Nur bis 12 Wiederholungen, darüber wird die Schätzung zu ungenau (Praxisregel, wie bei den Rekorden) */
 export function bestesE1rm(saetze: Satz[]): number | null {

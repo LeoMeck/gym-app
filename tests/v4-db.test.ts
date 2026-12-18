@@ -119,3 +119,93 @@ describe('Nutzungsarten', () => {
     expect(await ladeAnpassung(HEUTE)).not.toBeNull()
   })
 })
+
+// ---------- Coach ----------
+import * as coach from '../src/db/coach'
+import { SPLITS } from '../src/data/splits'
+import { erstellePlan } from '../src/domain/planer'
+import { ladeTrainingsdaten } from '../src/db/fortschritt'
+
+async function mitPlan() {
+  const e = erstellePlan(SPLITS[4][0], repo.planEingabe((await repo.ladeProfil())!))
+  await repo.speicherePlan({ name: e.name, splitId: e.splitId, tage: e.tage, level: 'fortgeschritten' })
+  return (await repo.aktiverPlan())!
+}
+/** Training an Tag 0 mit festen Werten für alle Sätze der ersten Übung */
+async function trainiere(plan: repo.PlanVoll, am: Date, gewicht = 60, wdh = 8) {
+  const id = await repo.starteTraining(plan, 0, am)
+  const u = (await repo.ladeSession(id))!.uebungen[0]
+  for (const s of u.saetze) { await repo.aendereSatz(s.id, { gewicht, wdh, rir: 0 }); await repo.setzeFertig(s.id, true) }
+  await repo.beendeTraining(id)
+  return id
+}
+const vorTagen = (n: number) => { const d = new Date(); d.setDate(d.getDate() - n); d.setHours(10, 0, 0, 0); return d }
+
+describe('Coach: speichern, annehmen, ablehnen', () => {
+  it('erkennt Stagnation aus echten Trainings, Ablehnen hält ihn 3 Wochen fern', async () => {
+    const plan = await mitPlan()
+    for (const t of [40, 33, 26, 19, 12, 5]) await trainiere(plan, vorTagen(t))
+    await coach.pruefeCoach()
+    const erste = plan.tage[0].uebungen[0].uebungId
+    const h = (await coach.ladeOffeneHinweise()).find((x) => x.schluessel === `stagnation:${erste}`)!
+    expect(h).toBeDefined()
+    await coach.pruefeCoach()
+    expect((await coach.ladeOffeneHinweise()).filter((x) => x.schluessel === h.schluessel)).toHaveLength(1)
+    await coach.beantworteHinweis(h.id, false)
+    expect((await repo.aktiverPlan())!.plan.id).toBe(plan.plan.id)
+    await coach.pruefeCoach()
+    expect((await coach.ladeOffeneHinweise()).some((x) => x.schluessel === h.schluessel)).toBe(false)
+    // Nach 3 Wochen darf er wiederkommen, wenn er noch zutrifft
+    await db.coach_hints.update(h.id, { beantwortetAt: vorTagen(22).toISOString() })
+    await coach.pruefeCoach()
+    expect((await db.coach_hints.where('schluessel').equals(h.schluessel).toArray()).map((x) => x.status).sort()).toEqual(['abgelehnt', 'offen'])
+  })
+  it('Annehmen eines Tauschs erzeugt eine neue Planversion, alte Trainings bleiben unverändert', async () => {
+    const plan = await mitPlan()
+    const sid = await trainiere(plan, vorTagen(3))
+    const vorher = await db.session_exercises.where('sessionId').equals(sid).toArray()
+    const alt = plan.tage[0].uebungen[0].uebungId
+    await db.coach_hints.put(hinweisRow({ schluessel: `stagnation:${alt}`, regel: 'stagnation', positiv: false, aktion: { art: 'tausch', uebungId: alt, neuId: 'kh_bankdruecken' === alt ? 'bankdruecken' : 'kh_bankdruecken' } }))
+    const h = (await coach.ladeOffeneHinweise())[0]
+    // Ohne Annehmen ändert sich nichts
+    expect((await repo.aktiverPlan())!.plan.id).toBe(plan.plan.id)
+    await coach.beantworteHinweis(h.id, true)
+    const neu = (await repo.aktiverPlan())!
+    expect(neu.plan.version).toBe(plan.plan.version + 1)
+    expect(neu.tage[0].uebungen.some((u) => u.uebungId === alt)).toBe(false)
+    expect((await repo.ladePlan(plan.plan.id))!.tage[0].uebungen[0].uebungId).toBe(alt)
+    expect(await db.session_exercises.where('sessionId').equals(sid).toArray()).toEqual(vorher)
+    expect((await db.coach_hints.get(h.id))!.status).toBe('angenommen')
+    await expect(coach.beantworteHinweis(h.id, true)).rejects.toThrow('nicht mehr aktuell')
+  })
+  it('Sätze ändern prüft den Planstand, Deload gilt sofort', async () => {
+    const plan = await mitPlan()
+    const u = plan.tage[0].uebungen[0]
+    await db.coach_hints.put(hinweisRow({ schluessel: 'zu_wenig:x', regel: 'zu_wenig', aktion: { art: 'saetze', aenderungen: [{ uebungId: u.uebungId, tagName: plan.tage[0].name, von: u.saetze + 1, nach: u.saetze + 2 }] } }))
+    const h = (await coach.ladeOffeneHinweise())[0]
+    await expect(coach.beantworteHinweis(h.id, true)).rejects.toThrow('geändert')
+    expect((await db.coach_hints.get(h.id))!.status).toBe('offen')
+    await db.coach_hints.update(h.id, { aktion: { art: 'saetze', aenderungen: [{ uebungId: u.uebungId, tagName: plan.tage[0].name, von: u.saetze, nach: u.saetze + 1 }] } })
+    await coach.beantworteHinweis(h.id, true)
+    expect((await repo.aktiverPlan())!.tage[0].uebungen[0].saetze).toBe(u.saetze + 1)
+    const d = await db.coach_hints.put(hinweisRow({ schluessel: 'deload', regel: 'deload', aktion: { art: 'deload' } }))
+    expect((await repo.ladeBlock((await repo.aktiverPlan())!.plan))!.phase).toBe('aufbau')
+    await coach.beantworteHinweis(d, true)
+    expect((await repo.ladeBlock((await repo.aktiverPlan())!.plan))!.phase).toBe('deload')
+  })
+  it('Trainingsbegleiter: keine Hinweise; getauschte Übungen zählen als ausgelassen', async () => {
+    const plan = await mitPlan()
+    for (const t of [40, 33, 26, 19, 12, 5]) await trainiere(plan, vorTagen(t))
+    await repo.aendereEinstellungen({ nutzung: 'begleiter' })
+    await coach.pruefeCoach()
+    expect(await db.coach_hints.count()).toBe(0)
+    const id = await repo.starteTraining(plan, 0, vorTagen(1))
+    const s = (await repo.ladeSession(id))!
+    await repo.tauscheUebung(s.uebungen[1].id, 'kh_curl')
+    await repo.aendereSessionUebung(s.uebungen[2].id, { status: 'uebersprungen' })
+    const s2 = (await repo.ladeSession(id))!
+    for (const x of s2.uebungen[0].saetze) await repo.setzeFertig(x.id, true)
+    await repo.beendeTraining(id)
+    expect((await ladeTrainingsdaten()).at(-1)!.ausgelassen).toEqual(expect.arrayContaining([s.uebungen[1].uebungId, s.uebungen[2].uebungId]))
+  })
+})

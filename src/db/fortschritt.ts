@@ -4,6 +4,7 @@ import { tagStr } from '../domain/datum'
 import type { TrainingDaten } from '../domain/auswertung'
 import type { GewichtRow, KoerperfettRow } from '../domain/fortschritt'
 import { summe } from '../domain/naehrwerte'
+import { UEBUNGEN } from '../data/uebungen'
 import { basis, db, jetzt } from './db'
 import { werteVon } from './ernaehrung'
 import { AppFehler, dauerMs, fertigeSessions, PROFIL_ID } from './repo'
@@ -44,6 +45,11 @@ export async function ladeTrainingsdaten(): Promise<TrainingDaten[]> {
   const jeUebung = Map.groupBy(saetze, (s) => s.sessionUebungId), jeSession = Map.groupBy(ue, (u) => u.sessionId)
   return sessions.reverse().map((s) => ({
     id: s.id, tag: tagStr(new Date(s.startedAt)), startedAt: s.startedAt, name: s.tagName, minuten: Math.round(dauerMs(s) / 6e4), deload: s.deload,
+    ausgelassen: (jeSession.get(s.id) ?? []).flatMap((u) => [
+      ...(u.status === 'uebersprungen' && !jeUebung.has(u.id) ? [u.uebungId] : []),
+      // Getauschte Übungen sind nur mit Namen gespeichert
+      ...(u.ersetztName ? UEBUNGEN.filter((x) => x.name === u.ersetztName).map((x) => x.id) : []),
+    ]),
     uebungen: (jeSession.get(s.id) ?? []).sort((a, b) => a.reihenfolge - b.reihenfolge).flatMap((u) => {
       const xs = jeUebung.get(u.id)
       return xs ? [{ uebungId: u.uebungId, name: u.name, zeit: u.zeit, primaer: u.primaer, sekundaer: u.sekundaer, saetze: xs.sort((a, b) => a.reihenfolge - b.reihenfolge).map(({ gewicht, wdh, rir }) => ({ gewicht, wdh, rir })) }] : []

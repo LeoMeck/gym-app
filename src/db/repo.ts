@@ -90,7 +90,7 @@ export async function speicherePlan(
   const b = basis()
   const plan: Plan = {
     ...b, gruppeId: vorgaenger?.gruppeId ?? b.id, version: (vorgaenger?.version ?? 0) + 1, name: p.name, splitId: p.splitId, status: 'aktiv',
-    blockStart: vorgaenger?.blockStart ?? montag(heute), aufbauWochen: vorgaenger?.aufbauWochen ?? DELOAD_NACH_WOCHEN[p.level], deloadAnpassung: vorgaenger?.deloadAnpassung ?? {},
+    blockStart: vorgaenger?.blockStart ?? montag(heute), aufbauWochen: vorgaenger?.aufbauWochen ?? DELOAD_NACH_WOCHEN[p.level], deloadAnpassung: vorgaenger?.deloadAnpassung ?? {}, ...(vorgaenger?.deloadSofort?.length ? { deloadSofort: vorgaenger.deloadSofort } : {}),
   }
   await db.transaction('rw', db.plans, db.plan_days, db.plan_exercises, async () => {
     await db.plans.where('status').equals('aktiv').modify({ status: 'archiviert', updatedAt: b.createdAt })

@@ -16,7 +16,7 @@ export interface BlockInfo {
  * und startet den Block neu (Praxisregel). Anpassungen hängen am Montag der geplanten Deload-Woche.
  */
 export function blockInfo(
-  plan: { blockStart: string; aufbauWochen: number; deloadAnpassung: Record<string, DeloadAnpassung> },
+  plan: { blockStart: string; aufbauWochen: number; deloadAnpassung: Record<string, DeloadAnpassung>; deloadSofort?: string[] },
   trainingsTage: Date[],
   heute: Date,
 ): BlockInfo {
@@ -25,6 +25,8 @@ export function blockInfo(
   let gezaehlt = 0
   let w = plan.blockStart > jetzt ? jetzt : plan.blockStart
   const schritt = (woche: string): 'aufbau' | 'deload' => {
+    // Vom Coach vorgezogene Deload-Woche: gilt sofort, danach beginnt der Block neu
+    if (plan.deloadSofort?.includes(woche) && !plan.deloadAnpassung[woche]) return 'deload'
     if (gezaehlt >= plan.aufbauWochen) {
       const a = plan.deloadAnpassung[woche]
       if (!a) return 'deload'

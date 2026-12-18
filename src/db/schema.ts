@@ -104,7 +104,7 @@ export const TABELLEN = {
   exercise_settings: z.object({ ...basis, uebungId, stufe: z.number().min(0.25).max(50) }),
   plans: z.object({
     ...basis, gruppeId: id, version: ganz(1, 100000), name: z.string().min(1).max(200), splitId: z.string().max(100), status: z.enum(['aktiv', 'archiviert']),
-    blockStart: tag, aufbauWochen: ganz(1, 52), deloadAnpassung: z.record(tag, z.enum(['verschoben', 'uebersprungen'])),
+    blockStart: tag, aufbauWochen: ganz(1, 52), deloadAnpassung: z.record(tag, z.enum(['verschoben', 'uebersprungen'])), deloadSofort: z.array(tag).max(200).optional(),
   }),
   plan_days: z.object({ ...basis, planId: id, reihenfolge: ganz(0, 50), name: z.string().min(1).max(200), muskeln: z.array(muskel) }),
   plan_exercises: z.object({ ...basis, ...vorgabe, planId: id, planTagId: id, reihenfolge: ganz(0, 200), uebungId }).refine(bereichOk, BEREICH),

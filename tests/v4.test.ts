@@ -76,3 +76,121 @@ describe('Muskel-Heatmap: Einordnung', () => {
     expect([intensitaet(0, 12), intensitaet(6, 12), intensitaet(30, 12), intensitaet(5, null)]).toEqual([0, 0.5, 1, 0.5])
   })
 })
+
+// ---------- Coach ----------
+import { ausgelassen, coachHinweise, kraft, leistungsabfall, nochRuhig, stagnation, volumen, type CoachEingabe, type CoachPlan } from '../src/domain/coach'
+import type { MuskelStand } from '../src/domain/heatmap'
+
+const C_HEUTE = '2026-12-31'
+/** Training mit festen Werten je Übung: [id, kg, wdh, saetze] */
+const tk = (tag: string, xs: [string, number, number, number][], x: Partial<TrainingDaten> = {}): TrainingDaten => ({
+  id: tag + xs.join(), tag, startedAt: `${tag}T10:00:00.000Z`, name: 'Tag A', minuten: 60, deload: false,
+  uebungen: xs.map(([uebungId, gewicht, wdh, n]) => ({ uebungId, name: uebungId, zeit: false, saetze: Array(n).fill({ gewicht, wdh, rir: 0 }) })), ...x,
+})
+const PLAN: CoachPlan = { tage: [{ name: 'Tag A', uebungen: [{ uebungId: 'bankdruecken', saetze: 3 }, { uebungId: 'kniebeuge', saetze: 3 }, { uebungId: 'latzug', saetze: 3 }] }] }
+const stand0 = () => Object.fromEntries(Object.keys(MUSKEL_NAME_ALLE).map((m) => [m, { muskel: m, dieseWoche: 0, schnitt: null, frequenz: null, wochen: 0, bewertung: 'offen' }])) as unknown as Record<string, MuskelStand>
+import { MUSKEL_NAME as MUSKEL_NAME_ALLE } from '../src/domain/types'
+const ein = (trainings: TrainingDaten[], x: Partial<CoachEingabe> = {}): CoachEingabe => ({
+  heute: C_HEUTE, trainings, stand: stand0() as CoachEingabe['stand'], bereiche: BEREICHE, plan: PLAN, block: null, deloadAn: true, verletzungen: [], gemieden: [], ...x,
+})
+/** Alle 3–4 Tage ein Training über n Tage zurück */
+const reihe = (tage: number[], f: (i: number) => [string, number, number, number][], x: (i: number) => Partial<TrainingDaten> = () => ({})) => tage.map((t, i) => tk(plusTage(C_HEUTE, -t), f(i), x(i)))
+
+describe('Coach: Stagnation', () => {
+  it('erkennt 3 Wochen ohne höheres geschätztes Maximum und schlägt eine Alternative vor', () => {
+    const ts = reihe([40, 33, 26, 19, 12, 5], (i) => [['bankdruecken', 60, i < 2 ? 8 + i : 9, 3]])
+    const h = stagnation(ein(ts))
+    expect(h).toHaveLength(1)
+    expect(h[0]).toMatchObject({ schluessel: 'stagnation:bankdruecken', regel: 'stagnation', quelle: 'praxisregel' })
+    expect(h[0].aktion).toMatchObject({ art: 'tausch', uebungId: 'bankdruecken' })
+    expect(h[0].begruendung.join(' ')).toContain('Praxisregel')
+  })
+  it('keine Stagnation bei Steigerung, zu wenigen Trainings oder Übung nicht im Plan', () => {
+    expect(stagnation(ein(reihe([40, 33, 26, 19, 12, 5], (i) => [['bankdruecken', 60, 6 + i, 3]])))).toEqual([])
+    expect(stagnation(ein(reihe([26, 12, 5], () => [['bankdruecken', 60, 8, 3]])))).toEqual([])
+    expect(stagnation(ein(reihe([40, 33, 26, 19, 12, 5], () => [['kh_curl', 12, 8, 3]])))).toEqual([])
+  })
+})
+
+describe('Coach: Leistungsabfall und Deload', () => {
+  const xs = (kg: number): [string, number, number, number][] => [['bankdruecken', kg, 8, 3], ['kniebeuge', kg + 20, 8, 3], ['latzug', kg - 5, 8, 3]]
+  it('schlägt Deload vor, wenn mehrere Übungen in 2 von 3 Trainings schwächer sind', () => {
+    const ts = reihe([14, 10, 7, 3], (i) => xs([70, 66, 62, 60][i]))
+    const h = leistungsabfall(ein(ts, { block: { phase: 'aufbau', woche: 3, aufbauWochen: 6, deloadMontag: '2027-01-18', wochenBisDeload: 3 } }))
+    expect(h).toHaveLength(1)
+    expect(h[0]).toMatchObject({ regel: 'deload', quelle: 'grandou2020', aktion: { art: 'deload' } })
+    // Ohne Deload-Wochen im Profil nur als Hinweis ohne Planänderung
+    expect(leistungsabfall(ein(ts, { deloadAn: false }))[0].aktion).toBeNull()
+  })
+  it('kein Deload-Vorschlag bei gleichbleibender Leistung, in einer Deload-Woche oder kurz nach einer', () => {
+    expect(leistungsabfall(ein(reihe([14, 10, 7, 3], () => xs(70))))).toEqual([])
+    expect(leistungsabfall(ein(reihe([14, 10, 7, 3], (i) => xs([70, 69, 70, 69][i]))))).toEqual([])
+    const fallend = reihe([14, 10, 7, 3], (i) => xs([70, 66, 62, 60][i]))
+    expect(leistungsabfall(ein(fallend, { block: { phase: 'deload', woche: 6, aufbauWochen: 6, deloadMontag: '2026-12-28', wochenBisDeload: 0 } }))).toEqual([])
+    expect(leistungsabfall(ein([tk(plusTage(C_HEUTE, -16), xs(40), { deload: true }), ...fallend]))).toEqual([])
+  })
+})
+
+describe('Coach: Kraftentwicklung', () => {
+  it('meldet den größten Anstieg einer Grundübung ab 5 %', () => {
+    const ts = reihe([35, 21, 7], (i) => [['bankdruecken', [60, 62.5, 65][i], 8, 3], ['kniebeuge', 100, 8, 3]])
+    expect(kraft(ein(ts))[0]).toMatchObject({ schluessel: 'kraft:bankdruecken', positiv: true, aktion: null })
+  })
+  it('nichts bei weniger als 5 % oder bei Isolationsübungen', () => {
+    expect(kraft(ein(reihe([35, 21, 7], (i) => [['bankdruecken', [60, 61, 62][i], 8, 3]])))).toEqual([])
+    expect(kraft(ein(reihe([35, 21, 7], (i) => [['kh_curl', [10, 12, 14][i], 8, 3]]), { plan: { tage: [{ name: 'A', uebungen: [{ uebungId: 'kh_curl', saetze: 3 }] }] } }))).toEqual([])
+  })
+})
+
+describe('Coach: Alternativübung', () => {
+  it('schlägt einen dauerhaften Tausch vor, wenn eine Übung oft ausgelassen wird', () => {
+    const ts = reihe([10, 6, 2], (i) => (i === 0 ? [['latzug', 50, 10, 3]] : [['kniebeuge', 100, 8, 3]]), (i) => (i === 0 ? {} : { ausgelassen: ['latzug'] }))
+    const h = ausgelassen(ein(ts))
+    expect(h).toHaveLength(1)
+    expect(h[0].aktion).toMatchObject({ art: 'tausch', uebungId: 'latzug' })
+    expect((h[0].aktion as { neuId: string }).neuId).not.toBe('latzug')
+  })
+  it('nicht bei einmal ausgelassen oder gemiedener Alternative ohne Ersatz', () => {
+    const ts = reihe([10, 6, 2], (i) => (i === 2 ? [] : [['latzug', 50, 10, 3]]), (i) => (i === 2 ? { ausgelassen: ['latzug'] } : {}))
+    expect(ausgelassen(ein(ts))).toEqual([])
+  })
+})
+
+describe('Coach: Volumen je Muskel', () => {
+  const mit = (m: string, s: Partial<MuskelStand>) => { const x = stand0(); x[m] = { ...x[m], schnitt: 4, wochen: 3, ...s } as MuskelStand; return x as CoachEingabe['stand'] }
+  it('zu wenig: Plan zu knapp, Sätze werden ergänzt', () => {
+    const h = volumen(ein([], { stand: mit('brust', { bewertung: 'unter' }) }))
+    expect(h).toHaveLength(1)
+    expect(h[0]).toMatchObject({ schluessel: 'zu_wenig:brust', quelle: 'bazvalle2022' })
+    const a = h[0].aktion as Extract<CoachEingabe['plan'], null> | { art: 'saetze'; aenderungen: { uebungId: string; von: number; nach: number }[] }
+    expect(a).toMatchObject({ art: 'saetze', aenderungen: [{ uebungId: 'bankdruecken', von: 3, nach: 5 }] })
+  })
+  it('zu wenig, obwohl der Plan reicht: nur Hinweis, keine Planänderung', () => {
+    const plan: CoachPlan = { tage: [{ name: 'A', uebungen: [{ uebungId: 'bankdruecken', saetze: 4 }, { uebungId: 'kh_bankdruecken', saetze: 4 }] }] }
+    const h = volumen(ein([], { plan, stand: mit('brust', { bewertung: 'unter' }) }))
+    expect(h[0].aktion).toBeNull()
+    expect(h[0].text).toContain('Der Plan passt')
+  })
+  it('zu viel: Sätze werden reduziert, nie unter 2', () => {
+    const plan: CoachPlan = { tage: [{ name: 'A', uebungen: [{ uebungId: 'bankdruecken', saetze: 5 }, { uebungId: 'kh_bankdruecken', saetze: 5 }] }, { name: 'B', uebungen: [{ uebungId: 'bankdruecken', saetze: 5 }, { uebungId: 'kh_bankdruecken', saetze: 5 }] }] }
+    const h = volumen(ein([], { plan, stand: mit('brust', { schnitt: 20, bewertung: 'ueber' }) }))
+    const a = h[0].aktion as { art: 'saetze'; aenderungen: { nach: number }[] }
+    expect(h[0].regel).toBe('zu_viel')
+    expect(a.art).toBe('saetze')
+    expect(a.aenderungen.every((x) => x.nach >= 2)).toBe(true)
+  })
+  it('nichts, wenn der Muskel im Bereich liegt, noch Daten fehlen oder er kein Ziel hat', () => {
+    for (const bewertung of ['im', 'offen', 'neutral'] as const) expect(volumen(ein([], { stand: mit('brust', { bewertung }) }))).toEqual([])
+  })
+})
+
+describe('Coach: Ablauf', () => {
+  it('sortiert nach Wichtigkeit und hält beantwortete Hinweise 3 Wochen zurück', () => {
+    const ts = reihe([14, 10, 7, 3], (i) => [['bankdruecken', [70, 66, 62, 60][i], 8, 3], ['kniebeuge', [90, 86, 82, 80][i], 8, 3]])
+    expect(coachHinweise(ein(ts))[0].regel).toBe('deload')
+    const alt = [{ schluessel: 'deload', status: 'abgelehnt' as const, beantwortetAt: `${plusTage(C_HEUTE, -10)}T10:00:00.000Z` }]
+    expect(nochRuhig('deload', alt, C_HEUTE)).toBe(true)
+    expect(nochRuhig('deload', alt, plusTage(C_HEUTE, 12))).toBe(false)
+    expect(nochRuhig('deload', [{ ...alt[0], status: 'offen' as const }], C_HEUTE)).toBe(false)
+  })
+})

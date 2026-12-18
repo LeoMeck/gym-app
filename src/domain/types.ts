@@ -146,6 +146,8 @@ export interface Plan extends Basis {
   blockStart: string
   aufbauWochen: number
   deloadAnpassung: Record<string, DeloadAnpassung>
+  /** Montage, an denen auf Vorschlag des Coachs sofort eine Deload-Woche liegt (v4) */
+  deloadSofort?: string[]
 }
 export interface PlanTag extends Basis { planId: string; reihenfolge: number; name: string; muskeln: Muskel[] }
 export interface PlanUebung extends Basis, Vorgabe { planId: string; planTagId: string; reihenfolge: number; uebungId: string }
