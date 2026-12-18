@@ -11,7 +11,7 @@
 - [x] Rezepte und Mahlzeitenplanung (`src/seiten/Rezepte.tsx`, `src/db/rezepte.ts`)
 - [x] Browser-Durchlauf erweitert, Testliste in `docs/testliste-iphone-v3.md`
 
-**Es fehlt:** der Test auf dem iPhone.
+**iPhone-Test:** von Leo am 18.12.2026 bestätigt, v3 läuft. v3 ist abgeschlossen.
 
 **Bekannte Einschränkungen**
 - Eigene Mahlzeiten (aus v2) und Rezepte gibt es nebeneinander. „Als Rezept übernehmen“ legt eine Kopie an, die Mahlzeit bleibt.
@@ -29,7 +29,7 @@
 - Automatischer Durchlauf im Browser mit iPhone-Größe, inklusive Offline-Training (`npm run e2e`)
 
 ## Nächster Schritt (hier weitermachen)
-Rückmeldungen vom iPhone umsetzen. v4 erst auf Ansage.
+v4 (`docs/v4.md`) ist geprüft und bereit, Start erst auf Leos Ansage „Starte v4“.
 
 ## v2 (Vorgaben: `docs/v2.md`)
 - Bedarf: `src/domain/bedarf.ts`. Produktprüfung und Warnungen: `src/domain/naehrwerte.ts`. Speicherung: `src/db/ernaehrung.ts`. Open Food Facts: `src/db/off.ts`. Bildschirme: `src/seiten/Ernaehrung.tsx`, `ErnaehrungAngaben.tsx`.
