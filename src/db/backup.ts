@@ -75,7 +75,7 @@ export function pruefeBackup(text: string): Backup {
   return { app: 'gym-app', schemaVersion: SCHEMA_VERSION, exportedAt: b.exportedAt, daten }
 }
 
-export interface Vorschau { datum: string; trainings: number; plaene: number; saetze: number; essenstage: number; wiegetage: number; rezepte: number; letztesTraining: string | null; neu: number; ersetzt: number; behalten: number }
+export interface Vorschau { datum: string; trainings: number; plaene: number; saetze: number; essenstage: number; wiegetage: number; rezepte: number; messungen: number; hinweise: number; letztesTraining: string | null; neu: number; ersetzt: number; behalten: number }
 export async function vorschau(b: Backup): Promise<Vorschau> {
   let neu = 0, ersetzt = 0, behalten = 0
   for (const t of TABELLEN_NAMEN) {
@@ -90,7 +90,7 @@ export async function vorschau(b: Backup): Promise<Vorschau> {
   const fertig = b.daten.sessions.filter((s) => s.status === 'fertig')
   return {
     datum: b.exportedAt, trainings: fertig.length, plaene: new Set(b.daten.plans.map((p) => p.gruppeId)).size, saetze: b.daten.session_sets.filter((s) => s.fertig).length,
-    essenstage: new Set(b.daten.meal_items.map((x) => x.tag)).size, wiegetage: b.daten.weight_entries.length, rezepte: b.daten.recipes.length,
+    essenstage: new Set(b.daten.meal_items.map((x) => x.tag)).size, wiegetage: b.daten.weight_entries.length, rezepte: b.daten.recipes.length, messungen: b.daten.body_measurements.length, hinweise: b.daten.coach_hints.length,
     letztesTraining: fertig.map((s) => s.startedAt as string).sort().at(-1) ?? null, neu, ersetzt, behalten,
   }
 }

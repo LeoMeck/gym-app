@@ -1,23 +1,23 @@
 # Fortschritt
 
-**Aktuelle Stufe:** v3 (Fortschritt, Vorgaben in `docs/v3.md`), gestartet am 17.12.2026. Veröffentlicht am 17.12.2026 (Leos Freigabe). Ein Push auf main veröffentlicht automatisch, weiterhin nur nach Leos Ansage.
+**Aktuelle Stufe:** v4 (Körper und Coach, Vorgaben in `docs/v4.md`), gestartet am 18.12.2026. Noch nicht veröffentlicht: Ein Push auf main veröffentlicht automatisch, nur nach Leos Ansage.
 
-## v3: Stand der Schritte
-- [x] Recherche (`docs/recherche-v3.md`), Tabellen, Migration auf Version 5, Backup, Berechnungen
-- [x] Gewicht erfassen, Dashboard-Karten „Körpergewicht“ und „Trainingsfortschritt“
-- [x] Tab Fortschritt mit Diagrammen
-- [x] Wochenbericht
-- [x] Kalorienanpassung
-- [x] Rezepte und Mahlzeitenplanung (`src/seiten/Rezepte.tsx`, `src/db/rezepte.ts`)
-- [x] Browser-Durchlauf erweitert, Testliste in `docs/testliste-iphone-v3.md`
+## v4: Stand der Schritte
+- [x] Datenbank-Version 6: Tabellen `body_measurements`, `coach_hints`, Einstellung `nutzung`; Backups ab v1 bleiben importierbar
+- [x] Nutzungsarten (Komplett, Training mit Coach, Nur Trainingsbegleiter): Auswahl beim ersten Start und in den Einstellungen (`src/ui/nutzung.tsx`)
+- [x] Körperumfänge mit Messanleitung und Verlauf (`src/domain/koerperwerte.ts`, `src/db/koerperwerte.ts`, `src/ui/masse.tsx`)
+- [x] Muskel-Heatmap aus abgeschlossenen Trainings (`src/domain/heatmap.ts`, `src/ui/heatmap.tsx`)
+- [x] Coach mit 6 Regeln (`src/domain/coach.ts`, `src/db/coach.ts`, `src/seiten/Coach.tsx`), Planänderung nur nach Bestätigung als neue Planversion
+- [x] Tests (261 grün), Browser-Durchlauf erweitert, Testliste in `docs/testliste-iphone-v4.md`
+- [ ] iPhone-Test durch Leo
 
-**iPhone-Test:** von Leo am 18.12.2026 bestätigt, v3 läuft. v3 ist abgeschlossen.
+v3 (Fortschritt, Rezepte) ist abgeschlossen und auf dem iPhone bestätigt (18.12.2026); Einzelheiten in `docs/v3.md` und `docs/testliste-iphone-v3.md`.
 
 **Bekannte Einschränkungen**
-- Eigene Mahlzeiten (aus v2) und Rezepte gibt es nebeneinander. „Als Rezept übernehmen“ legt eine Kopie an, die Mahlzeit bleibt.
-- Gelöschte mitgelieferte Rezepte kommen wieder, wenn alle Daten gelöscht und danach ein Backup importiert wird.
-- Wochenberichte entstehen beim Öffnen der App, nicht im Hintergrund.
-- `npm audit` meldet 4 mittlere Schwachstellen, alle in Bauwerkzeugen (workbox-build), nicht in der App selbst. Die angebotene Reparatur wäre ein Rückschritt auf eine ältere Version.
+- Coach-Schwellen (3 Wochen Stagnation, 2 von 3 schwächeren Trainings, 5 % Kraftanstieg, 21 Tage Ruhe nach Antwort) sind Praxisregeln. Belegt ist nur, dass anhaltender Leistungsabfall ein Warnzeichen ist (Grandou 2020).
+- Der Coach prüft beim Öffnen der App und des Dashboards, nicht im Hintergrund.
+- Die Heatmap zählt mitarbeitende Muskeln halb. Sie zeigt Trainingsbelastung, nicht tatsächliches Wachstum.
+- Wochenberichte entstehen beim Öffnen der App. `npm audit` meldet weiterhin 4 mittlere Schwachstellen nur in Bauwerkzeugen.
 
 ## Erledigt
 - Recherche mit Quellen (`docs/recherche-v1.md`, in der App unter Profil › Quellen)
@@ -29,7 +29,7 @@
 - Automatischer Durchlauf im Browser mit iPhone-Größe, inklusive Offline-Training (`npm run e2e`)
 
 ## Nächster Schritt (hier weitermachen)
-v4 (`docs/v4.md`) ist geprüft und bereit, Start erst auf Leos Ansage „Starte v4“.
+v4 ist gebaut. Leo entscheidet, wann veröffentlicht wird (Push auf main), danach Test mit `docs/testliste-iphone-v4.md`.
 
 ## v2 (Vorgaben: `docs/v2.md`)
 - Bedarf: `src/domain/bedarf.ts`. Produktprüfung und Warnungen: `src/domain/naehrwerte.ts`. Speicherung: `src/db/ernaehrung.ts`. Open Food Facts: `src/db/off.ts`. Bildschirme: `src/seiten/Ernaehrung.tsx`, `ErnaehrungAngaben.tsx`.
