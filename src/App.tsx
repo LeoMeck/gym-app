@@ -3,6 +3,7 @@ import { Apple, ChartLine, Dumbbell, House, RefreshCw, UserRound } from 'lucide-
 import { Component, lazy, Suspense, useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { erstelleFaelligeBerichte } from './db/bericht'
+import { pruefeCoach } from './db/coach'
 import { db, NeuereDatenError, oeffneDb, rohKopie, schreibeKatalog } from './db/db'
 import { aktualisiereHeute, ladeZiele } from './db/ernaehrung'
 import { ladeEinstellungen } from './db/repo'
@@ -13,6 +14,7 @@ import { Rahmen } from './ui/rahmen'
 import { cx, gehe, Karte, Knopf, Laedt, melde, Meldungen, tue, useRoute } from './ui/kit'
 import { dateiName, teileDatei } from './seiten/Backup'
 import { Bericht, Berichte } from './seiten/Berichte'
+import Coach, { CoachHinweisSeite } from './seiten/Coach'
 import Dashboard from './seiten/Dashboard'
 import Ernaehrung from './seiten/Ernaehrung'
 import { ErnaehrungAngaben, ErnaehrungZiele } from './seiten/ErnaehrungAngaben'
@@ -29,7 +31,7 @@ const Fortschritt = lazy(() => import('./seiten/Fortschritt'))
 
 /** Hauptbereiche. Spätere Stufen ergänzen hier ihren Eintrag. */
 const BEREICHE = [
-  { id: 'dashboard', name: 'Dashboard', icon: House, ton: 'lila', unter: [] as string[] },
+  { id: 'dashboard', name: 'Dashboard', icon: House, ton: 'lila', unter: ['coach'] as string[] },
   { id: 'training', name: 'Training', icon: Dumbbell, ton: 'orange', unter: ['verlauf'] },
   { id: 'ernaehrung', name: 'Ernährung', icon: Apple, ton: 'gruen', unter: ['ernaehrung-ziele', 'rezepte', 'rezept', 'mahlzeitenplan'] },
   { id: 'fortschritt', name: 'Fortschritt', icon: ChartLine, ton: 'pink', unter: ['berichte', 'bericht'] },
@@ -82,6 +84,7 @@ function Inhalt({ route }: { route: string }) {
     case 'rezept-bearbeiten': return b === 'aus' ? <RezeptBearbeiten ausId={c} /> : <RezeptBearbeiten id={b} />
     case 'mahlzeitenplan': return <Mahlzeitenplan />
     case 'fortschritt': return <Suspense fallback={<Laedt />}><Fortschritt teil={b} /></Suspense>
+    case 'coach': return b ? <CoachHinweisSeite id={b} /> : <Coach />
     case 'berichte': return <Berichte />
     case 'bericht': return <Bericht montag={b ?? ''} />
     case 'profil': return b ? <ProfilAbschnitt key={b} id={b} /> : <Profil />
@@ -130,6 +133,22 @@ function BerichtWaechter() {
   return null
 }
 
+/** Prüft die Coach-Regeln beim Start, bei jeder Rückkehr in die App und beim Öffnen des Dashboards (z. B. nach einem Training). */
+function CoachWaechter() {
+  const a = useRoute().split('/')[0]
+  const n = useLiveQuery(async () => (await ladeEinstellungen()).nutzung)
+  useEffect(() => {
+    if (a !== 'dashboard' || !n) return
+    void pruefeCoach().catch(console.error)
+  }, [a, n])
+  useEffect(() => {
+    const f = () => { if (document.visibilityState === 'visible') void pruefeCoach().catch(console.error) }
+    document.addEventListener('visibilitychange', f)
+    return () => document.removeEventListener('visibilitychange', f)
+  }, [])
+  return null
+}
+
 function Haupt() {
   const route = useRoute()
   const ohneErnaehrung = useLiveQuery(async () => (await db.nutrition_goals.count()) === 0)
@@ -167,7 +186,7 @@ export default function App() {
     <Grenze ganz>
       <Meldungen />
       <Rahmen route={seiteVon(route)}>
-      {stand === 'bereit' && <><Farben /><ZielWaechter /><BerichtWaechter /><Update /><Haupt /></>}
+      {stand === 'bereit' && <><Farben /><ZielWaechter /><BerichtWaechter /><CoachWaechter /><Update /><Haupt /></>}
       {stand === 'laedt' && <Laedt />}
       {stand === 'neuer' && <FehlerSeite titel="App ist veraltet" text="Deine Daten stammen aus einer neueren Version der App. Lade die App neu, damit sie sich aktualisiert. Deine Daten wurden nicht verändert." />}
       {stand === 'fehler' && <FehlerSeite titel="Speicher nicht erreichbar" text="Die App kann deine gespeicherten Daten gerade nicht öffnen. Schließe sie ganz und öffne sie neu. Prüfe auch, ob auf dem Gerät noch Speicher frei ist und ob du nicht im privaten Modus bist. Deine Daten wurden nicht verändert." />}

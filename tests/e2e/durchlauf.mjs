@@ -681,6 +681,46 @@ try {
     await d.getByRole('button', { name: 'Schließen' }).click(); await d.waitFor({ state: 'detached' })
     await p.getByText('nicht wie viel ein Muskel tatsächlich gewachsen ist', { exact: false }).waitFor()
   })
+  await schritt('Coach: Hinweis ansehen, Plan nach Bestätigung ändern', async () => {
+    // Hinweis direkt in die Datenbank legen, damit der Ablauf nicht vom Zufall der Testdaten abhängt
+    const alt = await p.evaluate(() => new Promise((ok, no) => {
+      const r = indexedDB.open('gym-app')
+      r.onerror = () => no(r.error)
+      r.onsuccess = () => {
+        const d = r.result, tx = d.transaction(['plans', 'plan_exercises', 'coach_hints'], 'readwrite')
+        tx.objectStore('plans').getAll().onsuccess = (e) => {
+          const plan = e.target.result.find((x) => x.status === 'aktiv')
+          tx.objectStore('plan_exercises').getAll().onsuccess = (f) => {
+            const u = f.target.result.find((x) => x.planId === plan.id), t = new Date().toISOString()
+            tx.objectStore('coach_hints').put({ id: 'e2e-hinweis', createdAt: t, updatedAt: t, tag: t.slice(0, 10), schluessel: `alternative:${u.uebungId}`, regel: 'alternative', titel: 'Testhinweis: Übung ersetzen?', text: 'Nur für den Durchlauf.', begruendung: ['In 2 der letzten 3 Trainings ausgelassen.'], daten: {}, quelle: 'praxisregel', aktion: { art: 'tausch', uebungId: u.uebungId, neuId: u.uebungId === 'kh_curl' ? 'sz_curl' : 'kh_curl' }, positiv: false, status: 'offen', beantwortetAt: null })
+            tx.oncomplete = () => { d.close(); ok(u.uebungId) }
+          }
+        }
+      }
+    }))
+    await p.goto(`${URL_}#/coach/e2e-hinweis`)
+    await p.getByRole('heading', { name: 'Testhinweis: Übung ersetzen?' }).waitFor(); await p.getByText('Praxisregel, keine einzelne Studie').waitFor(); await bild('coach-hinweis')
+    await klick('Annehmen'); const d = p.getByRole('dialog'); await d.getByText('Bisherige Trainings bleiben unverändert').waitFor()
+    await d.getByRole('button', { name: 'Abbrechen' }).click(); await d.waitFor({ state: 'detached' })
+    await klick('Annehmen'); await d.getByRole('button', { name: 'Ja, Plan ändern' }).click()
+    await p.getByRole('heading', { name: 'Beantwortet' }).waitFor(); await p.getByText('angenommen', { exact: true }).waitFor(); await bild('coach-uebersicht')
+    await p.getByText('Wann sich der Coach meldet').waitFor()
+    await p.goto(`${URL_}#/plan`); await p.waitForTimeout(500)
+    assert.ok(alt, 'Planübung gefunden')
+    await p.goto(`${URL_}#/dashboard`); await p.getByText('Coach', { exact: true }).first().waitFor(); await bild('dash-coach')
+  })
+  await schritt('Nutzungsart wechseln: Bereiche verschwinden und kommen mit ihren Daten zurück', async () => {
+    const nav = p.getByRole('navigation', { name: 'Hauptnavigation' })
+    await p.goto(`${URL_}#/einstellungen`); await p.getByRole('radio', { name: /^Nur Trainingsbegleiter/ }).click()
+    await p.goto(`${URL_}#/dashboard`); await nav.waitFor()
+    assert.equal(await nav.getByRole('button', { name: 'Ernährung' }).count(), 0)
+    assert.equal(await p.getByText('Ernährung heute').count(), 0)
+    assert.equal(await p.getByText('Keine offenen Hinweise').count() + await p.getByText('Testhinweis').count(), 0)
+    await p.goto(`${URL_}#/fortschritt`); await p.getByRole('radio', { name: 'Muskeln', exact: true }).waitFor()
+    assert.equal(await p.getByRole('radio', { name: 'Ernährung', exact: true }).count(), 0); await bild('nutzung-begleiter')
+    await p.goto(`${URL_}#/einstellungen`); await p.getByRole('radio', { name: /^Komplett/ }).click()
+    await p.goto(`${URL_}#/dashboard`); await nav.getByRole('button', { name: 'Ernährung' }).waitFor(); await p.getByText('Ernährung heute').waitFor()
+  })
   await schritt('Heller Modus und Akzentfarbe', async () => {
     const farben = () => p.evaluate(() => [document.documentElement.dataset.thema, getComputedStyle(document.documentElement).getPropertyValue('--color-akzent').trim(), getComputedStyle(document.body).colorScheme])
     assert.deepEqual(await farben(), ['dunkel', '#9d8cff', 'dark'])

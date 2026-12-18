@@ -1,5 +1,5 @@
 import { useLiveQuery } from '../db/live'
-import { Apple, LayoutDashboard, CalendarClock, Check, ChevronRight, CircleCheck, Clock, Database, Dumbbell, FileText, Flame, Layers, Play, Target, TrendingUp, type LucideIcon } from 'lucide-react'
+import { Apple, Lightbulb, LayoutDashboard, CalendarClock, Check, ChevronRight, CircleCheck, Clock, Database, Dumbbell, FileText, Flame, Layers, Play, Target, TrendingUp, type LucideIcon } from 'lucide-react'
 import { Fragment, useState, type ReactNode } from 'react'
 import { backupStatus } from '../db/backup'
 import { ladeAnpassung, ladeBerichte } from '../db/bericht'
@@ -18,6 +18,8 @@ import { useTrainingStart } from '../ui/start'
 import { HantelMotiv, Landschaft } from '../ui/motive'
 import { QuellenLinks } from '../ui/uebung'
 import { ExportKnopf } from './Backup'
+import { HinweisZeile } from './Coach'
+import { ladeOffeneHinweise } from '../db/coach'
 
 export function DeloadSheet({ plan, block, onClose }: { plan: Plan; block: BlockInfo; onClose: () => void }) {
   const jetzt = block.phase === 'deload'
@@ -40,6 +42,20 @@ export function DeloadSheet({ plan, block, onClose }: { plan: Plan; block: Block
 /** Schmale, dezente Hinweiszeile. gut: eine Neuigkeit, sonst etwas zum Erledigen */
 function Hinweis({ icon: I, titel, text, gut, onClick }: { icon: LucideIcon; titel: string; text: string; gut?: boolean; onClick: () => void }) {
   return <button onClick={onClick} className={cx('flex min-h-12 w-full items-center gap-2.5 rounded-2xl border px-4 py-2 text-left', gut ? 'border-akzent/40 bg-akzentkarte' : 'border-bernstein/30 bg-bernsteinkarte')}><I size={18} className={cx('shrink-0', gut ? 'text-akzent' : 'text-bernstein')} aria-hidden /><span className="min-w-0 flex-1 leading-tight"><span className={cx('font-semibold', gut ? 'text-akzent' : 'text-bernstein')}>{titel}</span> <span className="text-[0.9rem] text-grau">{text}</span></span><ChevronRight size={18} className="shrink-0 text-grau" aria-hidden /></button>
+}
+
+/** Höchstens zwei offene Hinweise, der Rest in der Übersicht */
+function CoachKarte({ bearbeiten }: { bearbeiten: boolean }) {
+  const hs = useLiveQuery(ladeOffeneHinweise)
+  if (!hs) return null
+  if (!hs.length) return <ZeilenKarte icon={Lightbulb} ober="Coach" titel="Keine offenen Hinweise" onClick={bearbeiten ? undefined : () => gehe('coach')} />
+  return (
+    <Karte className="!py-2">
+      <p className="flex items-center gap-1.5 pt-1 text-[0.95rem] text-grau"><Lightbulb size={16} aria-hidden />Coach</p>
+      {hs.slice(0, 2).map((h) => <HinweisZeile key={h.id} h={h} onClick={() => gehe(`coach/${h.id}`)} />)}
+      {hs.length > 2 && <button onClick={() => gehe('coach')} className="min-h-11 w-full border-t border-rand text-left text-akzent">{hs.length - 2} weitere Hinweise</button>}
+    </Karte>
+  )
 }
 
 export default function Dashboard() {
@@ -89,7 +105,7 @@ export default function Dashboard() {
         ) : <Karte><p className="mb-3 text-xl font-bold">Noch kein Plan</p><Knopf onClick={() => gehe('plan-wahl')}>Plan auswählen</Knopf></Karte>,
     ernaehrung: d.essen ? <Karte className="!py-3" onClick={() => gehe('ernaehrung')}><Tagesstand klein summe={d.essen.summe} ziele={d.essen.ziele} ober="Ernährung heute" /></Karte>
           : <ZeilenKarte icon={Apple} titel="Ernährung einrichten" text="Kalorien und Makros berechnen lassen" onClick={() => gehe('ernaehrung')} />,
-    coach: null,
+    coach: <CoachKarte bearbeiten={!!entwurf} />,
     gewicht: <GewichtKarte />,
     fortschritt: <FortschrittKarte zeigeLeer={!!entwurf} />,
     ziel: <Karte className="!py-3">
