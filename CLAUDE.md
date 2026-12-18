@@ -39,8 +39,8 @@ Cloud-Sync, Login/Konten, Apple Health, Garmin und andere Wearables, Erholungs-/
 - **v1 – Training** (gebaut und online)
 - **v1.1 – Verbesserungen an v1** (abgeschlossen und online; Wünsche, Befunde und Pakete in `docs/v1.1.md`, bei Widerspruch gilt diese Datei dort)
 - **v2 – Ernährung** (abgeschlossen und online, 17.12.2026): Kalorien- und Makroziele, Lebensmittel über Open Food Facts oder manuell, Mahlzeiten, Tagesübersicht (`docs/v2.md`)
-- **v3 – Fortschritt:** Gewichtstrend, Diagramme, Wochenbericht, Rezepte, Kalorienanpassung (**aktuell**, Vorgaben in `docs/v3.md`)
-- **v4 – Körper und Coach:** Körperwerte, Muskel-Heatmap, regelbasierter Coach (`docs/v4.md`, folgt später). Vorgemerkt: Körperdarstellung mit der tatsächlichen Muskelbeanspruchung aus Plan und Übungen. Die Körperauswahl in v1.1 setzt nur Prioritäten.
+- **v3 – Fortschritt:** Gewichtstrend, Diagramme, Wochenbericht, Rezepte, Kalorienanpassung (abgeschlossen und online, auf dem iPhone bestätigt 18.12.2026, `docs/v3.md`)
+- **v4 – Körper und Coach:** Körperwerte, Muskel-Heatmap, regelbasierter Coach, Nutzungsarten (**aktuell**, Vorgaben in `docs/v4.md`). Vorgemerkt: Körperdarstellung mit der tatsächlichen Muskelbeanspruchung aus Plan und Übungen. Die Körperauswahl in v1.1 setzt nur Prioritäten.
 
 Architektur und Datenmodell von Anfang an so anlegen, dass diese Stufen ohne Umbau ergänzt werden können. Nach jeder Stufe testet Leo auf dem iPhone.
 
