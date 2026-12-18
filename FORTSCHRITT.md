@@ -1,6 +1,6 @@
 # Fortschritt
 
-**Aktuelle Stufe:** v4 (Körper und Coach, Vorgaben in `docs/v4.md`), gestartet am 18.12.2026. Noch nicht veröffentlicht: Ein Push auf main veröffentlicht automatisch, nur nach Leos Ansage.
+**Aktuelle Stufe:** v4 (Körper und Coach, Vorgaben in `docs/v4.md`), gestartet am 18.12.2026. Veröffentlicht am 18.12.2026 (Leos Freigabe). Ein Push auf main veröffentlicht automatisch, weiterhin nur nach Leos Ansage.
 
 ## v4: Stand der Schritte
 - [x] Datenbank-Version 6: Tabellen `body_measurements`, `coach_hints`, Einstellung `nutzung`; Backups ab v1 bleiben importierbar
@@ -29,7 +29,7 @@ v3 (Fortschritt, Rezepte) ist abgeschlossen und auf dem iPhone bestätigt (18.12
 - Automatischer Durchlauf im Browser mit iPhone-Größe, inklusive Offline-Training (`npm run e2e`)
 
 ## Nächster Schritt (hier weitermachen)
-v4 ist gebaut. Leo entscheidet, wann veröffentlicht wird (Push auf main), danach Test mit `docs/testliste-iphone-v4.md`.
+v4 ist online. Leo testet auf dem iPhone mit `docs/testliste-iphone-v4.md`.
 
 ## v2 (Vorgaben: `docs/v2.md`)
 - Bedarf: `src/domain/bedarf.ts`. Produktprüfung und Warnungen: `src/domain/naehrwerte.ts`. Speicherung: `src/db/ernaehrung.ts`. Open Food Facts: `src/db/off.ts`. Bildschirme: `src/seiten/Ernaehrung.tsx`, `ErnaehrungAngaben.tsx`.
