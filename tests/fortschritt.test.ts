@@ -185,6 +185,10 @@ describe('Wochenbericht', () => {
     const leer = erstelleBericht({ ...voll, gewichte: [], essen: [], ernaehrungAn: false })
     expect(teil(leer, 'gewicht')).toContain('kein Gewicht eingetragen')
     expect(teil(leer, 'ernaehrung')).toContain('nicht eingerichtet')
+    // Nutzungsart ohne Ernährung: kein Wort zum Essen
+    const ohne = erstelleBericht({ ...voll, essen: [], ernaehrungAn: false, ernaehrungGenutzt: false })
+    expect(teil(ohne, 'ernaehrung')).toBe('')
+    expect(JSON.stringify(ohne.teile)).not.toMatch(/Essen|Kalorien|Protein/)
   })
   it('kündigt Deload an und erkennt leere Wochen', () => {
     expect(teil(erstelleBericht({ ...voll, deloadKommt: true }), 'empfehlung')).toContain('Ab Montag, 21. Dezember')

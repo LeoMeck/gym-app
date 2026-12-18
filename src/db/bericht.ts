@@ -8,7 +8,8 @@ import type { BerichtRow, EmpfehlungRow } from '../domain/fortschritt'
 import { basis, db, jetzt } from './db'
 import { aktualisiereHeute, ladeZiele } from './ernaehrung'
 import { ladeEssenstage, ladeGewichte, ladeTrainingsdaten } from './fortschritt'
-import { aktiverPlan, AppFehler, ladeBlock, ladeProfil } from './repo'
+import { mitErnaehrung } from '../domain/types'
+import { aktiverPlan, AppFehler, ladeBlock, ladeEinstellungen, ladeProfil } from './repo'
 
 // ---------- Wochenbericht ----------
 const berichtId = (mo: string) => `bericht-${mo}`
@@ -16,11 +17,12 @@ const berichtId = (mo: string) => `bericht-${mo}`
 const NACHHOLEN = 12
 
 async function berichtDaten() {
-  const [gewichte, trainings, essen, profil, plan, ziele, rekorde] = await Promise.all([ladeGewichte(), ladeTrainingsdaten(), ladeEssenstage(), ladeProfil(), aktiverPlan(), ladeZiele(), db.personal_records.filter((r) => !r.ausgangswert).toArray()])
+  const [gewichte, trainings, alleEssen, profil, plan, alleZiele, rekorde, einst] = await Promise.all([ladeGewichte(), ladeTrainingsdaten(), ladeEssenstage(), ladeProfil(), aktiverPlan(), ladeZiele(), db.personal_records.filter((r) => !r.ausgangswert).toArray(), ladeEinstellungen()])
   if (!profil) return null
+  const genutzt = mitErnaehrung(einst.nutzung), essen = genutzt ? alleEssen : [], ziele = genutzt ? alleZiele : null
   return {
     plan, basis: {
-      gewichte, trainings, essen, trainingsSoll: plan?.tage.length ?? profil.profil.tageProWoche, ernaehrungAn: !!ziele, richtung: ziele?.bedarf.richtung ?? null, level: profil.profil.level,
+      gewichte, trainings, essen, trainingsSoll: plan?.tage.length ?? profil.profil.tageProWoche, ernaehrungAn: !!ziele, ernaehrungGenutzt: genutzt, richtung: ziele?.bedarf.richtung ?? null, level: profil.profil.level,
       rekorde: rekorde.map((r) => ({ uebungName: r.uebungName, tag: tagStr(new Date(r.datum)) })),
     },
   }
@@ -63,8 +65,8 @@ export async function markiereGelesen(mo: string): Promise<void> {
 
 // ---------- Kalorien ----------
 export async function ladeAnpassung(heute = tagStr(new Date())): Promise<{ pruefung: Anpassung; ziele: Makros } | null> {
-  const [z, p, plan] = await Promise.all([ladeZiele(), ladeProfil(), aktiverPlan()])
-  if (!z || !p) return null
+  const [z, p, plan, e] = await Promise.all([ladeZiele(), ladeProfil(), aktiverPlan(), ladeEinstellungen()])
+  if (!z || !p || !mitErnaehrung(e.nutzung)) return null
   const von = plusTage(heute, -(TAGE - 1))
   const [gewichte, essen, trainings, verlauf, antworten] = await Promise.all([ladeGewichte(), ladeEssenstage(plusTage(von, -1), heute), ladeTrainingsdaten(), db.daily_nutrition.where('tag').between(von, heute, true, true).toArray(), ladeEmpfehlungen()])
   const { profil } = p

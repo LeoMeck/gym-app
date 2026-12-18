@@ -16,6 +16,8 @@ export interface BerichtEingabe {
   essen: { tag: string; summe: Makros; ziele: Makros | null }[]
   /** Ernährung ist eingerichtet */
   ernaehrungAn: boolean
+  /** false: Nutzungsart ohne Ernährung, der Bericht schweigt dazu ganz */
+  ernaehrungGenutzt?: boolean
   richtung: 'aufbau' | 'abbau' | 'halten' | null
   level: Level
   rekorde: { uebungName: string; tag: string }[]
@@ -82,7 +84,7 @@ export function erstelleBericht(e: BerichtEingabe): BerichtInhalt {
   const voll = tage.filter((t) => vollstaendigeTage([t.summe], t.ziele?.kcal ?? 0).length), halb = tage.length - voll.length
   const mittel = (xs: typeof voll, k: keyof Makros) => schnitt(xs.map((t) => t.summe[k]))
   const genug = voll.length >= MIN_ESSENSTAGE
-  if (!e.ernaehrungAn) teile.ernaehrung.push('Die Ernährung ist noch nicht eingerichtet.')
+  if (e.ernaehrungGenutzt === false) { /* Ernährung ausgeblendet */ } else if (!e.ernaehrungAn) teile.ernaehrung.push('Die Ernährung ist noch nicht eingerichtet.')
   else if (!tage.length) teile.ernaehrung.push('Du hast diese Woche nichts eingetragen. Dazu kann der Bericht nichts sagen.')
   else if (!genug) teile.ernaehrung.push(`Nur ${voll.length} ${voll.length === 1 ? 'Tag ist' : 'Tage sind'} vollständig eingetragen. Für einen aussagekräftigen Schnitt braucht es mindestens ${MIN_ESSENSTAGE}.`)
   else {

@@ -9,7 +9,7 @@ import { ausTag, datumKurz, gruss, montag, naechsterTermin, plusTage, tagAnzeige
 import type { BlockInfo } from '../domain/deload'
 import { tagMinuten } from '../domain/planer'
 import { MUSKEL_NAME, ZIEL_NAME, type Plan } from '../domain/types'
-import { WIDGET_TON, type Widget } from '../domain/widgets'
+import { WIDGET_TON, WIDGETS, widgetErlaubt, type Widget } from '../domain/widgets'
 import { Tagesstand } from '../ui/ernaehrung'
 import { FortschrittKarte, GewichtKarte } from '../ui/gewicht'
 import { cx, gehe, Karte, IconKreis, Knopf, Laedt, melde, Ring, Sheet, tue, ZeilenKarte } from '../ui/kit'
@@ -46,7 +46,8 @@ export default function Dashboard() {
   const d = useLiveQuery(async () => {
     const [profil, plan, laufend, fertig, backup, essen, e] = await Promise.all([ladeProfil(), aktiverPlan(), laufendeSession(), fertigeSessions(), backupStatus(), ladeTag(tagStr(new Date())), ladeEinstellungen()])
     return {
-      profil, plan, laufend, fertig, backup, essen, sichtbar: e.dashboard,
+      profil, plan, laufend, fertig, backup, essen, sichtbar: e.dashboard.filter((w) => widgetErlaubt(w, e.nutzung)),
+      versteckt: e.dashboard.filter((w) => !widgetErlaubt(w, e.nutzung)), erlaubt: WIDGETS.filter((w) => widgetErlaubt(w, e.nutzung)),
       block: plan ? await ladeBlock(plan.plan) : null,
       index: plan ? await naechsterTagIndex(plan) : 0,
       letztes: fertig[0] ? await werteAus(fertig[0].id) : null,
@@ -112,7 +113,7 @@ export default function Dashboard() {
         <h1 className="relative text-4xl font-bold leading-tight">{profil.name || 'Sportler'}</h1>
       </header>
       <div className="flex flex-col gap-3 px-4">
-        {entwurf ? <WidgetEditor liste={entwurf} inhalt={mitTon} onFertig={() => setEntwurf(null)} onChange={(l) => { setEntwurf(l); void tue(() => aendereEinstellungen({ dashboard: l })) }} /> : <>
+        {entwurf ? <WidgetEditor liste={entwurf} erlaubt={d.erlaubt} inhalt={mitTon} onFertig={() => setEntwurf(null)} onChange={(l) => { setEntwurf(l); void tue(() => aendereEinstellungen({ dashboard: [...l, ...d.versteckt] })) }} /> : <>
         {laufend && !d.sichtbar.includes('training') && mitTon('training')}
         {d.sichtbar.map((w) => <Fragment key={w}>{mitTon(w)}</Fragment>)}
         {block && (block.phase === 'deload' || block.wochenBisDeload === 1) && <Hinweis icon={CalendarClock} titel={block.phase === 'deload' ? 'Deload-Woche' : 'Deload steht an'} text={block.phase === 'deload' ? 'Diese Woche leichter trainieren.' : `Ab Montag, ${tagAnzeige(block.deloadMontag)}`} onClick={() => setDeload(true)} />}

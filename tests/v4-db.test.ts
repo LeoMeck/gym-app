@@ -8,7 +8,9 @@ import type { CoachRow } from '../src/domain/coach'
 import { plusTage, tagStr } from '../src/domain/datum'
 import { leereUmfaenge } from '../src/domain/koerperwerte'
 import { MUSKELN, type ProfilDaten } from '../src/domain/types'
-import { WIDGETS } from '../src/domain/widgets'
+import { WIDGETS, widgetErlaubt } from '../src/domain/widgets'
+import { ladeAnpassung } from '../src/db/bericht'
+import * as ern from '../src/db/ernaehrung'
 
 export const PROFIL: ProfilDaten = {
   name: 'Leo', alter: 25, geschlecht: 'maennlich', groesseCm: 180, gewichtKg: 80, koerperfett: null, trainingsMonate: 12, regelmaessigkeit: 'meist', pauseMonate: 0,
@@ -98,5 +100,22 @@ describe('Backup und Migration v4', () => {
     expect(await n.body_measurements.count()).toBe(0)
     expect((await letzteSicherung('mig-v4'))?.version).toBe(5)
     n.close()
+  })
+})
+
+describe('Nutzungsarten', () => {
+  it('blendet Karten aus, ohne sie zu vergessen', () => {
+    expect(WIDGETS.filter((w) => !widgetErlaubt(w, 'komplett'))).toEqual([])
+    expect(WIDGETS.filter((w) => !widgetErlaubt(w, 'training'))).toEqual(['ernaehrung'])
+    expect(WIDGETS.filter((w) => !widgetErlaubt(w, 'begleiter'))).toEqual(['coach', 'ernaehrung'])
+  })
+  it('ohne Ernährung gibt es keine Kalorienanpassung, die Daten bleiben', async () => {
+    await ern.speichereErnaehrung({ beruf: 'sitzend', alltag: 'wenig', schritte: 8000, ziel: 'aufbau', zielKg: null, form: 'alles', allergien: [], unvertraeglich: [], ungemocht: [], eigeneZiele: null })
+    expect(await ladeAnpassung(HEUTE)).not.toBeNull()
+    await repo.aendereEinstellungen({ nutzung: 'training' })
+    expect(await ladeAnpassung(HEUTE)).toBeNull()
+    expect(await db.nutrition_goals.count()).toBe(1)
+    await repo.aendereEinstellungen({ nutzung: 'komplett' })
+    expect(await ladeAnpassung(HEUTE)).not.toBeNull()
   })
 })

@@ -34,6 +34,9 @@ try {
   await schritt('Einrichtung mit Unterbrechung', async () => {
     await p.goto(URL_)
     await klick('Neu starten')
+    await p.getByRole('heading', { name: 'Wie willst du die App nutzen?' }).waitFor()
+    assert.equal(await p.getByRole('radio', { name: /^Komplett/ }).getAttribute('aria-checked'), 'true')
+    await klick('Weiter')
     await p.getByLabel('Alter', { exact: true }).fill('250')
     await p.getByRole('alert').waitFor()
     assert.ok(await p.getByRole('button', { name: 'Weiter' }).isDisabled())
@@ -370,8 +373,8 @@ try {
       await t('touchEnd'); await p.waitForTimeout(150)
     }
     await klick('Dashboard bearbeiten')
-    await warte('training,ernaehrung,gewicht,fortschritt,ziel,letztes')
-    await klick('Körpergewicht entfernen'); await klick('Trainingsfortschritt entfernen')
+    await warte('training,coach,ernaehrung,gewicht,fortschritt,ziel,letztes')
+    await klick('Coach entfernen'); await klick('Körpergewicht entfernen'); await klick('Trainingsfortschritt entfernen')
     await warte('training,ernaehrung,ziel,letztes')
     await bild('dash-bearbeiten')
     await zieh('ernaehrung', -230); await warte('ernaehrung,training,ziel,letztes')
@@ -383,6 +386,7 @@ try {
     await p.reload(); await klick('Dashboard bearbeiten'); await warte('training,letztes')
     await klick('Ernährung hinzufügen'); await klick('Ziel und Trainingswoche hinzufügen'); await warte('training,letztes,ernaehrung,ziel')
     await klick('Körpergewicht hinzufügen'); await klick('Trainingsfortschritt hinzufügen'); await warte('training,letztes,ernaehrung,ziel,gewicht,fortschritt')
+    await klick('Coach hinzufügen'); await warte('training,letztes,ernaehrung,ziel,gewicht,fortschritt,coach')
     await klick('Fertig'); await p.getByText('Ernährung heute').waitFor(); await bild('dash-fertig')
   })
   await schritt('Offline: Start und ganzes Training ohne Netz', async () => {

@@ -10,7 +10,7 @@ const ABSTAND = 16
 const RAND = { oben: 100, unten: 170 }
 interface Zug { von: number; nach: number; dy: number; hoehe: number }
 
-export function WidgetEditor({ liste, onChange, inhalt, onFertig }: { liste: Widget[]; onChange: (l: Widget[]) => void; inhalt: (w: Widget) => ReactNode; onFertig: () => void }) {
+export function WidgetEditor({ liste, onChange, inhalt, onFertig, erlaubt = WIDGETS }: { liste: Widget[]; onChange: (l: Widget[]) => void; inhalt: (w: Widget) => ReactNode; onFertig: () => void; erlaubt?: readonly Widget[] }) {
   const [zug, setZug] = useState<Zug | null>(null)
   const huelle = useRef<HTMLDivElement>(null)
   const live = useRef<Zug | null>(null)
@@ -71,7 +71,7 @@ export function WidgetEditor({ liste, onChange, inhalt, onFertig }: { liste: Wid
     if (i < zug.von && i >= zug.nach) return zug.hoehe + ABSTAND
     return 0
   }
-  const fehlend = WIDGETS.filter((w) => !liste.includes(w))
+  const fehlend = erlaubt.filter((w) => !liste.includes(w))
   return <>
     <p className="text-grau">Zum Verschieben an den Pfeilen ziehen oder die Karte kurz halten.</p>
     <div ref={huelle} className="relative flex flex-col" style={{ gap: ABSTAND }}>

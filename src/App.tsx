@@ -7,6 +7,7 @@ import { db, NeuereDatenError, oeffneDb, rohKopie, schreibeKatalog } from './db/
 import { aktualisiereHeute, ladeZiele } from './db/ernaehrung'
 import { ladeEinstellungen } from './db/repo'
 import { schreibeGrundrezepte } from './db/rezepte'
+import { mitErnaehrung } from './domain/types'
 import { setzeFarben } from './ui/farben'
 import { Rahmen } from './ui/rahmen'
 import { cx, gehe, Karte, Knopf, Laedt, melde, Meldungen, tue, useRoute } from './ui/kit'
@@ -132,6 +133,7 @@ function BerichtWaechter() {
 function Haupt() {
   const route = useRoute()
   const ohneErnaehrung = useLiveQuery(async () => (await db.nutrition_goals.count()) === 0)
+  const nutzung = useLiveQuery(async () => (await ladeEinstellungen()).nutzung)
   const profil = useLiveQuery(async () => (await db.profile.count()) > 0)
   if (profil === undefined) return <Laedt />
   if (!profil) return <Onboarding />
@@ -141,7 +143,7 @@ function Haupt() {
     <Grenze key={seiteVon(route)} route={route}><main><Inhalt route={route} /></main></Grenze>
     {bereich && !(a === 'profil' && b) && !(a.startsWith('ernaehrung') && ohneErnaehrung !== false) && (
       <nav aria-label="Hauptnavigation" className="fixed inset-x-0 bottom-0 z-10 border-t border-rand bg-grund/95 pb-[var(--unten)] backdrop-blur">
-        <div className="mx-auto flex max-w-xl">{BEREICHE.map(({ id, name, icon: I }) => { const an = bereich.id === id; return <button key={id} aria-current={an ? 'page' : undefined} onClick={() => gehe(id)} className={cx('flex min-h-16 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[min(0.85rem,3.5vw)]', an ? 'font-semibold text-akzent' : 'text-grau')}><I size={24} strokeWidth={an ? 2.3 : 1.8} aria-hidden />{name}</button> })}</div>
+        <div className="mx-auto flex max-w-xl">{BEREICHE.filter((x) => x.id !== 'ernaehrung' || !nutzung || mitErnaehrung(nutzung)).map(({ id, name, icon: I }) => { const an = bereich.id === id; return <button key={id} aria-current={an ? 'page' : undefined} onClick={() => gehe(id)} className={cx('flex min-h-16 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[min(0.85rem,3.5vw)]', an ? 'font-semibold text-akzent' : 'text-grau')}><I size={24} strokeWidth={an ? 2.3 : 1.8} aria-hidden />{name}</button> })}</div>
       </nav>
     )}
   </>

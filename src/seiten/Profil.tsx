@@ -1,3 +1,4 @@
+import { NutzungWahl } from '../ui/nutzung'
 import { useLiveQuery } from '../db/live'
 import { Apple, BookOpen, CalendarDays, Check, ChevronRight, GraduationCap, HeartPulse, Scale, Settings, ShieldCheck, SlidersHorizontal, Star, Target, Trash2, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
@@ -100,6 +101,10 @@ export function EinstellungenSeite() {
   const s = (x: Parameters<typeof aendereEinstellungen>[0]) => void tue(() => aendereEinstellungen(x))
   return (
     <Seite titel="Einstellungen" zurueck="profil">
+      <Karte>
+        <h2 className="text-lg font-semibold">Nutzung der App</h2><p className="mb-3 text-grau">Ausgeblendete Bereiche behalten ihre Daten. Das Backup enthält immer alles.</p>
+        <NutzungWahl wert={e.nutzung} onChange={(nutzung) => s({ nutzung })} />
+      </Karte>
       <Karte className="flex flex-col gap-4">
         <Feld label="Aussehen"><Segment label="Aussehen" wert={e.thema} optionen={[['dunkel', 'Dunkel'], ['hell', 'Hell'], ['bunt', 'Bunt']]} onChange={(thema) => s({ thema })} /></Feld>
         {e.thema === 'bunt' ? <p className="text-grau">Jeder Bereich hat seine eigene Farbe. Eine Akzentfarbe wählst du in „Dunkel“ und „Hell“.</p> : <Feld label="Akzentfarbe">

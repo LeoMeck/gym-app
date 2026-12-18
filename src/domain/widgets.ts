@@ -1,4 +1,5 @@
 import type { Ton } from './farben'
+import { mitCoach, mitErnaehrung, type Nutzung } from './types'
 
 /** Karten, die auf dem Dashboard liegen können. Reihenfolge = Standard. */
 export const WIDGETS = ['training', 'coach', 'ernaehrung', 'gewicht', 'fortschritt', 'ziel', 'letztes'] as const
@@ -6,6 +7,9 @@ export type Widget = (typeof WIDGETS)[number]
 export const WIDGET_NAME: Record<Widget, string> = { training: 'Nächstes Training', coach: 'Coach', ernaehrung: 'Ernährung', gewicht: 'Körpergewicht', fortschritt: 'Trainingsfortschritt', ziel: 'Ziel und Trainingswoche', letztes: 'Letztes Training' }
 /** Farbton der Karte im bunten Modus */
 export const WIDGET_TON: Record<Widget, Ton> = { training: 'orange', coach: 'gelb', ernaehrung: 'gruen', gewicht: 'gelb', fortschritt: 'pink', ziel: 'lila', letztes: 'blau' }
+
+/** Karten, die zur Nutzungsart passen. Die anderen bleiben gespeichert und kommen beim Zurückwechseln wieder. */
+export const widgetErlaubt = (w: Widget, n: Nutzung): boolean => (w === 'ernaehrung' ? mitErnaehrung(n) : w === 'coach' ? mitCoach(n) : true)
 
 export function umsortiert<T>(liste: T[], von: number, nach: number): T[] {
   const n = [...liste], z = Math.max(0, Math.min(nach, n.length - 1))

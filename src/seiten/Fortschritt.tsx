@@ -6,7 +6,7 @@ import { db } from '../db/db'
 import { ladeTraining, ladeZiele } from '../db/ernaehrung'
 import { ladeEssenstage, ladeGewichte, ladeKoerperfett, ladeTrainingsdaten, uebernehmeProfilgewicht, type EssenTag } from '../db/fortschritt'
 import { useLiveQuery } from '../db/live'
-import { aktiverPlan, ladeProfil } from '../db/repo'
+import { aktiverPlan, ladeEinstellungen, ladeProfil } from '../db/repo'
 import { vollstaendigeTage } from '../domain/anpassung'
 import { hauptuebung, konstanz, kraftTrend, uebungsVerlauf, wochenWerte, type TrainingDaten } from '../domain/auswertung'
 import { berechneBedarf, type Makros } from '../domain/bedarf'
@@ -17,7 +17,7 @@ import { diffText, gewichtSatz, gewichtsReihe, imZeitraum, kgText, schnitt, schn
 import { ganzzahl } from '../domain/naehrwerte'
 import { kg } from '../domain/progression'
 import { REKORD_NAME } from '../domain/rekorde'
-import type { Rekord } from '../domain/types'
+import { mitErnaehrung, type Rekord } from '../domain/types'
 import { Balken, DiagrammKarte, Verlauf, zahl } from '../ui/diagramm'
 import { KoerperSheet, tagName } from '../ui/gewicht'
 import { KalorienKarte, ladeKalorien, Zielverlauf } from '../ui/kalorien'
@@ -214,7 +214,9 @@ type Teil = keyof typeof TEILE
 /** Bleibt beim Wechsel zwischen Teilen und Seiten erhalten, bis die App neu startet */
 let letzterZeitraum: Zeitraum = '4w'
 export default function Fortschritt({ teil }: { teil?: string }) {
-  const t: Teil = teil && Object.hasOwn(TEILE, teil) ? (teil as Teil) : 'koerper'
+  const nutzung = useLiveQuery(async () => (await ladeEinstellungen()).nutzung)
+  const teile = (Object.entries(TEILE) as [Teil, string][]).filter(([x]) => x !== 'ernaehrung' || !nutzung || mitErnaehrung(nutzung))
+  const t: Teil = teil && teile.some(([x]) => x === teil) ? (teil as Teil) : 'koerper'
   const [z, setZ] = useState<Zeitraum>(letzterZeitraum)
   const b = useLiveQuery(async () => (await ladeBerichte())[0] ?? null)
   // Alle drei Teile liegen bereit, damit der Wechsel ohne Ladepause und ohne nachrutschende Karten geht
@@ -223,11 +225,11 @@ export default function Fortschritt({ teil }: { teil?: string }) {
   // Der angetippte Knopf reagiert sofort, die Diagramme zeichnet React direkt danach
   const zt = useDeferredValue(t), zz = useDeferredValue(z)
   const inhalt = useMemo(() => (zt === 'koerper' ? koerper && <Koerper d={koerper} z={zz} heute={heute} /> : zt === 'training' ? training && <Training d={training} z={zz} heute={heute} /> : essen && <Essen d={essen} z={zz} heute={heute} />), [zt, zz, heute, koerper, training, essen])
-  if (b === undefined) return <Laedt />
+  if (b === undefined || nutzung === undefined) return <Laedt />
   return (
     <Seite titel="Fortschritt">
       <ZeilenKarte icon={FileText} ton={neu ? 'akzent' : undefined} ober={neu ? 'Neuer Wochenbericht' : 'Wochenberichte'} titel={b ? wocheText(b.montag) : 'Noch keiner'} text={b ? undefined : 'Erscheint montags, wenn die Woche davor Einträge hat'} onClick={() => gehe(neu ? `bericht/${b.montag}` : 'berichte')} />
-      <Segment label="Bereich" wert={t} optionen={Object.entries(TEILE) as [Teil, string][]} onChange={(x) => wechsle(`fortschritt/${x}`)} />
+      <Segment label="Bereich" wert={t} optionen={teile} onChange={(x) => wechsle(`fortschritt/${x}`)} />
       <Segment label="Zeitraum" wert={z} optionen={Object.entries(ZEITRAEUME) as [Zeitraum, string][]} onChange={(x) => { letzterZeitraum = x; setZ(x) }} />
       {inhalt ? <div key={zt} className="blende flex flex-col gap-4">{inhalt}</div> : <Laedt />}
     </Seite>

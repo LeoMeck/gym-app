@@ -5,7 +5,7 @@ import { UEBUNG } from '../data/uebungen'
 import * as repo from '../db/repo'
 import { datumKurz } from '../domain/datum'
 import { kg } from '../domain/progression'
-import type { SessionSatz } from '../domain/types'
+import { mitCoach, type SessionSatz } from '../domain/types'
 import { Bestaetigung, cx, eingabeStil, gehe, Karte, Knopf, Laedt, melde, Segment, Sheet, Stepper, tue } from '../ui/kit'
 import { nachOben } from '../ui/rahmen'
 import { tonVorbereiten, uhr, useBildschirmAn, usePausentimer } from '../ui/timer'
@@ -115,7 +115,8 @@ export default function Live() {
         <p className="text-lg"><span className="font-semibold">{u.ziel.saetze} × {bereich(u.ziel, u.zeit)}</span><span className="text-grau"> · Pause {uhr(u.ziel.pauseSek)}</span></p>
         {letztes && <p className="text-grau">Letztes Mal ({datumKurz(letztes.session.startedAt)}): <span className="text-text">{saetzeText(letztes.saetze, u.zeit)}</span>{letztes.uebung.notiz && <span className="block">„{letztes.uebung.notiz}“</span>}</p>}
 
-        {u.vorschlagKg !== null && offen ? (
+        {/* Als reiner Trainingsbegleiter keine Steigerungsvorschläge: Die Werte vom letzten Mal bleiben vorbelegt */}
+        {!mitCoach(einst.nutzung) ? null : u.vorschlagKg !== null && offen ? (
           <Karte ton="akzent" className="!p-3">
             <p className="flex items-center gap-2 text-lg font-semibold">{u.vorschlagKg > (u.saetze[0]?.gewicht ?? 0) ? <TrendingUp size={20} className="text-gruen" aria-hidden /> : <TrendingDown size={20} className="text-bernstein" aria-hidden />}Vorschlag: {kg(u.vorschlagKg)} kg</p>
             <p className="mb-3 text-[0.95rem] text-grau">{u.hinweis}</p>
