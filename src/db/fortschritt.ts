@@ -46,7 +46,7 @@ export async function ladeTrainingsdaten(): Promise<TrainingDaten[]> {
     id: s.id, tag: tagStr(new Date(s.startedAt)), startedAt: s.startedAt, name: s.tagName, minuten: Math.round(dauerMs(s) / 6e4), deload: s.deload,
     uebungen: (jeSession.get(s.id) ?? []).sort((a, b) => a.reihenfolge - b.reihenfolge).flatMap((u) => {
       const xs = jeUebung.get(u.id)
-      return xs ? [{ uebungId: u.uebungId, name: u.name, zeit: u.zeit, saetze: xs.sort((a, b) => a.reihenfolge - b.reihenfolge).map(({ gewicht, wdh, rir }) => ({ gewicht, wdh, rir })) }] : []
+      return xs ? [{ uebungId: u.uebungId, name: u.name, zeit: u.zeit, primaer: u.primaer, sekundaer: u.sekundaer, saetze: xs.sort((a, b) => a.reihenfolge - b.reihenfolge).map(({ gewicht, wdh, rir }) => ({ gewicht, wdh, rir })) }] : []
     }),
   })).filter((t) => t.uebungen.length)
 }

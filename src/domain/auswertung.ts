@@ -2,8 +2,10 @@
 import { montag, plusTage, ausTag } from './datum'
 import { median } from './gewicht'
 import { e1rm, vergleiche, volumen, type Satz } from './progression'
+import type { MuskelAlle } from './types'
 
-export interface TrainingUebung { uebungId: string; name: string; zeit: boolean; saetze: Satz[] }
+/** primaer/sekundaer: Stand beim Training (Kopie in der Session); fehlt er, gilt die Übungsdatenbank */
+export interface TrainingUebung { uebungId: string; name: string; zeit: boolean; saetze: Satz[]; primaer?: MuskelAlle[]; sekundaer?: MuskelAlle[] }
 export interface TrainingDaten { id: string; tag: string; startedAt: string; name: string; minuten: number; deload: boolean; uebungen: TrainingUebung[] }
 
 /** Nur bis 12 Wiederholungen, darüber wird die Schätzung zu ungenau (Praxisregel, wie bei den Rekorden) */

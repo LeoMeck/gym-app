@@ -21,6 +21,7 @@ import { REKORD_NAME } from '../domain/rekorde'
 import { mitErnaehrung, type Rekord } from '../domain/types'
 import { Balken, DiagrammKarte, Verlauf, zahl } from '../ui/diagramm'
 import { KoerperSheet, tagName } from '../ui/gewicht'
+import { ladeMuskeln, Muskeln } from '../ui/heatmap'
 import { Umfaenge } from '../ui/masse'
 import { KalorienKarte, ladeKalorien, Zielverlauf } from '../ui/kalorien'
 import { cx, eingabeStil, gehe, Karte, Knopf, Laedt, melde, Segment, Seite, tue, wechsle, ZeilenKarte } from '../ui/kit'
@@ -212,7 +213,7 @@ function Essen({ d, z, heute }: { d: Awaited<ReturnType<typeof ladeEssen>>; z: Z
   </>
 }
 
-const TEILE = { koerper: 'Körper', training: 'Training', ernaehrung: 'Ernährung' } as const
+const TEILE = { koerper: 'Körper', training: 'Training', muskeln: 'Muskeln', ernaehrung: 'Ernährung' } as const
 type Teil = keyof typeof TEILE
 /** Bleibt beim Wechsel zwischen Teilen und Seiten erhalten, bis die App neu startet */
 let letzterZeitraum: Zeitraum = '4w'
@@ -223,17 +224,17 @@ export default function Fortschritt({ teil }: { teil?: string }) {
   const [z, setZ] = useState<Zeitraum>(letzterZeitraum)
   const b = useLiveQuery(async () => (await ladeBerichte())[0] ?? null)
   // Alle drei Teile liegen bereit, damit der Wechsel ohne Ladepause und ohne nachrutschende Karten geht
-  const koerper = useLiveQuery(ladeKoerper), training = useLiveQuery(ladeTrainingTeil), essen = useLiveQuery(ladeEssen)
+  const koerper = useLiveQuery(ladeKoerper), training = useLiveQuery(ladeTrainingTeil), muskeln = useLiveQuery(() => ladeMuskeln()), essen = useLiveQuery(ladeEssen)
   const heute = tagStr(new Date()), neu = b && !b.gelesen
   // Der angetippte Knopf reagiert sofort, die Diagramme zeichnet React direkt danach
   const zt = useDeferredValue(t), zz = useDeferredValue(z)
-  const inhalt = useMemo(() => (zt === 'koerper' ? koerper && <Koerper d={koerper} z={zz} heute={heute} /> : zt === 'training' ? training && <Training d={training} z={zz} heute={heute} /> : essen && <Essen d={essen} z={zz} heute={heute} />), [zt, zz, heute, koerper, training, essen])
+  const inhalt = useMemo(() => (zt === 'koerper' ? koerper && <Koerper d={koerper} z={zz} heute={heute} /> : zt === 'training' ? training && <Training d={training} z={zz} heute={heute} /> : zt === 'muskeln' ? muskeln && <Muskeln d={muskeln} /> : essen && <Essen d={essen} z={zz} heute={heute} />), [zt, zz, heute, koerper, training, muskeln, essen])
   if (b === undefined || nutzung === undefined) return <Laedt />
   return (
     <Seite titel="Fortschritt">
       <ZeilenKarte icon={FileText} ton={neu ? 'akzent' : undefined} ober={neu ? 'Neuer Wochenbericht' : 'Wochenberichte'} titel={b ? wocheText(b.montag) : 'Noch keiner'} text={b ? undefined : 'Erscheint montags, wenn die Woche davor Einträge hat'} onClick={() => gehe(neu ? `bericht/${b.montag}` : 'berichte')} />
       <Segment label="Bereich" wert={t} optionen={teile} onChange={(x) => wechsle(`fortschritt/${x}`)} />
-      <Segment label="Zeitraum" wert={z} optionen={Object.entries(ZEITRAEUME) as [Zeitraum, string][]} onChange={(x) => { letzterZeitraum = x; setZ(x) }} />
+      {t !== 'muskeln' && <Segment label="Zeitraum" wert={z} optionen={Object.entries(ZEITRAEUME) as [Zeitraum, string][]} onChange={(x) => { letzterZeitraum = x; setZ(x) }} />}
       {inhalt ? <div key={zt} className="blende flex flex-col gap-4">{inhalt}</div> : <Laedt />}
     </Seite>
   )

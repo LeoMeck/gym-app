@@ -346,7 +346,7 @@ try {
     await klick('Gewicht eintragen'); await d.getByLabel('Körpergewicht', { exact: true }).fill('82,4'); await klick('Speichern'); await d.waitFor({ state: 'detached' })
     await p.getByText('82,4 kg').first().waitFor()
     await tab('Fortschritt'); await p.getByRole('heading', { name: 'Fortschritt', exact: true }).waitFor(); await p.getByText('82,4 kg').first().waitFor(); await bild('fort-koerper')
-    for (const n of ['Training', 'Ernährung', 'Körper']) { await p.getByRole('radio', { name: n, exact: true }).click(); await p.waitForTimeout(300); await bild(`fort-${n}`) }
+    for (const n of ['Training', 'Muskeln', 'Ernährung', 'Körper']) { await p.getByRole('radio', { name: n, exact: true }).click(); await p.waitForTimeout(300); await bild(`fort-${n}`) }
     // Umfänge (v4): Messanleitung aufklappen, einen Wert eintragen, im Diagrammsatz sehen
     await klick('Umfänge messen'); await d.getByRole('button', { name: 'Wo messen: Bauchumfang' }).click(); await d.getByText('Auf Höhe des Bauchnabels', { exact: false }).waitFor()
     assert.ok(await d.getByRole('button', { name: 'Speichern' }).isDisabled())
@@ -668,6 +668,18 @@ try {
     assert.deepEqual(brust, [], 'Brust ist ausgeschlossen')
     await p.getByText('Wie oft pro Woche', { exact: true }).evaluate((z) => z.scrollIntoView())
     await bild('wochensaetze')
+  })
+  await schritt('Muskel-Heatmap: Färbung, Liste, Details', async () => {
+    await p.goto(`${URL_}#/fortschritt/muskeln`)
+    await p.getByRole('heading', { name: 'Sätze pro Woche' }).waitFor(); await bild('heatmap')
+    await p.getByRole('radio', { name: 'Diese Woche' }).click(); await p.getByRole('radio', { name: /^Schnitt/ }).click()
+    assert.equal(await p.getByRole('radiogroup', { name: 'Zeitraum' }).count(), 0)
+    const z = p.getByRole('group', { name: 'Körper von vorn' }).getByRole('button', { name: /^Schultern/ }).locator('path').first(); await z.evaluate((x) => x.scrollIntoView({ block: 'center' })); const bb = await z.boundingBox(); await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2)
+    const d = p.getByRole('dialog'); await d.getByText('Sätze diese Woche').waitFor(); await d.getByRole('heading', { name: /Übungen der letzten/ }).waitFor(); await d.getByRole('heading', { name: 'Schultern' }).waitFor(); await bild('heatmap-muskel')
+    await d.getByRole('button', { name: 'Schließen' }).click(); await d.waitFor({ state: 'detached' })
+    await p.getByRole('button', { name: /^Quadrizeps\s*\d/ }).click(); await d.getByText('Zielbereich pro Woche').waitFor()
+    await d.getByRole('button', { name: 'Schließen' }).click(); await d.waitFor({ state: 'detached' })
+    await p.getByText('nicht wie viel ein Muskel tatsächlich gewachsen ist', { exact: false }).waitFor()
   })
   await schritt('Heller Modus und Akzentfarbe', async () => {
     const farben = () => p.evaluate(() => [document.documentElement.dataset.thema, getComputedStyle(document.documentElement).getPropertyValue('--color-akzent').trim(), getComputedStyle(document.body).colorScheme])
