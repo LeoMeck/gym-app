@@ -8,7 +8,9 @@ import { ALLERGEN_IDS, ERNAEHRUNGSFORMEN, MAHLZEITEN } from '../domain/naehrwert
 import { BERICHT_TEILE } from '../domain/fortschritt'
 import { KATEGORIEN } from '../domain/rezepte'
 import { WIDGETS } from '../domain/widgets'
-import { MUSKELN, NEBENMUSKELN, REGIONEN, ZIELE } from '../domain/types'
+import { MUSKELN, NEBENMUSKELN, NUTZUNGEN, REGIONEN, ZIELE } from '../domain/types'
+import { UMFANG_GRENZEN } from '../domain/koerperwerte'
+import { HINWEIS_STATUS, REGELN } from '../domain/coach'
 
 const zeit = z.string().refine((s) => /^\d{4}-\d{2}-\d{2}T/.test(s) && !Number.isNaN(Date.parse(s)), 'Ungültiger Zeitpunkt')
 const tag = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -77,6 +79,15 @@ const nutzung = { favorit: z.boolean(), anzahl: ganz(0, 1000000), zuletztAt: zei
 
 export const gewichtKg = z.number().min(35).max(300)
 export const koerperfettProzent = z.number().min(3).max(65)
+/** Umfang in cm, leer wenn nicht gemessen */
+export const umfangCm = z.number().min(UMFANG_GRENZEN.min).max(UMFANG_GRENZEN.max)
+const umfang = umfangCm.nullable()
+const kurz = z.string().max(200)
+const aktion = z.discriminatedUnion('art', [
+  z.object({ art: z.literal('saetze'), aenderungen: z.array(z.object({ uebungId, tagName: kurz, von: ganz(1, 20), nach: ganz(1, 20) })).min(1).max(30) }),
+  z.object({ art: z.literal('tausch'), uebungId, neuId: uebungId }),
+  z.object({ art: z.literal('deload') }),
+])
 export const rezeptDaten = z.object({
   name: z.string().trim().min(1).max(100), kategorien: z.array(z.enum(KATEGORIEN)).max(KATEGORIEN.length), minuten: ganz(1, 1440), portionen: ganz(1, 50), zubereitung: z.array(z.string().trim().min(1).max(1000)).max(50),
 })
@@ -87,7 +98,7 @@ const nullbar = z.number().nullable()
 /** Tabellen, die gesichert werden. Reihenfolge = Schreibreihenfolge. */
 export const TABELLEN = {
   profile: profilDaten.extend(basis),
-  settings: z.object({ ...basis, thema: z.enum(THEMEN).default('dunkel'), akzent: z.enum(AKZENT_IDS).default('lavendel'), pausentimer: z.boolean(), timerAutostart: z.boolean(), timerTon: z.boolean(), timerVibration: z.boolean(), dashboard: z.array(z.enum(WIDGETS)).refine((l) => new Set(l).size === l.length, 'doppelt').default([...WIDGETS]) }),
+  settings: z.object({ ...basis, thema: z.enum(THEMEN).default('dunkel'), akzent: z.enum(AKZENT_IDS).default('lavendel'), pausentimer: z.boolean(), timerAutostart: z.boolean(), timerTon: z.boolean(), timerVibration: z.boolean(), dashboard: z.array(z.enum(WIDGETS)).refine((l) => new Set(l).size === l.length, 'doppelt').default([...WIDGETS]), nutzung: z.enum(NUTZUNGEN).default('komplett') }),
   goals: z.object({ ...basis, ziel: z.enum(ZIELE), aktiv: z.boolean() }),
   user_equipment: z.object({ ...basis, geraetId: z.string().refine((s) => s in GERAET_NAME, 'Unbekanntes Gerät'), vorhanden: z.boolean() }),
   exercise_settings: z.object({ ...basis, uebungId, stufe: z.number().min(0.25).max(50) }),
@@ -127,6 +138,11 @@ export const TABELLEN = {
     zahlen: z.object({ trainings: ganz(0, 100), trainingsSoll: ganz(0, 50), minuten: z.number().min(0), volumen: z.number().min(0), gewichtSchnitt: nullbar, gewichtDiff: nullbar, wiegetage: ganz(0, 7), kcalSchnitt: nullbar, proteinSchnitt: nullbar, essenstage: ganz(0, 7) }),
   }),
   recommendations: z.object({ ...basis, art: z.literal('kalorien'), tag, richtung: z.enum(['mehr', 'weniger']), vorher: eigeneZiele, nachher: eigeneZiele, begruendung: z.array(satz).max(20), quellen: z.array(z.string().max(60)).max(20), status: z.enum(['angenommen', 'abgelehnt']) }),
+  body_measurements: z.object({ ...basis, tag, bauch: umfang, taille: umfang, huefte: umfang, brust: umfang, oberarm: umfang, oberschenkel: umfang }),
+  coach_hints: z.object({
+    ...basis, tag, schluessel: kurz, regel: z.enum(REGELN), titel: kurz, text: satz, begruendung: z.array(satz).max(20), daten: z.record(z.string().max(60), z.union([z.number(), z.string().max(500), z.null()])),
+    quelle: z.string().max(60), aktion: aktion.nullable(), positiv: z.boolean(), status: z.enum(HINWEIS_STATUS), beantwortetAt: zeit.nullable(),
+  }),
 } as const
 export type TabellenName = keyof typeof TABELLEN
 export const TABELLEN_NAMEN = Object.keys(TABELLEN) as TabellenName[]

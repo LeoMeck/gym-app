@@ -1,5 +1,5 @@
 import { tageZwischen } from '../domain/datum'
-import { basis, dashboardV3, db, jetzt, profilV2, SCHEMA_VERSION } from './db'
+import { basis, dashboardV3, db, einstellungenV4, jetzt, profilV2, SCHEMA_VERSION } from './db'
 import { AppFehler } from './repo'
 import { TABELLEN, TABELLEN_NAMEN, type TabellenName } from './schema'
 
@@ -22,6 +22,11 @@ const BACKUP_MIGRATIONEN: ((b: Backup) => Backup)[] = [
   (b) => {
     for (const t of ['weight_entries', 'body_fat_entries', 'recipes', 'recipe_items', 'meal_plans', 'weekly_reports', 'recommendations'] as const) b.daten[t] ??= []
     if (Array.isArray(b.daten.settings)) b.daten.settings.forEach((e) => { if (e && typeof e === 'object') dashboardV3(e) })
+    return b
+  },
+  (b) => {
+    for (const t of ['body_measurements', 'coach_hints'] as const) b.daten[t] ??= []
+    if (Array.isArray(b.daten.settings)) b.daten.settings.forEach((e) => { if (e && typeof e === 'object') einstellungenV4(e) })
     return b
   },
 ]

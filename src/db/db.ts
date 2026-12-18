@@ -3,6 +3,8 @@ import { GERAETE } from '../data/geraete'
 import { UEBUNGEN } from '../data/uebungen'
 import type { EigeneMahlzeit, EigenesRow, ErnaehrungRow, Mahlzeit, MahlzeitEintrag, ProduktRow, TagesZiel } from '../domain/ernaehrung'
 import type { BerichtRow, EmpfehlungRow, GewichtRow, KoerperfettRow } from '../domain/fortschritt'
+import type { CoachRow } from '../domain/coach'
+import type { MassRow } from '../domain/koerperwerte'
 import type { PlanMahlzeit, RezeptRow, RezeptZutat } from '../domain/rezepte'
 import type {
   Einstellungen, Geraet, Meta, NutzerGeraet, Plan, PlanTag, PlanUebung, Profil, Rekord, Session, SessionSatz, SessionUebung, UebungEinstellung, UebungRow, ZielRow,
@@ -19,6 +21,15 @@ export const dashboardV3 = (e: Record<string, unknown>): void => {
   if (!Array.isArray(e.dashboard)) return
   const alt = e.dashboard as string[]
   e.dashboard = alt.join() === 'training,ernaehrung,ziel,letztes' ? ['training', 'ernaehrung', 'gewicht', 'fortschritt', 'ziel', 'letztes'] : [...alt, ...['gewicht', 'fortschritt'].filter((w) => !alt.includes(w))]
+}
+
+/** v4: Nutzungsart „komplett“ für alle, die die App schon nutzen, und die Coach-Karte nach dem nächsten Training. */
+export const einstellungenV4 = (e: Record<string, unknown>): void => {
+  e.nutzung ??= 'komplett'
+  if (!Array.isArray(e.dashboard) || e.dashboard.includes('coach')) return
+  const d = [...(e.dashboard as string[])], i = d.indexOf('training')
+  d.splice(i + 1, 0, 'coach')
+  e.dashboard = d
 }
 
 /** Jede Schema-Version genau ein Eintrag. Bestehende Einträge nie ändern, nur neue anhängen. */
@@ -42,6 +53,8 @@ export const MIGRATIONEN: Migration[] = [
     stores: { weight_entries: 'id, tag', body_fat_entries: 'id, tag', recipes: 'id', recipe_items: 'id, recipeId', meal_plans: 'id, tag', weekly_reports: 'id', recommendations: 'id' },
     upgrade: (tx) => tx.table('settings').toCollection().modify(dashboardV3),
   },
+  // v4: Körpermaße, Coach-Hinweise, Nutzungsart
+  { stores: { body_measurements: 'id, tag', coach_hints: 'id, schluessel, status' }, upgrade: (tx) => tx.table('settings').toCollection().modify(einstellungenV4) },
 ]
 export const SCHEMA_VERSION = MIGRATIONEN.length
 
@@ -75,6 +88,8 @@ export class GymDb extends Dexie {
   meal_plans!: Table<PlanMahlzeit, string>
   weekly_reports!: Table<BerichtRow, string>
   recommendations!: Table<EmpfehlungRow, string>
+  body_measurements!: Table<MassRow, string>
+  coach_hints!: Table<CoachRow, string>
 
   constructor(name = DB_NAME, migrationen = MIGRATIONEN) {
     super(name)

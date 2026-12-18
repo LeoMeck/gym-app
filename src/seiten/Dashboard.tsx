@@ -88,6 +88,7 @@ export default function Dashboard() {
         ) : <Karte><p className="mb-3 text-xl font-bold">Noch kein Plan</p><Knopf onClick={() => gehe('plan-wahl')}>Plan auswählen</Knopf></Karte>,
     ernaehrung: d.essen ? <Karte className="!py-3" onClick={() => gehe('ernaehrung')}><Tagesstand klein summe={d.essen.summe} ziele={d.essen.ziele} ober="Ernährung heute" /></Karte>
           : <ZeilenKarte icon={Apple} titel="Ernährung einrichten" text="Kalorien und Makros berechnen lassen" onClick={() => gehe('ernaehrung')} />,
+    coach: null,
     gewicht: <GewichtKarte />,
     fortschritt: <FortschrittKarte zeigeLeer={!!entwurf} />,
     ziel: <Karte className="!py-3">

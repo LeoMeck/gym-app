@@ -18,7 +18,7 @@ export class AppFehler extends Error {}
 
 // ---------- Profil, Ziele, Geräte, Einstellungen ----------
 export const PROFIL_ID = 'profil'
-export const STANDARD_EINSTELLUNGEN: Omit<Einstellungen, 'id' | 'createdAt' | 'updatedAt'> = { thema: 'dunkel', akzent: 'lavendel', pausentimer: false, timerAutostart: true, timerTon: true, timerVibration: true, dashboard: [...WIDGETS] }
+export const STANDARD_EINSTELLUNGEN: Omit<Einstellungen, 'id' | 'createdAt' | 'updatedAt'> = { thema: 'dunkel', akzent: 'lavendel', pausentimer: false, timerAutostart: true, timerTon: true, timerVibration: true, dashboard: [...WIDGETS], nutzung: 'komplett' }
 
 export async function speichereProfil(daten: ProfilDaten, ziele: Ziel[]): Promise<void> {
   const ok = profilDaten.safeParse(daten)

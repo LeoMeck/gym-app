@@ -112,7 +112,21 @@ export interface Einstellungen extends Basis {
   timerVibration: boolean
   /** sichtbare Karten in ihrer Reihenfolge */
   dashboard: Widget[]
+  /** Wie die App genutzt wird (v4). Ausgeblendete Bereiche behalten ihre Daten. */
+  nutzung: Nutzung
 }
+
+export const NUTZUNGEN = ['komplett', 'training', 'begleiter'] as const
+export type Nutzung = (typeof NUTZUNGEN)[number]
+export const NUTZUNG_INFO: Record<Nutzung, { name: string; text: string }> = {
+  komplett: { name: 'Komplett', text: 'Training, Ernährung mit Kalorienrechner, Coach-Hinweise und Anpassung von Training und Makros.' },
+  training: { name: 'Training mit Coach', text: 'Kein Essen tracken. Training, Fortschritt, Körperwerte, Coach-Hinweise und Steigerungsvorschläge.' },
+  begleiter: { name: 'Nur Trainingsbegleiter', text: 'Trainings dokumentieren und den Verlauf ansehen. Ohne Ernährung, ohne Coach und ohne Steigerungsvorschläge.' },
+}
+/** Ernährung, Kalorienrechner und Kalorienanpassung */
+export const mitErnaehrung = (n: Nutzung): boolean => n === 'komplett'
+/** Coach-Hinweise und Steigerungsvorschläge im Training */
+export const mitCoach = (n: Nutzung): boolean => n !== 'begleiter'
 
 export interface ZielRow extends Basis { ziel: Ziel; aktiv: boolean }
 export interface Geraet extends Basis { name: string; gruppe: string; standard: boolean }
