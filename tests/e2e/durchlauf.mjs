@@ -347,6 +347,13 @@ try {
     await p.getByText('82,4 kg').first().waitFor()
     await tab('Fortschritt'); await p.getByRole('heading', { name: 'Fortschritt', exact: true }).waitFor(); await p.getByText('82,4 kg').first().waitFor(); await bild('fort-koerper')
     for (const n of ['Training', 'Ernährung', 'Körper']) { await p.getByRole('radio', { name: n, exact: true }).click(); await p.waitForTimeout(300); await bild(`fort-${n}`) }
+    // Umfänge (v4): Messanleitung aufklappen, einen Wert eintragen, im Diagrammsatz sehen
+    await klick('Umfänge messen'); await d.getByRole('button', { name: 'Wo messen: Bauchumfang' }).click(); await d.getByText('Auf Höhe des Bauchnabels', { exact: false }).waitFor()
+    assert.ok(await d.getByRole('button', { name: 'Speichern' }).isDisabled())
+    await d.getByLabel('Bauchumfang', { exact: true }).fill('85,5'); await d.getByLabel('Oberarm', { exact: true }).fill('3600'); await d.getByRole('alert').waitFor()
+    await d.getByLabel('Oberarm', { exact: true }).fill('36'); await bild('masse'); await klick('Speichern'); await d.waitFor({ state: 'detached' })
+    await p.getByText('Bauchumfang: 85,5 cm', { exact: false }).waitFor(); await p.getByRole('heading', { name: 'Messungen' }).waitFor()
+    await p.evaluate(() => document.getElementById('rollbereich').scrollTo(0, 0))
     // Beim Wechsel bleibt der Kopf stehen: kein Neuaufbau, kein Sprung, kein leerer Bereich (von Leo gemeldet am 17.12.2026)
     for (const n of ['Training', 'Ernährung', 'Körper']) {
       const r = await p.evaluate(async (n) => {

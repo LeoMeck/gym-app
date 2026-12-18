@@ -5,6 +5,7 @@ import { ladeBerichte } from '../db/bericht'
 import { db } from '../db/db'
 import { ladeTraining, ladeZiele } from '../db/ernaehrung'
 import { ladeEssenstage, ladeGewichte, ladeKoerperfett, ladeTrainingsdaten, uebernehmeProfilgewicht, type EssenTag } from '../db/fortschritt'
+import { ladeMasse } from '../db/koerperwerte'
 import { useLiveQuery } from '../db/live'
 import { aktiverPlan, ladeEinstellungen, ladeProfil } from '../db/repo'
 import { vollstaendigeTage } from '../domain/anpassung'
@@ -20,6 +21,7 @@ import { REKORD_NAME } from '../domain/rekorde'
 import { mitErnaehrung, type Rekord } from '../domain/types'
 import { Balken, DiagrammKarte, Verlauf, zahl } from '../ui/diagramm'
 import { KoerperSheet, tagName } from '../ui/gewicht'
+import { Umfaenge } from '../ui/masse'
 import { KalorienKarte, ladeKalorien, Zielverlauf } from '../ui/kalorien'
 import { cx, eingabeStil, gehe, Karte, Knopf, Laedt, melde, Segment, Seite, tue, wechsle, ZeilenKarte } from '../ui/kit'
 
@@ -72,7 +74,7 @@ function Eintraege({ titel, xs, einheit, onWahl }: { titel: string; xs: { tag: s
     </Karte>
   )
 }
-const ladeKoerper = async () => { const w = await ladeGewichte(); return { w, f: await ladeKoerperfett(), richtung: (await ladeZiele())?.bedarf.richtung ?? null, hinweis: await ladeProfilHinweis(schnitt7(w, tagStr(new Date()))) } }
+const ladeKoerper = async () => { const w = await ladeGewichte(); return { w, f: await ladeKoerperfett(), m: await ladeMasse(), richtung: (await ladeZiele())?.bedarf.richtung ?? null, hinweis: await ladeProfilHinweis(schnitt7(w, tagStr(new Date()))) } }
 function Koerper({ d, z, heute }: { d: Awaited<ReturnType<typeof ladeKoerper>>; z: Zeitraum; heute: string }) {
   const [sheet, setSheet] = useState<{ art: 'gewicht' | 'fett'; tag?: string } | null>(null)
   const { w, f } = d, von = startTag(z, heute, w[0]?.tag), s = schnitt7(w, heute), diff = wochenDiff(w, heute), t = trend(w, heute, 28), l = w.at(-1)
@@ -92,6 +94,7 @@ function Koerper({ d, z, heute }: { d: Awaited<ReturnType<typeof ladeKoerper>>; 
       {fett.length > 1 && <Verlauf verbinden daten={fett.map((x) => ({ tag: x.tag, linie: x.prozent }))} von={vonF} bis={heute} einheit="%" name="Schätzung" mindest={6} />}
     </DiagrammKarte>
     <Knopf art="neben" icon={Plus} onClick={() => setSheet({ art: 'fett' })}>Körperfett schätzen</Knopf>
+    <Umfaenge rows={d.m} von={startTag(z, heute, d.m[0]?.tag)} heute={heute} />
     <Eintraege titel="Gewichtseinträge" einheit="kg" xs={w.map((x) => ({ tag: x.tag, wert: x.kg })).reverse()} onWahl={(tag) => setSheet({ art: 'gewicht', tag })} />
     <Eintraege titel="Körperfett-Schätzungen" einheit="%" xs={f.map((x) => ({ tag: x.tag, wert: x.prozent })).reverse()} onWahl={(tag) => setSheet({ art: 'fett', tag })} />
     {sheet && <KoerperSheet {...sheet} onClose={() => setSheet(null)} />}

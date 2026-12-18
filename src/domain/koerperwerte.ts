@@ -4,6 +4,7 @@ import type { Basis } from './types'
 export const UMFAENGE = ['bauch', 'taille', 'huefte', 'brust', 'oberarm', 'oberschenkel'] as const
 export type Umfang = (typeof UMFAENGE)[number]
 export const UMFANG_NAME: Record<Umfang, string> = { bauch: 'Bauchumfang', taille: 'Taillenumfang', huefte: 'Hüftumfang', brust: 'Brust', oberarm: 'Oberarm', oberschenkel: 'Oberschenkel' }
+export const UMFANG_KURZ: Record<Umfang, string> = { bauch: 'Bauch', taille: 'Taille', huefte: 'Hüfte', brust: 'Brust', oberarm: 'Oberarm', oberschenkel: 'Oberschenkel' }
 /** Grenzen beim Speichern in cm */
 export const UMFANG_GRENZEN = { min: 10, max: 250 }
 
@@ -27,3 +28,17 @@ export const MESS_REGELN = [
 export type UmfangWerte = Record<Umfang, number | null>
 export interface MassRow extends Basis, UmfangWerte { tag: string }
 export const leereUmfaenge = (): UmfangWerte => Object.fromEntries(UMFAENGE.map((u) => [u, null])) as UmfangWerte
+
+/** Gemessene Werte eines Umfangs, ältester zuerst */
+export const umfangReihe = (rows: MassRow[], u: Umfang): { tag: string; cm: number }[] => rows.flatMap((r) => (r[u] === null ? [] : [{ tag: r.tag, cm: r[u]! }]))
+
+const cm = (x: number) => `${x.toLocaleString('de-DE', { maximumFractionDigits: 1 })} cm`
+/** Kurzer Satz zur Entwicklung. Unter 0,5 cm gilt als gleich, weil Messungen so stark schwanken (Praxisregel). */
+export function umfangSatz(reihe: { tag: string; cm: number }[], name: string, datum: (tag: string) => string): string {
+  const a = reihe[0], b = reihe.at(-1)
+  if (!a || !b) return `Für ${name} gibt es noch keine Messung.`
+  if (a === b) return `${name}: ${cm(b.cm)}. Ab der zweiten Messung siehst du hier eine Entwicklung.`
+  const d = Math.round((b.cm - a.cm) * 10) / 10
+  if (Math.abs(d) < 0.5) return `${name}: ${cm(b.cm)}, seit dem ${datum(a.tag)} praktisch gleich.`
+  return `${name}: ${cm(b.cm)}, seit dem ${datum(a.tag)} ${cm(Math.abs(d))} ${d > 0 ? 'mehr' : 'weniger'}.`
+}
